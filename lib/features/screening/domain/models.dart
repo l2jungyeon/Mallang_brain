@@ -1,0 +1,187 @@
+import 'cdt_input.dart';
+
+enum ScreeningTaskType {
+  clockDrawing('clock_drawing'),
+  pictureDescription('picture_description'),
+  semanticFluency('semantic_fluency');
+
+  const ScreeningTaskType(this.id);
+  final String id;
+  static ScreeningTaskType parse(Object? id) => values.firstWhere(
+    (v) => v.id == id,
+    orElse: () => throw FormatException('Unsupported task: $id'),
+  );
+}
+
+enum JobStatus { queued, processing, succeeded, partial, failed, cancelled }
+
+enum TaskStatus {
+  pending,
+  processing,
+  succeeded,
+  insufficientData,
+  failed,
+  skipped,
+  interrupted,
+}
+
+enum DomainStatus { evaluated, notEvaluated, insufficientData }
+
+enum InputStatus { collecting, completed, interrupted }
+
+T parseEnum<T extends Enum>(List<T> values, Object? value) => values.firstWhere(
+  (v) =>
+      v.name.replaceAllMapped(
+        RegExp(r'[A-Z]'),
+        (m) => '_${m[0]!.toLowerCase()}',
+      ) ==
+      value,
+  orElse: () => throw FormatException('Unsupported status: $value'),
+);
+
+class TaskAttempt {
+  TaskAttempt({required this.id, required this.type})
+    : startedAt = DateTime.now().toUtc();
+  final String id;
+  final ScreeningTaskType type;
+  final DateTime startedAt;
+  DateTime? endedAt;
+  InputStatus status = InputStatus.collecting;
+  CdtDrawingSnapshot? cdtDraft;
+  CdtCapture? cdtInput;
+}
+
+class SessionInput {
+  SessionInput(this.sessionId, List<TaskAttempt> attempts)
+    : attempts = List.unmodifiable(attempts);
+  final String sessionId;
+  final String protocolId = 'demo_three_tasks_v1';
+  final String schemaVersion = '1.0';
+  final String analysisMode = 'mock';
+  final List<TaskAttempt> attempts;
+}
+
+class TaskResult {
+  const TaskResult(
+    this.type,
+    this.attemptId,
+    this.status,
+    this.rawScore,
+    this.maxScore,
+  );
+  final ScreeningTaskType type;
+  final String attemptId;
+  final TaskStatus status;
+  final num? rawScore;
+  final num? maxScore;
+}
+
+const domainIds = [
+  'visuospatial',
+  'executive_function',
+  'language',
+  'semantic_memory',
+  'episodic_memory',
+  'processing_speed',
+  'attention',
+];
+
+class DomainResult {
+  const DomainResult(this.id, this.status, this.level);
+  final String id;
+  final DomainStatus status;
+  final String? level;
+}
+
+class ScreeningResult {
+  ScreeningResult({
+    required this.analysisId,
+    required this.status,
+    required this.tasks,
+    required this.domains,
+    required this.guidelineStatus,
+    required this.guideline,
+  });
+  final String analysisId;
+  final JobStatus status;
+  final List<TaskResult> tasks;
+  final List<DomainResult> domains;
+  final String guidelineStatus;
+  final Map<String, dynamic>? guideline;
+  factory ScreeningResult.fromJson(Map<String, dynamic> json) {
+    if (json['schema_version'] != '1.0' || json['analysis_mode'] != 'mock') {
+      throw const FormatException('Unsupported schema or analysis mode');
+    }
+    final status = parseEnum(JobStatus.values, json['status']);
+    final tasks = (json['task_results'] as List).map((item) {
+      final t = item as Map<String, dynamic>;
+      return TaskResult(
+        ScreeningTaskType.parse(t['task_type']),
+        t['attempt_id'] as String,
+        parseEnum(TaskStatus.values, t['status']),
+        t['raw_score'] as num?,
+        t['max_score'] as num?,
+      );
+    }).toList();
+    if (tasks.map((t) => t.type).toSet().length != tasks.length) {
+      throw const FormatException('Duplicate task');
+    }
+    final domains = (json['domains'] as List).map((item) {
+      final d = item as Map<String, dynamic>;
+      if (!domainIds.contains(d['domain_id'])) {
+        throw const FormatException('Unsupported domain');
+      }
+      var state = parseEnum(DomainStatus.values, d['status']);
+      final supports = (d['supporting_tasks'] as List? ?? [])
+          .map(ScreeningTaskType.parse)
+          .toList();
+      if (state == DomainStatus.evaluated &&
+          !tasks.any(
+            (t) =>
+                supports.contains(t.type) && t.status == TaskStatus.succeeded,
+          )) {
+        state = tasks.any((t) => supports.contains(t.type))
+            ? DomainStatus.insufficientData
+            : DomainStatus.notEvaluated;
+      }
+      return DomainResult(
+        d['domain_id'] as String,
+        state,
+        state == DomainStatus.evaluated ? d['level'] as String? : null,
+      );
+    }).toList();
+    if (domains.map((d) => d.id).toSet().length != domains.length) {
+      throw const FormatException('Duplicate domain');
+    }
+    for (final id in domainIds) {
+      if (!domains.any((d) => d.id == id)) {
+        domains.add(DomainResult(id, DomainStatus.notEvaluated, null));
+      }
+    }
+    // These tests are outside the three-task demo, regardless of fixture contents.
+    for (final id in domainIds.skip(4)) {
+      domains[domains.indexWhere((d) => d.id == id)] = DomainResult(
+        id,
+        DomainStatus.notEvaluated,
+        null,
+      );
+    }
+    final guidelineStatus = json['guideline_status'] as String;
+    if (!['succeeded', 'failed', 'pending'].contains(guidelineStatus)) {
+      throw const FormatException('Unsupported guideline status');
+    }
+    return ScreeningResult(
+      analysisId: json['analysis_id'] as String,
+      status:
+          status == JobStatus.succeeded &&
+              (tasks.length != ScreeningTaskType.values.length ||
+                  tasks.any((t) => t.status != TaskStatus.succeeded))
+          ? JobStatus.partial
+          : status,
+      tasks: List.unmodifiable(tasks),
+      domains: List.unmodifiable(domains),
+      guidelineStatus: guidelineStatus,
+      guideline: json['guideline'] as Map<String, dynamic>?,
+    );
+  }
+}

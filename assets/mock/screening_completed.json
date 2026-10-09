@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "session_id": "demo_session_001",
+  "analysis_id": "demo_analysis_001",
+  "analysis_mode": "mock",
+  "status": "succeeded",
+  "protocol_id": "demo_three_tasks_v1",
+  "task_results": [
+    {"attempt_id": "demo_cdt_1", "task_type": "clock_drawing", "status": "succeeded", "scoring_system": "demo_only", "raw_score": null, "max_score": null, "metrics": {}, "quality_flags": ["mock_analysis"], "model_version": "mock_v1"},
+    {"attempt_id": "demo_pd_1", "task_type": "picture_description", "status": "succeeded", "scoring_system": "demo_only", "raw_score": null, "max_score": null, "metrics": {}, "quality_flags": ["mock_analysis"], "model_version": "mock_v1"},
+    {"attempt_id": "demo_sft_1", "task_type": "semantic_fluency", "status": "succeeded", "scoring_system": "demo_only", "raw_score": null, "max_score": null, "metrics": {}, "quality_flags": ["mock_analysis"], "model_version": "mock_v1"}
+  ],
+  "domains": [
+    {"domain_id": "visuospatial", "status": "evaluated", "level": "demo_practice_suggested", "supporting_tasks": ["clock_drawing"], "limitations": ["실제 모델 분석이 아닙니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "executive_function", "status": "evaluated", "level": "demo_example", "supporting_tasks": ["clock_drawing", "semantic_fluency"], "limitations": ["데모 매핑입니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "language", "status": "evaluated", "level": "demo_example", "supporting_tasks": ["picture_description", "semantic_fluency"], "limitations": ["데모 매핑입니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "semantic_memory", "status": "evaluated", "level": "demo_example", "supporting_tasks": ["semantic_fluency"], "limitations": ["데모 매핑입니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "episodic_memory", "status": "not_evaluated", "level": null, "supporting_tasks": [], "limitations": ["지연 회상 검사를 수행하지 않았습니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "processing_speed", "status": "not_evaluated", "level": null, "supporting_tasks": [], "limitations": ["이 세션에서는 평가하지 않았습니다."], "mapping_version": "demo_v1"},
+    {"domain_id": "attention", "status": "not_evaluated", "level": null, "supporting_tasks": [], "limitations": ["이 세션에서는 평가하지 않았습니다."], "mapping_version": "demo_v1"}
+  ],
+  "guideline_status": "succeeded",
+  "guideline": {
+    "overall_summary": "화면 흐름 확인을 위한 데모 결과입니다.",
+    "domain_guidance": [{"domain_id": "visuospatial", "text": "도형 위치 찾기 활동을 예시로 제공합니다."}],
+    "task_notes": [],
+    "limitations": ["개인의 인지 상태를 평가한 결과가 아닙니다."],
+    "next_steps": ["예시 인지 활동을 실행해 볼 수 있습니다."],
+    "provenance": "mock"
+  },
+  "recommendations": [{"program_id": "demo_shape_match_01", "domain_ids": ["visuospatial"], "reason": "데모 시공간 영역 활동 예시"}]
+}

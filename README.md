@@ -18,9 +18,9 @@
 
 - Flutter
 - Dart
-- Riverpod
-- go_router
-- Dio
+- ChangeNotifier (1~2단계 실제 사용)
+- 기본 Navigator (1~2단계 실제 사용)
+- flutter_riverpod / go_router / Dio: 기존 의존성 유지, 현재 앱에서는 미사용
 
 ### Platform
 
@@ -34,11 +34,14 @@
 
 ```text
 Home
-→ CDT
-→ Picture Description
-→ Semantic Fluency
+→ 검사 안내
+→ CDT (실제 그리기·PNG 수집 / 데모 분석)
+→ Picture Description (placeholder)
+→ Semantic Fluency (placeholder)
+→ Mock 분석 대기
 → Result
-→ Cognitive Program
+→ 가이드라인
+→ Cognitive Program 목록 (실행은 후속 단계)
 ```
 
 ## Getting Started
@@ -113,12 +116,13 @@ main
 - [x] Flutter 앱 Debug Build 확인
 - [x] Hot Reload 동작 확인
 - [x] Git 로컬 저장소 초기화
-- [ ] 앱 기본 구조 구현
-- [ ] Mock 기반 Screening Flow 구현
-- [ ] 실제 CDT Module 연동
+- [x] 앱 기본 구조 구현 (자동 검증 완료, 사용자 emulator 확인 대기)
+- [x] Mock 기반 Screening Flow 구현 (자동 검증 완료)
+- [x] CDT 실제 그림·stroke·PNG 입력 수집 (자동 검증, 사용자 확인 대기)
+- [ ] 실제 CDT 분석 모델 연동
 - [ ] 실제 Speech Module 연동
 - [ ] Backend API 연동
-- [ ] 검사 결과 통합
+- [x] Mock 검사 결과 표시 (실제 모델 통합은 미구현)
 - [ ] Cognitive Program 구현
 
 ## Planned Architecture
@@ -212,3 +216,38 @@ lib/
 본 프로젝트에서 제공하는 인지 기능 선별검사 결과는 의료적 진단을 목적으로 하지 않습니다.
 
 검사 결과는 인지 기능의 변화를 확인하기 위한 선별 및 안내 목적으로 사용하며, 필요할 경우 전문적인 의료기관의 인지기능 평가를 권장합니다.
+
+## 데모 실행 (2단계)
+
+개발 지침은 루트 `AGENTS.md`, 요구사항과 진행 기록은 `docs/`에 있습니다.
+`codex_devkit/`는 제공된 원본이며 현재 진행 상태는 루트 문서를 기준으로 봅니다.
+
+안내 화면에서 정상 / 부분 결과 / 오류 시나리오를 선택합니다. 오류 시나리오는
+각 세션의 첫 분석 조회가 실패하고 같은 분석 ID로 재시도하면 정상 fixture를 반환합니다.
+부분 시나리오는 재시도해도 동일한 부분 결과를 유지합니다. 실제 API가 실패했을 때
+Mock으로 전환하는 동작이 아닙니다. 모든 화면 흐름은 메모리 기반입니다.
+
+```powershell
+flutter emulators --launch Pixel_8_API_35
+flutter devices
+flutter run -d <devices에서 확인한 Android ID>
+```
+
+검증: `dart format lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug`.
+사용자 emulator 수동 검증은 아직 확인하지 않았습니다. 확인 순서는 `docs/05_DECISIONS_AND_CHECKS.md`를 참고하세요.
+
+## CDT 입력과 PNG 확인
+
+시계 화면에서 직접 그린 뒤 **그림 제출**을 누릅니다. 빈 입력·손가락을 떼지 않은 획은 제출할 수 없습니다.
+**다시 그리기**는 새 attempt와 새 monotonic clock으로 시작하며 기존 시도는 interrupted 기록으로 남깁니다.
+**수집한 그림 확인**에서 실제 PNG를 볼 수 있습니다. 데이터는 세션 메모리에만 있고 업로드/영구 파일 저장은 하지 않습니다.
+그림 설명·의미 유창성은 계속 placeholder이며 분석은 항상 결정적인 Mock입니다.
+
+`demo_cdt_v1`은 자유 시계 그리기용 데모 설정입니다. 시계 지시 시각이나 임상 점수를 정하지 않습니다.
+논리 canvas 320×320을 화면에 맞춰 표시하고 export는 640×640 PNG입니다. JSON에는 0~1 좌표,
+검사 시작 기준 elapsed_ms, down/move/up/cancel, stroke 상태, duration_ms와 같은 attempt_id가 포함됩니다.
+
+자동 검증은 format/analyze, 22개 테스트, Android debug APK 빌드가 통과했습니다.
+`flutter test test/cdt_test.dart`로 합성 입력의 PNG와 JSON을 `build/cdt_preview/`에 재생성할 수 있습니다.
+`synthetic.png`는 검은 가로선 하나이며 취소된 획은 나타나지 않습니다. 실제 사용자 그림 파일이 아닙니다.
+에뮬레이터 확인 순서는 `docs/05_DECISIONS_AND_CHECKS.md`의 2단계 항목을 따르세요. 수동 확인은 아직 미확인입니다.
