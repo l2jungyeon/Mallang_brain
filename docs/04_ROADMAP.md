@@ -1,6 +1,6 @@
 # 04. 개발 단계와 완료 조건
 
-현재 상태 (2026-10-09): 1·2단계 흐름을 유지하며 2.5단계 확장 구조를 구현했다. 5개 구조 준비와 5개 실제 수행은 별개이며 후자는 미구현이다. 사용자 수동 확인은 대기 중이다. 2단계 APK 이력과 2.5단계 검증은 아래 기록을 구분해 참조한다. 3단계 이후는 구현하지 않았다.
+현재 상태 (2026-10-09): 1·2·2.5단계 구조를 유지하며 3단계 실제 녹음·재생 입력을 구현했다. 입력은 실제 수집하고 분석은 Mock이다. 5개 검사 구조 준비와 실제 수행은 별개이며 TMT-B/회상은 미구현이다. 실제 마이크·기기 수동 확인은 대기 중이며 4단계 이후는 구현하지 않았다.
 
 ## 1단계 — Flutter Mock 전체 흐름
 
@@ -49,11 +49,23 @@
 
 범위: 승인된 데모 자극, 마이크 권한, 그림 설명 녹음, SFT 타이머·녹음·중단 처리. 플러그인은 이때 추가한다.
 
-- [ ] permission denied/permanently denied가 정상 UI로 처리된다.
-- [ ] 파일 codec·sample rate·channels·duration이 서버 계약과 맞는다.
-- [ ] SFT 시간이 끝나면 녹음이 한 번만 정지한다.
-- [ ] 배경 전환·중단·재녹음·빈 파일·dispose를 처리한다.
+- [x] permission granted/denied/permanently denied/unsupported와 설정 복귀를 구현·fake 검증했다. 실제 Android 권한 동작은 사용자 확인 대기다.
+- [x] 요청/recorder 보고/실제 WAV header 확인값을 구분해 metadata에 기록하고 로컬 형식 불일치를 invalid로 처리한다.
+- [ ] 실제 서버 수용 codec·sample rate·channels·duration 협의 및 검증 — 서버 미구현, 4단계 이후.
+- [x] SFT monotonic 남은 시간, 늦은 tick과 시간 종료/수동 정지 경합에서 정지 한 번을 검증했다.
+- [x] 배경 전환·중단·재녹음·빈/누락 파일·오류·dispose·늦은 응답을 검증했다.
+- [x] 제출 전 재생/정지, 자체 그림 자극, PD 개발용 최대 시간, 제출 전후 파일 소유권과 세션 cleanup을 구현했다.
 - [ ] emulator 마이크 입력과 실제 Android 기기 녹음을 확인한다. 미검증 항목은 기록한다.
+
+### 3단계 진행 기록 — 2026-10-09
+
+- 코드: domain/audio_input.dart·audio_ports.dart, data/platform_audio.dart·wav_validator.dart, presentation/audio_capture_controller.dart·audio_input_view.dart. 기존 models/plan/controller/Mock/app/copy, Android 권한/compileSdk, pubspec/lock와 테스트를 갱신했다.
+- 기본 3개 흐름과 CDT PNG, Mock partial/error·가이드라인·프로그램 목록을 유지한다. TMT-B/회상은 계속 차단한다. 음성의 데모 완료 우회는 제거했다.
+- protocol: PD 수동 정지/최대 120초, 자체 공원 장면 own_park_scene_v1. SFT 동물 범주/30초. 개발용 데모이며 임상 시간/규준이 아니다. PCM16 WAV 16000 Hz mono 요청 후 파일에서 별도 확인한다.
+- 검증: format 성공, analyze No issues found, flutter test 54개 통과(기존 31개 회귀 + 녹음 23개), debug APK 성공. 최종 실행 결과는 Progress.md에 기록한다.
+- 빌드: permission_handler_android가 compileSdk 37을 요구해 첫 SDK 36 빌드가 실패했다. 이미 설치된 SDK 37로 compileSdk만 맞춰 해결했다. minSdk 24/targetSdk 36과 AGP는 유지한다. 첫 native 빌드에서 Gradle이 CMake 3.22.1을 자동 설치했다. 프로젝트/Flutter/Android 폴더를 재생성하지 않았다.
+- 수동 확인: 미확인. emulator-5554(API 35), SM A256N(API 36)이 연결된 것을 조회했지만 실제 마이크·재생·OEM lifecycle은 검증하지 않았다.
+- 제약: Android 입력만 지원, app-private cache 임시 파일, 강제 종료 직후 즉시 삭제 보장 없음. 무음/발화 품질·서버 수용·ASR/모델/한국어 검증은 별도다. 다음은 4단계 API 연결이다.
 
 ## 4단계 — FastAPI Mock 서버 연결
 

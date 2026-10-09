@@ -18,8 +18,8 @@
 
 - Flutter
 - Dart
-- ChangeNotifier (1~2.5단계 실제 사용)
-- 기본 Navigator (1~2.5단계 실제 사용)
+- ChangeNotifier (1~3단계 실제 사용)
+- 기본 Navigator (1~3단계 실제 사용)
 - flutter_riverpod / go_router / Dio: 기존 의존성 유지, 현재 앱에서는 미사용
 
 ### Platform
@@ -36,8 +36,8 @@
 Home
 → 검사 안내
 → CDT (실제 그리기·PNG 수집 / 데모 분석)
-→ Picture Description (placeholder)
-→ Semantic Fluency (placeholder)
+→ Picture Description (자체 데모 그림·실제 녹음·재생·제출)
+→ Semantic Fluency (데모 범주·시간 제한·실제 녹음·재생·제출)
 → Mock 분석 대기
 → Result
 → 가이드라인
@@ -121,6 +121,7 @@ main
 - [x] CDT 실제 그림·stroke·PNG 입력 수집 (자동 검증, 사용자 확인 대기)
 - [ ] 실제 CDT 분석 모델 연동
 - [ ] 실제 Speech Module 연동
+- [x] 그림 설명·SFT 실제 녹음/재생 입력 (자동 검증, 실제 마이크·기기 확인 대기)
 - [ ] Backend API 연동
 - [x] Mock 검사 결과 표시 (실제 모델 통합은 미구현)
 - [ ] Cognitive Program 구현
@@ -217,7 +218,7 @@ lib/
 
 검사 결과는 인지 기능의 변화를 확인하기 위한 선별 및 안내 목적으로 사용하며, 필요할 경우 전문적인 의료기관의 인지기능 평가를 권장합니다.
 
-## 데모 실행 (2.5단계)
+## 데모 실행 (3단계)
 
 개발 지침은 루트 `AGENTS.md`, 요구사항과 진행 기록은 `docs/`에 있습니다.
 `codex_devkit/`는 제공된 원본이며 현재 진행 상태는 루트 문서를 기준으로 봅니다.
@@ -241,7 +242,11 @@ flutter run -d <devices에서 확인한 Android ID>
 시계 화면에서 직접 그린 뒤 **그림 제출**을 누릅니다. 빈 입력·손가락을 떼지 않은 획은 제출할 수 없습니다.
 **다시 그리기**는 새 attempt와 새 monotonic clock으로 시작하며 기존 시도는 interrupted 기록으로 남깁니다.
 **수집한 그림 확인**에서 실제 PNG를 볼 수 있습니다. 데이터는 세션 메모리에만 있고 업로드/영구 파일 저장은 하지 않습니다.
-그림 설명·의미 유창성은 계속 placeholder이며 분석은 항상 결정적인 Mock입니다.
+그림 설명·의미 유창성은 실제 녹음→정지→녹음 확인(재생)→제출로 진행하며 분석은 항상 결정적인 Mock입니다.
+
+마이크 권한은 녹음 시작을 눌렀을 때 요청합니다. 자체 공원 장면 설명은 수동 정지/개발용 최대 120초, 동물 범주 SFT는 데모 제한 30초입니다. 임상 규준이 아니며 설정에서 바꿀 수 있습니다. 요청 형식은 PCM16 WAV 16000 Hz mono이고 실제 header 값을 따로 확인합니다. 제출 전에는 재녹음하면 새 attempt를 만들고 이전 파일을 정리합니다. 제출 파일은 현재 세션까지 유지하고 종료/새 세션에서 삭제합니다.
+
+설계·형식·제약과 수동 검증은 docs/02_ARCHITECTURE.md, docs/03_API_CONTRACT.md, docs/05_DECISIONS_AND_CHECKS.md의 3단계 항목을 참고하세요. TMT-B/회상·서버·ASR/모델은 아직 미구현입니다.
 
 `demo_cdt_v1`은 자유 시계 그리기용 데모 설정입니다. 시계 지시 시각이나 임상 점수를 정하지 않습니다.
 논리 canvas 320×320을 화면에 맞춰 표시하고 export는 640×640 PNG입니다. JSON에는 0~1 좌표,

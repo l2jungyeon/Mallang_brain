@@ -1,4 +1,5 @@
 import 'cdt_input.dart';
+import 'audio_input.dart';
 
 enum ScreeningTaskType {
   clockDrawing('clock_drawing'),
@@ -57,6 +58,7 @@ class TaskAttempt {
   InputStatus status = InputStatus.collecting;
   CdtDrawingSnapshot? cdtDraft;
   CdtCapture? cdtInput;
+  AudioCapture? audioInput;
   Map<String, Object?>? delayTiming;
   Map<String, Object?> toMetadataJson() => {
     'attempt_id': id,
@@ -66,6 +68,7 @@ class TaskAttempt {
     'steps': steps.map((s) => s.toJson()).toList(),
     if (delayTiming != null) 'delay_timing': delayTiming,
     if (cdtInput != null) 'cdt_metadata': cdtInput!.drawing.metadata,
+    if (audioInput != null) 'audio_metadata': audioInput!.toJson(),
   };
 }
 

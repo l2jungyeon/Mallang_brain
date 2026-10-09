@@ -1,3 +1,5 @@
+import 'audio_test_support.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -224,6 +226,7 @@ void main() {
     final clocks = <ManualCdtClock>[];
     final c = ScreeningController(
       module,
+      audioFactory: fakeAudioController,
       cdtExporter: FakeCdtExporter(png),
       cdtClockFactory: () {
         final clock = ManualCdtClock();
@@ -255,8 +258,8 @@ void main() {
     expect(capture.drawing.durationMs, 30);
     expect(capture.attemptId, c.attempts[1].id);
     expect(capture.png, isNotEmpty);
-    c.completeDemo(ScreeningTaskType.pictureDescription);
-    c.completeDemo(ScreeningTaskType.semanticFluency);
+    await completeAudio(c);
+    await completeAudio(c);
     await Future<void>.delayed(Duration.zero);
     expect(module.input!.attempts.length, 3);
     expect(module.input!.attempts.first.id, capture.attemptId);
@@ -267,7 +270,11 @@ void main() {
   });
   test('export failure preserves drawing; retry advances once and releases collector', () async {
     final exporter = FakeCdtExporter(png)..fail = true;
-    final c = ScreeningController(RecordingModule(), cdtExporter: exporter);
+    final c = ScreeningController(
+      RecordingModule(),
+      audioFactory: fakeAudioController,
+      cdtExporter: exporter,
+    );
     addTearDown(c.dispose);
     c.start();
     drawLine(c.cdt!);
@@ -291,8 +298,11 @@ void main() {
     () async {
       for (final dispose in [false, true]) {
         final exporter = DelayedExporter();
-        final c = ScreeningController(RecordingModule(), cdtExporter: exporter)
-          ..start();
+        final c = ScreeningController(
+          RecordingModule(),
+          audioFactory: fakeAudioController,
+          cdtExporter: exporter,
+        )..start();
         drawLine(c.cdt!);
         final id = c.currentAttempt!.id;
         final pending = c.submitCdt(id);

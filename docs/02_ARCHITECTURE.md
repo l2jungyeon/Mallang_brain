@@ -1,5 +1,19 @@
 # 02. Flutter 구조와 데이터 모델 — 설계 제안
 
+## 3단계 실제 녹음 구조 — 2026-10-09
+
+기본 3개 계획, ChangeNotifier/Navigator, CDT와 ScreeningModule 경계를 유지한다. 아래 2.5단계 기록의 음성 placeholder는 실제 수집기로 교체했다. TMT-B/회상은 여전히 미지원이다.
+
+- audio_input.dart: AudioProtocol, 요청/recorder 보고/파일 확인 출처별 AudioFacts, identity·임시 파일 참조·시간을 담는 AudioCapture. TaskAttempt.audioInput과 metadata serializer에 연결한다.
+- audio_ports.dart: RecorderPort, AudioPlayerPort, AudioFileStore를 분리한다. production은 record/permission_handler/audioplayers/path_provider, 테스트는 fake다. Android 외 환경은 현재 권한 unsupported로 처리한다.
+- AudioCaptureController: 준비→권한→시작→녹음→정지→검증→확인/재생→제출. 작업을 직렬화하고 닫힌 controller의 늦은 응답은 완료 상태를 만들지 않는다. 정지/시간 종료를 중복 호출하지 않는다. OS recorder pause/예상하지 않은 stop도 중단이다.
+- 성공한 녹음 시작 시각을 원점으로 남은 시간을 계산한다. 세션 시각은 ScreeningExecution의 monotonic clock이다. PD는 수동 정지 + 개발용 최대 120초, SFT는 데모 동물 범주 + 30초 제한이다. 설정으로 변경 가능하며 임상 규준이 아니다. 시간 종료도 파일 검증·사용자 제출 후에만 completed다.
+- permission 요청 중 inactive는 대화상자로 처리한다. 녹음 시작/녹음/정지/검증/제출 중 inactive 또는 세션 paused/hidden/detached는 중단이다. 재생 중 inactive는 재생을 정리하고 설정 복귀 시 권한을 확인한다.
+- 제출 전 파일은 audio controller 소유다. session/attempt/step/protocol 일치를 확인한 제출에서 세션으로 이전한다. 이후 collector.close는 recorder/player만 해제하고 제출 파일은 보존한다. 세션 종료·취소·새 세션·dispose에서 세션 파일을 삭제한다. 재녹음은 이전 시도를 interrupted/invalid로 남기고 새 attempt를 만든다.
+- 앱 cache의 mallang_audio_v1/run_*/audio_*.wav만 소유/삭제한다. 첫 파일 생성 시 이전 프로세스의 run 디렉터리를 정리하고 강제 종료 후 세션 복원은 하지 않는다. 정리 실패는 flag로 보존하며 raw/path 예외를 로그에 출력하지 않는다. OS cache eviction은 즉시 삭제 보장이 아니다.
+- wav_validator.dart는 PCM16 WAV 구조·파일 길이·header duration을 확인한다. 발화/무음/단어/임상 품질은 평가하지 않는다. 설정과 실제 형식이 다르면 invalid다. 서버 수용 검증은 4단계 이후다.
+- 자체 코드 기반 공원 장면 DemoParkScene을 사용한다. 원본 임상 그림을 복사하지 않았다. UI는 실제 그림·음성 수집과 Mock 분석을 구분한다.
+
 ## 2.5단계 실제 구조 — 2026-10-09
 
 루트의 실제 구현은 `domain/screening_plan.dart`, `domain/models.dart`, 기존 controller/Mock 경계를 사용한다. 아래 권장 경로는 파일이 모두 구현됐다는 뜻이 아니다.

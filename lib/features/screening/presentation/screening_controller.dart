@@ -1,13 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../domain/models.dart';
 import '../domain/screening_module.dart';
 import '../domain/cdt_input.dart';
 import '../data/cdt_png_exporter.dart';
 import 'cdt_drawing_controller.dart';
 import '../domain/screening_plan.dart';
+import '../domain/audio_input.dart';
+import '../data/platform_audio.dart';
+import 'audio_capture_controller.dart';
+
+import 'package:flutter/widgets.dart';
 
 enum SessionStage { idle, collecting, processing, result, error, cancelled }
 
@@ -18,12 +21,21 @@ class ScreeningController extends ChangeNotifier {
     this.cdtClockFactory,
     this.plan = defaultScreeningPlan,
     MonotonicClock? sessionClock,
+    this.audioFactory = createPlatformAudioController,
+    this.pictureProtocol = pictureAudioProtocol,
+    this.fluencyProtocol = fluencyAudioProtocol,
   }) : _sessionClock = sessionClock ?? StopwatchMonotonicClock();
   final ScreeningModule module;
   final CdtExporter cdtExporter;
   final CdtClock Function()? cdtClockFactory;
   final ScreeningPlan plan;
   final MonotonicClock _sessionClock;
+  final AudioControllerFactory audioFactory;
+  final AudioProtocol pictureProtocol, fluencyProtocol;
+  AudioCaptureController? audio;
+  final List<AudioCaptureController> _sessionAudio = [];
+  Future<void> cleanup = Future.value();
+  bool audioCleanupFailed = false;
   ScreeningExecution? _execution;
   DelayedRecallTiming? get delayedRecallTiming => _execution?.timing;
   ScreeningPlanValidation get planValidation => validateScreeningPlan(plan);
@@ -44,7 +56,8 @@ class ScreeningController extends ChangeNotifier {
             .where(
               (a) =>
                   a.type == currentStep!.taskType &&
-                  a.status == InputStatus.collecting,
+                  (a.status == InputStatus.collecting ||
+                      (a.status == InputStatus.invalid && a.endedAt == null)),
             )
             .lastOrNull
       : null;
@@ -100,18 +113,130 @@ class ScreeningController extends ChangeNotifier {
         attemptId: attempt.id,
         clock: cdtClockFactory?.call(),
       );
+    } else if (type == ScreeningTaskType.pictureDescription ||
+        type == ScreeningTaskType.semanticFluency) {
+      audio = audioFactory(
+        AudioContext(
+          sessionId: sessionId!,
+          attemptId: attempt.id,
+          stepId: currentStep!.stepId,
+          phase: currentStep!.phase.name,
+          protocol: type == ScreeningTaskType.pictureDescription
+              ? pictureProtocol
+              : fluencyProtocol,
+          clock: _SessionAudioClock(() => _execution!.elapsedMs),
+        ),
+      );
+      audio!.addListener(_audioChanged);
     }
   }
 
   // Pass the rendered task so a stale second tap cannot finish the next task.
   void completeDemo(ScreeningTaskType expected, {String? expectedStepId}) {
-    if (currentTask != expected ||
-        expected == ScreeningTaskType.clockDrawing ||
-        currentStep?.phase != ScreeningPhase.single ||
-        (expectedStepId != null && currentStep?.stepId != expectedStepId)) {
+    // Real audio input cannot be bypassed with the old placeholder entry point.
+    return;
+  }
+
+  void _audioChanged() {
+    final current = audio;
+    if (_disposed || current == null) return;
+    if (current.stage == AudioStage.interrupted &&
+        stage == SessionStage.collecting) {
+      interrupt();
       return;
     }
+    if (current.stage == AudioStage.invalid && currentAttempt != null) {
+      currentAttempt!.status = InputStatus.invalid;
+    }
+    notifyListeners();
+  }
+
+  Future<void> submitAudio(String expectedAttemptId) async {
+    final collector = audio;
+    final attempt = currentAttempt;
+    final generation = _generation;
+    if (collector == null ||
+        attempt?.id != expectedAttemptId ||
+        !collector.canSubmit) {
+      return;
+    }
+    final capture = await collector.prepareSubmission();
+    if (!_active(generation) ||
+        audio != collector ||
+        currentAttempt?.id != expectedAttemptId ||
+        capture == null) {
+      return;
+    }
+    if (capture.sessionId != sessionId ||
+        capture.attemptId != expectedAttemptId ||
+        capture.stepId != currentStep!.stepId ||
+        capture.protocol.taskType != attempt!.type.id ||
+        capture.protocol.id != attempt.protocolId) {
+      interrupt();
+      return;
+    }
+    collector.transferToSession();
+    collector.removeListener(_audioChanged);
+    attempt.audioInput = capture;
+    _sessionAudio.add(collector);
+    audio = null;
+    // close releases recorder/player, but the transferred file remains owned by the session.
+    unawaited(collector.close());
     _completeCurrent();
+  }
+
+  void restartAudio(String expectedAttemptId) {
+    final collector = audio;
+    final old = currentAttempt;
+    if (collector == null ||
+        old?.id != expectedAttemptId ||
+        !collector.canRestart) {
+      return;
+    }
+    old!.status = collector.stage == AudioStage.invalid
+        ? InputStatus.invalid
+        : InputStatus.interrupted;
+    old.endedAt = DateTime.now().toUtc();
+    old.steps.add(_execution!.currentReceipt(old.status)!);
+    collector.removeListener(_audioChanged);
+    _trackCleanup(
+      collector.close().then((_) {
+        if (collector.cleanupFailed) audioCleanupFailed = true;
+        collector.dispose();
+      }),
+    );
+    audio = null;
+    _execution!.restartCurrent();
+    _addAttempt(old.type);
+    notifyListeners();
+  }
+
+  void handleLifecycle(AppLifecycleState state) {
+    final current = audio;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(current?.refreshPermission() ?? Future.value());
+      return;
+    }
+    if (state == AppLifecycleState.inactive) {
+      if (current?.requestingPermission == true) return;
+      if (current?.isRecordingOperation == true ||
+          current?.stage == AudioStage.submitting) {
+        interrupt();
+        return;
+      }
+      if (current != null) unawaited(current.stopPlayback());
+    }
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.detached ||
+            state == AppLifecycleState.hidden) &&
+        (stage == SessionStage.collecting ||
+            stage == SessionStage.processing)) {
+      interrupt();
+    }
+  }
+
+  void _trackCleanup(Future<void> work) {
+    cleanup = Future.wait<void>([cleanup, work]).then((_) {});
   }
 
   void _completeCurrent() {
@@ -282,6 +407,33 @@ class ScreeningController extends ChangeNotifier {
 
   void _invalidate() {
     _generation++;
+    final oldAudio = audio;
+    audio = null;
+    if (oldAudio != null) {
+      oldAudio.removeListener(_audioChanged);
+      _trackCleanup(
+        oldAudio.close().then((_) {
+          if (oldAudio.cleanupFailed) audioCleanupFailed = true;
+          oldAudio.dispose();
+        }),
+      );
+    }
+    final submitted = List<AudioCaptureController>.of(_sessionAudio);
+    _sessionAudio.clear();
+    for (final collector in submitted) {
+      _trackCleanup(
+        collector.close().then((_) async {
+          try {
+            if (!await collector.files.delete(collector.capture!.path)) {
+              audioCleanupFailed = true;
+            }
+          } catch (_) {
+            audioCleanupFailed = true;
+          }
+          collector.dispose();
+        }),
+      );
+    }
     if (cdt != null) {
       cdt!.interrupt();
       if (_attempts.isNotEmpty) _attempts.last.cdtDraft = cdt!.snapshot();
@@ -320,4 +472,11 @@ class ScreeningController extends ChangeNotifier {
     _attempts.clear();
     super.dispose();
   }
+}
+
+class _SessionAudioClock implements MonotonicClock {
+  _SessionAudioClock(this.read);
+  final int Function() read;
+  @override
+  int get elapsedMs => read();
 }

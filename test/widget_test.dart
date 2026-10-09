@@ -1,3 +1,5 @@
+import 'audio_test_support.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,6 +48,13 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> recordAndSubmit(WidgetTester tester) async {
+  await tapText(tester, '녹음 시작');
+  await tapText(tester, '녹음 정지');
+  await tapText(tester, '녹음 확인');
+  await tapText(tester, '녹음 제출');
+}
+
 Future<void> completeFlow(
   WidgetTester tester, {
   String? scenario,
@@ -53,6 +62,7 @@ Future<void> completeFlow(
 }) async {
   await tester.pumpWidget(
     MallangApp(
+      audioFactory: fakeAudioController,
       assets: FixtureBundle(),
       cdtExporter: FakeCdtExporter(cdtPng),
       moduleFactory: (s) =>
@@ -71,9 +81,9 @@ Future<void> completeFlow(
   await drawOnCanvas(tester);
   await tapText(tester, '그림 제출');
   expect(find.text('그림 설명'), findsOneWidget);
-  await tapText(tester, '데모 완료');
+  await recordAndSubmit(tester);
   expect(find.text('의미 유창성 (SFT)'), findsOneWidget);
-  await tapText(tester, '데모 완료');
+  await recordAndSubmit(tester);
 }
 
 class ExpandedResultModule implements ScreeningModule {
@@ -146,7 +156,12 @@ void main() {
   testWidgets('double tap cannot skip tasks, back allows keep or stop', (
     tester,
   ) async {
-    await tester.pumpWidget(MallangApp(cdtExporter: FakeCdtExporter(cdtPng)));
+    await tester.pumpWidget(
+      MallangApp(
+        audioFactory: fakeAudioController,
+        cdtExporter: FakeCdtExporter(cdtPng),
+      ),
+    );
     await tapText(tester, '검사 시작');
     await tapText(tester, '데모 검사 시작');
     await drawOnCanvas(tester);
@@ -175,7 +190,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('background interrupts collecting session', (tester) async {
-    await tester.pumpWidget(const MallangApp());
+    await tester.pumpWidget(
+      const MallangApp(audioFactory: fakeAudioController),
+    );
     await tapText(tester, '검사 시작');
     await tapText(tester, '데모 검사 시작');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -188,7 +205,12 @@ void main() {
   testWidgets(
     'canvas survives rebuild, cancel cannot submit and redraw resets once',
     (tester) async {
-      await tester.pumpWidget(MallangApp(cdtExporter: FakeCdtExporter(cdtPng)));
+      await tester.pumpWidget(
+        MallangApp(
+          audioFactory: fakeAudioController,
+          cdtExporter: FakeCdtExporter(cdtPng),
+        ),
+      );
       await tapText(tester, '검사 시작');
       await tapText(tester, '데모 검사 시작');
       FilledButton submit() => tester.widget<FilledButton>(
@@ -239,7 +261,9 @@ void main() {
     'export error preserves canvas and submitted PNG can be previewed',
     (tester) async {
       final exporter = FakeCdtExporter(cdtPng)..fail = true;
-      await tester.pumpWidget(MallangApp(cdtExporter: exporter));
+      await tester.pumpWidget(
+        MallangApp(audioFactory: fakeAudioController, cdtExporter: exporter),
+      );
       await tapText(tester, '검사 시작');
       await tapText(tester, '데모 검사 시작');
       await drawOnCanvas(tester);

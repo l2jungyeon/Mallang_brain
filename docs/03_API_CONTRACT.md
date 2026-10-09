@@ -1,5 +1,31 @@
 # 03. Flutter ↔ FastAPI API 계약 — v0.1 제안
 
+## 3단계 로컬 오디오 계약 — 서버 미구현
+
+두 음성 검사는 실제 녹음 입력으로 교체했다. 실제 backend/OpenAPI나 확정 수용 형식은 repository에 없다. WAV 선택은 로컬 검증·재생용이며 서버 승인 형식이 아니다. 분석은 fixture이고 전사/점수를 생성하지 않는다.
+
+inputs[].audio_metadata는 아래를 직렬화한다. path/원본 bytes는 포함하지 않는다. AudioCapture.path는 앱 전용 임시 참조이며 서버 asset_id가 아니다.
+
+| 필드 | 의미 |
+|---|---|
+| session_id / attempt_id / task_type / step_id / phase | 소유 세션·시도·검사·실행 단계; 제출 시 일치 검증 |
+| protocol_id / protocol_version / locale | demo_picture_audio_v1 또는 demo_fluency_audio_v1, 버전 1, ko-KR |
+| demo_maximum_recording_ms | PD 120000 / SFT 30000 기본값; 임상 기준 아님 |
+| stimulus_id / stimulus_version / category_id | PD own_park_scene_v1 / 1, SFT demo_animals_v1; 해당하지 않으면 null |
+| requested | PCM16 WAV, 16000 Hz, mono 요청값; duration_ms null, verification=requested |
+| recorder_reported | 조정 callback의 config. 없으면 값 null / not_reported. 실제 파일 확인으로 간주하지 않음 |
+| file_verified | RIFF/fmt/data 확인 codec/container/sample_rate_hz/channels/duration_ms; verification=verified_from_file_header |
+| byte_length | 전체 파일 bytes 길이 |
+| started_session_elapsed_ms / stopped_session_elapsed_ms | 녹음 시작 성공 / 정지 요청, 세션 기준 monotonic ms |
+| capture_elapsed_ms | 위 시각 차이; 파일 재생 길이와 별도 |
+| duration_source / stop_reason / quality_flags | wav_header_frames, manual/time_limit/maximum, demo_protocol/mock_analysis/개발 제한 flag |
+
+로컬 기준: 파일 존재, RIFF 길이·chunk 경계·PCM tag 1·16 bit·block align·byte rate·data 길이, 요청과 동일한 sample rate/channels, 양수 header duration. header-only/빈 data/잘림/설정 불일치는 invalid다. 최대 10 MiB, duration은 protocol 최대+2초까지만 허용한다. 2초는 정지/encoder 지연의 개발용 여유이며 임상 threshold가 아니다. 무음 파일도 구조상 유효할 수 있다. 음성 품질과 서버/모델 유효성은 판단하지 않는다.
+
+PD는 수동 정지가 기본이고 최대 시간은 자원 제한이다. SFT도 수동 조기 정지가 가능한 데모이며 stop_reason·실제 elapsed를 보존한다. 임상 수행으로 인정하거나 채점하지 않는다. 자동 시간 정지도 사용자 제출 전에는 단계를 완료하지 않는다.
+
+completed는 유효 capture와 단일 attempt/step 기록을 요구한다. 재녹음·중단·invalid는 우회 완료하지 않는다. submit/getStatus/cancel은 유지하고 Mock.submit도 audio identity/step/protocol 일치를 검사한다. 실제 multipart/동의/서버 수용 규칙은 후속 단계에서 확정한다.
+
 ## 2.5단계 로컬 계약 확장 — 서버 미구현
 
 `ScreeningModule.submit/getStatus/cancel` 경계는 유지한다. `SessionInput.toMetadataJson()`은 로컬 metadata serializer이며 HTTP 업로드 구현은 아니다. PNG는 기존 attempt의 메모리 bytes, stroke JSON은 같은 attempt의 snapshot으로 유지한다.

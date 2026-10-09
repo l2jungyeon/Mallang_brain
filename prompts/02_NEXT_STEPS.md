@@ -20,6 +20,8 @@ pointer down/move/up/cancel을 stroke 단위로 기록하고, 0~1 좌표·검사
 
 ## 3단계: 그림 설명·의미 유창성 녹음
 
+현재 2.5단계 구조를 유지하는 상세 구현 요청은 [3단계 전용 프롬프트](03_AUDIO_INPUT.md)를 사용합니다. 아래 블록은 간단한 버전입니다.
+
 ```text
 docs/04_ROADMAP.md의 3단계를 구현해줘. 기존 CDT와 Mock 결과 흐름을 유지하고 picture_description과 semantic_fluency의 입력을 실제 음성 녹음으로 바꿔줘.
 

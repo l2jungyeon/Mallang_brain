@@ -1,5 +1,49 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+## 3단계 결정·검증 — 2026-10-09
+
+실제 녹음과 재생 입력을 추가하고 분석은 결정적인 Mock으로 유지했다. PD/SFT의 데모 완료 우회를 제거했으며 TMT-B/회상은 계속 실행 차단한다. 기본 3개 검사 수는 그대로다. Android만 이번 입력 지원 범위다.
+
+| 패키지 | 확인한 공식 근거와 사용 이유 |
+|---|---|
+| record 7.1.1 | [패키지 문서](https://pub.dev/packages/record), [AudioRecorder API](https://pub.dev/documentation/record/latest/record/AudioRecorder-class.html): WAV 지원, encoder 확인, start/stop/cancel/dispose, config 조정 보고와 recorder state를 adapter로 분리 |
+| permission_handler 13.0.2 | [공식 문서](https://pub.dev/packages/permission_handler): 권한 요청·거부 상태·설정 이동. 설치된 Android adapter 소스에서 compileSdk 37을 확인 |
+| path_provider 2.1.6 | [공식 문서](https://pub.dev/packages/path_provider): 앱 전용 temporary directory. 외부 저장소 권한을 요청하지 않음 |
+| audioplayers 6.8.1 | [AudioPlayer API](https://pub.dev/documentation/audioplayers/latest/audioplayers/AudioPlayer-class.html): DeviceFileSource 재생/정지·완료·dispose. 민감한 source 경로가 출력되지 않도록 Dart AudioLogger를 비활성화 |
+
+Android의 영구 거부 표시는 plugin/OS가 제공하는 상태 범위 안에서 처리한다. [권한 구현의 제한과 수정 근거](https://github.com/Baseflow/flutter-permission-handler/blob/main/ANDROID_PERMANENTLY_DENIED_FIX_GUIDE.md)를 확인했으며 사용자가 설정에서 권한을 변경하면 복귀 시 재확인한다. 설정 이동으로 앱이 paused/hidden이 되면 기존 세션을 중단하므로 새 검사를 시작한다. 권한 대화상자의 inactive만 세션 중단에서 제외한다. 상태를 지원하지 않는 환경은 unsupported로 표시한다. 실제 OEM/권한 대화상자 동작은 fake로 증명하지 않는다.
+
+WAV는 header로 PCM16·sample rate·channels·재생 duration을 검증할 수 있어 로컬 데모 형식으로 선택했다. 16000 Hz mono는 요청 설정이지 승인된 서버 입력이 아니다. 요청값/recorder 보고값/header 확인값과 verification을 분리한다. 보고 없는 값은 null이며 실제 duration은 data frames로 계산한다. 상세 로컬 기준과 최대+2초 여유는 API 문서에 기록했다. 무음/정상 발화/임상 품질은 평가하지 않는다.
+
+PD 수동 정지 + 최대 120초는 자원 제한, SFT 30초/동물 범주는 demo protocol이다. 둘 다 설정 가능하며 임상 threshold를 만들지 않았다. 자체 코드 공원 장면을 쓰고 원본 검사 그림을 복사하지 않았다.
+
+제출 전 파일은 collector, 제출 후 파일은 session이 소유한다. 성공한 다음 화면 이동과 collector 종료는 제출 파일을 삭제하지 않는다. 새 attempt/세션 종료·취소·dispose에서 소유한 파일을 삭제한다. 강제 종료나 삭제 실패 후 잔여 cache는 다음 오디오 초기화에서 정리하며 즉시 삭제를 보장하지 않는다. 원본 audio·전사·그림·file path 예외를 앱 로그/Git에 넣지 않는다.
+
+자동 검증: format 성공, analyze No issues found, 테스트 54개 통과. 실제 녹음 대신 fake recorder/player/file store/monotonic clock을 사용했고 WAV parser는 합성 PCM 파일을 검증했다. CDT PNG와 전체 결과 흐름 회귀를 포함한다. debug APK 성공. 첫 SDK 36 빌드는 권한 plugin 요구와 불일치해 실패했고 설치된 SDK 37로 compileSdk를 맞춰 해결했다. native 빌드의 CMake 3.22.1은 Gradle이 자동 설치했다.
+
+### 3단계 사용자 수동 확인 — 모두 미확인
+
+현재 emulator-5554(API 35)와 SM A256N(API 36) 연결은 조회했지만 설치·마이크·스피커·OEM lifecycle 수동 확인은 하지 않았다. 새 플러그인이 있어 hot reload 대신 앱을 완전히 재시작한다.
+
+```powershell
+flutter pub get
+flutter devices
+flutter run -d emulator-5554
+# 실기기는 flutter devices에 나온 Android ID로 바꿔 실행한다.
+```
+
+1. CDT 그림 제출·PNG 미리보기와 1/3→2/3 진행을 확인한다.
+2. 그림 설명의 자체 데모 공원 장면, stimulus/protocol/최대 시간 안내를 확인한다. 녹음 시작에서 마이크 권한을 거부해 녹음이 시작되지 않는지 본다. 재요청/설정 제한 안내와 설정 복귀 허용을 별도 확인한다.
+3. 개발용으로 본인의 짧은 발화를 녹음한 뒤 정지→파일 검증→녹음 확인을 누른다. 실제 목소리가 재생되는지, 재생 정지/완료 후 제출 버튼이 동작하는지 확인한다. 파일 유효 메시지는 실제 목소리 수집 증명이 아니다.
+4. 재생 중 재녹음으로 새 시도가 시작되는지, 이전 파일이 정리되는지 확인한다. 재녹음 후 제출하면 SFT 3/3으로 이동하며 제출된 PD 파일은 세션 동안 남아야 한다.
+5. SFT 데모 동물 범주/30초 카운트다운을 확인하고 시간 종료 때 정지가 한 번만 이루어지는지 본다. 녹음 확인→제출 전에는 결과로 자동 이동하지 않아야 한다.
+6. PD 최대 시간 도달, 녹음 중 화면 잠금/앱 전환/전화·권한 revoke/뒤로가기에서 중단을 확인한다. 녹음 시작·정지 중 이탈해도 늦은 응답으로 완료되지 않아야 한다. 권한 대화상자 inactive는 세션 중단으로 오인하지 않아야 한다.
+7. 결과의 데모 배너, 지연 회상·속도·주의 미평가, partial/error 재시도·가이드라인·프로그램 목록을 확인한다. 새 세션과 홈으로 나가기에서 이전 음성 파일 cleanup을 확인한다.
+8. 파일 형식 확인은 debugger의 current audio capture 또는 TaskAttempt.audioInput.file.facts/toJson()으로 requested/recorder_reported/file_verified·byteLength·session 시각을 비교한다. 경로는 metadata/로그에 없으므로 파일 참조는 debugger에서만 확인한다.
+9. PC 재생이 필요하면 Android Studio의 [Device Explorer](https://developer.android.com/studio/debug/device-file-explorer)에서 이 앱 cache/mallang_audio_v1/run_*/audio_*.wav를 찾는다. 본인의 비식별 개발 데모만 저장소 밖 임시 위치로 복사해 확인하고 삭제한다. 사용자 데이터나 원본을 Git/이슈/로그에 붙이지 않는다. 앱 내 재생은 기본 확인 경로다.
+
+남은 협의: 서버 codec·시간·크기 규칙, 실제 speech 품질 판정, 한국어/자체 자극 모델 유효성, 기기별 sample rate·mic route·전화 처리·재생 음량. 배포 보관/동의/삭제 정책과 release signing도 후속 범위다.
+
 ## 2.5단계 결정·검증 — 2026-10-09
 
 검사 종류와 실행 단계는 분리한다. 5개 검사 구조는 6개 단계로 표현하며 학습·회상은 하나의 task attempt/input/result다. 구조용 demo 순서는 임상 protocol이 아니다. 입력·Mock 분석 capability가 없는 TMT-B/지연 회상 계획은 시작/재시도/Mock 제출을 차단한다. 개발 구조 실행기는 실제 수행이나 입력 수집 기능을 제공하지 않는다.

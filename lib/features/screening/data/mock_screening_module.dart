@@ -32,6 +32,26 @@ class MockScreeningModule implements ScreeningModule {
         )) {
       throw StateError('Unsupported or incomplete Mock input');
     }
+    for (final attempt in input.attempts) {
+      if (attempt.type == ScreeningTaskType.pictureDescription ||
+          attempt.type == ScreeningTaskType.semanticFluency) {
+        final audio = attempt.audioInput;
+        if (audio == null ||
+            audio.sessionId != input.sessionId ||
+            audio.attemptId != attempt.id ||
+            audio.protocol.id != attempt.protocolId ||
+            audio.protocol.taskType != attempt.type.id ||
+            audio.file.byteLength <= 44 ||
+            !attempt.steps.any(
+              (s) =>
+                  s.stepId == audio.stepId &&
+                  s.phase == audio.phase &&
+                  s.status == InputStatus.completed,
+            )) {
+          throw StateError('Audio input mismatch');
+        }
+      }
+    }
     final id = 'mock_${input.sessionId}';
     _jobs.putIfAbsent(id, () => input);
     return id;

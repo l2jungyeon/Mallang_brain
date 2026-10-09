@@ -56,14 +56,14 @@ const screeningCapabilities = <ScreeningCapability>[
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.pictureDescription,
-    placeholder: true,
+    placeholder: false,
     phases: {ScreeningPhase.single},
     inputReady: true,
     analysisReady: true,
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.semanticFluency,
-    placeholder: true,
+    placeholder: false,
     phases: {ScreeningPhase.single},
     inputReady: true,
     analysisReady: true,
@@ -313,13 +313,13 @@ const defaultScreeningPlan = ScreeningPlan(
       stepId: 'picture_description',
       taskType: ScreeningTaskType.pictureDescription,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_three_tasks_v1',
+      protocolId: 'demo_picture_audio_v1',
     ),
     ScreeningStep(
       stepId: 'semantic_fluency',
       taskType: ScreeningTaskType.semanticFluency,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_three_tasks_v1',
+      protocolId: 'demo_fluency_audio_v1',
     ),
   ],
 );
@@ -344,13 +344,13 @@ const fiveTaskStructurePlan = ScreeningPlan(
       stepId: 'picture_description',
       taskType: ScreeningTaskType.pictureDescription,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_three_tasks_v1',
+      protocolId: 'demo_picture_audio_v1',
     ),
     ScreeningStep(
       stepId: 'semantic_fluency',
       taskType: ScreeningTaskType.semanticFluency,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_three_tasks_v1',
+      protocolId: 'demo_fluency_audio_v1',
     ),
     ScreeningStep(
       stepId: 'trail_making_b',

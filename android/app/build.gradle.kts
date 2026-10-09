@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.mallang_brain"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 14.1 requires 37; SDK 37 is already installed.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

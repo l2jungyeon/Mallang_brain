@@ -9,6 +9,9 @@ import '../features/screening/domain/screening_module.dart';
 import '../features/screening/presentation/screening_controller.dart';
 import '../features/screening/data/cdt_png_exporter.dart';
 import '../features/screening/presentation/cdt_input_view.dart';
+import '../features/screening/presentation/audio_capture_controller.dart';
+import '../features/screening/presentation/audio_input_view.dart';
+import '../features/screening/data/platform_audio.dart';
 import 'copy.dart';
 
 class MallangApp extends StatelessWidget {
@@ -17,8 +20,10 @@ class MallangApp extends StatelessWidget {
     this.moduleFactory,
     this.assets,
     this.cdtExporter = const PngCdtExporter(),
+    this.audioFactory = createPlatformAudioController,
   });
   final CdtExporter cdtExporter;
+  final AudioControllerFactory audioFactory;
   final ScreeningModule Function(MockScenario)? moduleFactory;
   final AssetBundle? assets;
   @override
@@ -43,12 +48,22 @@ class MallangApp extends StatelessWidget {
         ),
       ),
     ),
-    home: HomeScreen(moduleFactory: moduleFactory, cdtExporter: cdtExporter),
+    home: HomeScreen(
+      moduleFactory: moduleFactory,
+      cdtExporter: cdtExporter,
+      audioFactory: audioFactory,
+    ),
   );
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.moduleFactory, required this.cdtExporter});
+  const HomeScreen({
+    super.key,
+    this.moduleFactory,
+    required this.cdtExporter,
+    this.audioFactory = createPlatformAudioController,
+  });
+  final AudioControllerFactory audioFactory;
   final CdtExporter cdtExporter;
   final ScreeningModule Function(MockScenario)? moduleFactory;
   @override
@@ -74,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
         '차근차근, 마음 편하게',
         style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
       ),
-      const Text('데모 분석 모드 · 시계 그림만 실제 입력, 음성은 준비 중'),
+      const Text('실제 시계 그림·음성 입력 · 분석은 데모 Mock'),
       const Text(serviceNotice),
       const Text('세션은 메모리에만 유지됩니다. 앱을 종료하면 복원되지 않습니다.'),
       FilledButton(
@@ -84,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 InstructionScreen(
                   moduleFactory: widget.moduleFactory,
                   cdtExporter: widget.cdtExporter,
+                  audioFactory: widget.audioFactory,
                 ),
               ),
         child: const Text('검사 시작'),
@@ -101,8 +117,10 @@ class InstructionScreen extends StatefulWidget {
     super.key,
     this.moduleFactory,
     required this.cdtExporter,
+    this.audioFactory = createPlatformAudioController,
   });
   final CdtExporter cdtExporter;
+  final AudioControllerFactory audioFactory;
   final ScreeningModule Function(MockScenario)? moduleFactory;
   @override
   State<InstructionScreen> createState() => _InstructionScreenState();
@@ -119,8 +137,11 @@ class _InstructionScreenState extends State<InstructionScreen> {
         MockScreeningModule(scenario: _scenario);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ScreeningFlow(module: module, cdtExporter: widget.cdtExporter),
+        builder: (_) => ScreeningFlow(
+          module: module,
+          cdtExporter: widget.cdtExporter,
+          audioFactory: widget.audioFactory,
+        ),
       ),
     );
     if (mounted) setState(() => _opening = false);
@@ -135,9 +156,9 @@ class _InstructionScreenState extends State<InstructionScreen> {
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
       const Text(
-        '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림은 직접 그려 제출합니다. 그림 설명과 의미 유창성은 데모 완료 버튼으로 진행합니다. 분석은 고정된 예시입니다.',
+        '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림과 음성을 직접 수집합니다. 녹음 정지 후 확인·제출해주세요. 마이크 권한이 필요하며 서버 업로드 없이 고정된 예시로 분석합니다.',
       ),
-      const Text('Demo protocol · 검사 시간과 임상 채점 기준은 확정하지 않았습니다.'),
+      const Text('Demo protocol · 녹음 시간은 개발용 설정이며 임상 검사 시간·채점 기준은 미확정입니다.'),
       const Text(serviceNotice),
       const Text('개발용 시나리오 선택'),
       for (final scenario in MockScenario.values)
@@ -162,8 +183,10 @@ class ScreeningFlow extends StatefulWidget {
     super.key,
     required this.module,
     this.cdtExporter = const PngCdtExporter(),
+    this.audioFactory = createPlatformAudioController,
   });
   final CdtExporter cdtExporter;
+  final AudioControllerFactory audioFactory;
   final ScreeningModule module;
   @override
   State<ScreeningFlow> createState() => _ScreeningFlowState();
@@ -180,17 +203,13 @@ class _ScreeningFlowState extends State<ScreeningFlow>
     controller = ScreeningController(
       widget.module,
       cdtExporter: widget.cdtExporter,
+      audioFactory: widget.audioFactory,
     )..start();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if ((state == AppLifecycleState.paused ||
-            state == AppLifecycleState.detached) &&
-        (controller.stage == SessionStage.collecting ||
-            controller.stage == SessionStage.processing)) {
-      controller.interrupt();
-    }
+    controller.handleLifecycle(state);
   }
 
   Future<void> _leave() async {
@@ -244,7 +263,6 @@ class _ScreeningFlowState extends State<ScreeningFlow>
       builder: (context, _) {
         final task = controller.currentTask;
         final attemptId = controller.currentAttempt?.id;
-        final stepId = controller.currentStep?.stepId;
         final result = controller.result;
         return PageLayout(
           title: task == null ? '검사 세션' : taskNames[task]!,
@@ -271,32 +289,20 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                   onSubmit: () => controller.submitCdt(attemptId!),
                   onRestart: () => controller.restartCdt(attemptId!),
                 )
-              else ...[
-                Text(taskInstructions[task]!),
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Column(
-                      children: [
-                        Icon(Icons.construction_outlined, size: 64),
-                        Text('입력 화면 준비 중 · 실제 입력 없음'),
-                      ],
-                    ),
-                  ),
+              else
+                AudioInputView(
+                  key: ValueKey(attemptId),
+                  controller: controller.audio!,
+                  onSubmit: () => controller.submitAudio(attemptId!),
+                  onRestart: () => controller.restartAudio(attemptId!),
                 ),
-                FilledButton(
-                  onPressed: () =>
-                      controller.completeDemo(task, expectedStepId: stepId),
-                  child: const Text('데모 완료'),
-                ),
-              ],
               OutlinedButton(onPressed: _leave, child: const Text('검사 중단')),
             ],
             if (controller.stage == SessionStage.processing) ...[
               const Center(child: CircularProgressIndicator()),
               const Text('데모 분석 대기 중…'),
               const Text(
-                '고정된 예시 결과를 불러옵니다. 수집한 그림을 실제 분석하지 않습니다. 음성은 수집하지 않습니다.',
+                '고정된 예시 결과를 불러옵니다. 실제 수집한 그림·음성을 모델로 분석하거나 전사하지 않습니다.',
               ),
               OutlinedButton(onPressed: _leave, child: const Text('분석 취소')),
             ],

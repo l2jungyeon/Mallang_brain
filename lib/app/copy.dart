@@ -15,9 +15,9 @@ const taskInstructions = {
   ScreeningTaskType.clockDrawing:
       '시계 그림을 직접 입력합니다. Demo protocol · 지정 시각과 임상 채점 기준은 확정하지 않았습니다.',
   ScreeningTaskType.pictureDescription:
-      '그림을 보고 설명하는 입력 화면의 자리입니다. 이번 단계에서는 검사 그림을 제공하거나 음성을 녹음하지 않습니다.',
+      '자체 데모 그림을 보고 설명을 녹음합니다. 실제 모델 분석이나 전사는 하지 않습니다.',
   ScreeningTaskType.semanticFluency:
-      '범주에 속하는 단어를 말하는 입력 화면의 자리입니다. 이번 단계에서는 제한 시간을 측정하거나 음성을 녹음하지 않습니다.',
+      '데모 범주에 속하는 단어를 말하며 녹음합니다. 시간은 demo protocol이며 단어 채점은 하지 않습니다.',
 };
 const domainNames = {
   'visuospatial': '시공간',

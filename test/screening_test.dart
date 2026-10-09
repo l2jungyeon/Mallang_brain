@@ -1,3 +1,5 @@
+import 'audio_test_support.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -44,8 +46,8 @@ class ControlledModule implements ScreeningModule {
 
 Future<void> finish(ScreeningController c) async {
   await completeClock(c);
-  for (final type in ScreeningTaskType.values.skip(1)) {
-    c.completeDemo(type);
+  while (c.currentTask != null) {
+    await completeAudio(c);
   }
 }
 
@@ -156,7 +158,11 @@ void main() {
   });
   test('order, double tap, retry, new session reset', () async {
     final module = ControlledModule();
-    final c = ScreeningController(module, cdtExporter: FakeCdtExporter(png));
+    final c = ScreeningController(
+      module,
+      audioFactory: fakeAudioController,
+      cdtExporter: FakeCdtExporter(png),
+    );
     addTearDown(c.dispose);
     c.start();
     final oldSession = c.sessionId;
@@ -167,8 +173,8 @@ void main() {
     await completeClock(c);
     c.completeDemo(ScreeningTaskType.clockDrawing);
     expect(c.currentTask, ScreeningTaskType.pictureDescription);
-    c.completeDemo(ScreeningTaskType.pictureDescription);
-    c.completeDemo(ScreeningTaskType.semanticFluency);
+    await completeAudio(c);
+    await completeAudio(c);
     c.completeDemo(ScreeningTaskType.semanticFluency);
     await flush();
     expect(module.submits, 1);
@@ -196,7 +202,11 @@ void main() {
     'late result after interruption cannot overwrite a new session',
     () async {
       final module = ControlledModule();
-      final c = ScreeningController(module, cdtExporter: FakeCdtExporter(png));
+      final c = ScreeningController(
+        module,
+        audioFactory: fakeAudioController,
+        cdtExporter: FakeCdtExporter(png),
+      );
       addTearDown(c.dispose);
       c.start();
       await finish(c);
@@ -218,8 +228,11 @@ void main() {
     'late submit is cancelled; disposed controller ignores responses',
     () async {
       final module = ControlledModule()..delayedSubmit = Completer<String>();
-      final c = ScreeningController(module, cdtExporter: FakeCdtExporter(png))
-        ..start();
+      final c = ScreeningController(
+        module,
+        audioFactory: fakeAudioController,
+        cdtExporter: FakeCdtExporter(png),
+      )..start();
       await finish(c);
       c.dispose();
       module.delayedSubmit!.complete('late_job');

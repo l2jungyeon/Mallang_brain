@@ -1,3 +1,5 @@
+import 'audio_test_support.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -128,7 +130,11 @@ void main() {
 
   test('unsupported five-task plan cannot collect, retry, or submit', () async {
     final module = ControlledModule();
-    final c = ScreeningController(module, plan: fiveTaskStructurePlan);
+    final c = ScreeningController(
+      module,
+      audioFactory: fakeAudioController,
+      plan: fiveTaskStructurePlan,
+    );
     addTearDown(c.dispose);
     c.start();
     expect(c.canStartPlan, isFalse);
@@ -162,14 +168,18 @@ void main() {
         delay: Duration.zero,
         bundle: FixtureBundle(),
       );
-      final c = ScreeningController(module, plan: plan)..start();
+      final c = ScreeningController(
+        module,
+        audioFactory: fakeAudioController,
+        plan: plan,
+      )..start();
       addTearDown(c.dispose);
       expect(c.stepCount, 2);
       expect(c.currentTask, ScreeningTaskType.semanticFluency);
-      c.completeDemo(c.currentTask!, expectedStepId: c.currentStep!.stepId);
+      await completeAudio(c);
       expect(c.progress, .5);
       expect(c.currentTask, ScreeningTaskType.pictureDescription);
-      c.completeDemo(c.currentTask!);
+      await completeAudio(c);
       for (var i = 0; i < 5 && c.stage == SessionStage.processing; i++) {
         await flush();
       }
