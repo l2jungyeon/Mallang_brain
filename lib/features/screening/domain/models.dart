@@ -3,7 +3,9 @@ import 'cdt_input.dart';
 enum ScreeningTaskType {
   clockDrawing('clock_drawing'),
   pictureDescription('picture_description'),
-  semanticFluency('semantic_fluency');
+  semanticFluency('semantic_fluency'),
+  trailMakingB('trail_making_b'),
+  delayedRecall('delayed_recall');
 
   const ScreeningTaskType(this.id);
   final String id;
@@ -23,11 +25,12 @@ enum TaskStatus {
   failed,
   skipped,
   interrupted,
+  notEvaluated,
 }
 
 enum DomainStatus { evaluated, notEvaluated, insufficientData }
 
-enum InputStatus { collecting, completed, interrupted }
+enum InputStatus { collecting, completed, interrupted, skipped, invalid }
 
 T parseEnum<T extends Enum>(List<T> values, Object? value) => values.firstWhere(
   (v) =>
@@ -40,25 +43,77 @@ T parseEnum<T extends Enum>(List<T> values, Object? value) => values.firstWhere(
 );
 
 class TaskAttempt {
-  TaskAttempt({required this.id, required this.type})
-    : startedAt = DateTime.now().toUtc();
+  TaskAttempt({
+    required this.id,
+    required this.type,
+    this.protocolId = 'demo_three_tasks_v1',
+  }) : startedAt = DateTime.now().toUtc();
   final String id;
   final ScreeningTaskType type;
+  final String protocolId;
+  final List<StepInput> steps = [];
   final DateTime startedAt;
   DateTime? endedAt;
   InputStatus status = InputStatus.collecting;
   CdtDrawingSnapshot? cdtDraft;
   CdtCapture? cdtInput;
+  Map<String, Object?>? delayTiming;
+  Map<String, Object?> toMetadataJson() => {
+    'attempt_id': id,
+    'task_type': type.id,
+    'protocol_id': protocolId,
+    'input_status': status.name,
+    'steps': steps.map((s) => s.toJson()).toList(),
+    if (delayTiming != null) 'delay_timing': delayTiming,
+    if (cdtInput != null) 'cdt_metadata': cdtInput!.drawing.metadata,
+  };
+}
+
+class StepInput {
+  const StepInput({
+    required this.stepId,
+    required this.phase,
+    required this.startedMs,
+    required this.endedMs,
+    required this.status,
+  });
+  final String stepId;
+  final String phase;
+  final int startedMs;
+  final int endedMs;
+  final InputStatus status;
+  Map<String, Object?> toJson() => {
+    'step_id': stepId,
+    'phase': phase,
+    'started_elapsed_ms': startedMs,
+    'ended_elapsed_ms': endedMs,
+    'input_status': status.name,
+  };
 }
 
 class SessionInput {
-  SessionInput(this.sessionId, List<TaskAttempt> attempts)
-    : attempts = List.unmodifiable(attempts);
+  SessionInput(
+    this.sessionId,
+    List<TaskAttempt> attempts, {
+    this.protocolId = 'demo_three_tasks_v1',
+  }) : attempts = List.unmodifiable(attempts) {
+    if (attempts.map((a) => a.type).toSet().length != attempts.length) {
+      throw ArgumentError('One input per task required');
+    }
+  }
   final String sessionId;
-  final String protocolId = 'demo_three_tasks_v1';
+  final String protocolId;
   final String schemaVersion = '1.0';
   final String analysisMode = 'mock';
   final List<TaskAttempt> attempts;
+  Map<String, Object?> toMetadataJson() => {
+    'schema_version': schemaVersion,
+    'session_id': sessionId,
+    'plan_id': protocolId,
+    'analysis_mode': analysisMode,
+    'expected_task_types': attempts.map((a) => a.type.id).toList(),
+    'inputs': attempts.map((a) => a.toMetadataJson()).toList(),
+  };
 }
 
 class TaskResult {
@@ -70,7 +125,7 @@ class TaskResult {
     this.maxScore,
   );
   final ScreeningTaskType type;
-  final String attemptId;
+  final String? attemptId;
   final TaskStatus status;
   final num? rawScore;
   final num? maxScore;
@@ -108,7 +163,10 @@ class ScreeningResult {
   final List<DomainResult> domains;
   final String guidelineStatus;
   final Map<String, dynamic>? guideline;
-  factory ScreeningResult.fromJson(Map<String, dynamic> json) {
+  factory ScreeningResult.fromJson(
+    Map<String, dynamic> json, {
+    Iterable<ScreeningTaskType>? expectedTasks,
+  }) {
     if (json['schema_version'] != '1.0' || json['analysis_mode'] != 'mock') {
       throw const FormatException('Unsupported schema or analysis mode');
     }
@@ -117,7 +175,7 @@ class ScreeningResult {
       final t = item as Map<String, dynamic>;
       return TaskResult(
         ScreeningTaskType.parse(t['task_type']),
-        t['attempt_id'] as String,
+        t['attempt_id'] as String?,
         parseEnum(TaskStatus.values, t['status']),
         t['raw_score'] as num?,
         t['max_score'] as num?,
@@ -125,6 +183,17 @@ class ScreeningResult {
     }).toList();
     if (tasks.map((t) => t.type).toSet().length != tasks.length) {
       throw const FormatException('Duplicate task');
+    }
+    final expected =
+        expectedTasks?.toList() ??
+        (json['expected_task_types'] as List? ??
+                tasks.map((t) => t.type.id).toList())
+            .map(ScreeningTaskType.parse)
+            .toList();
+    for (final type in expected) {
+      if (!tasks.any((t) => t.type == type)) {
+        tasks.add(TaskResult(type, null, TaskStatus.notEvaluated, null, null));
+      }
     }
     final domains = (json['domains'] as List).map((item) {
       final d = item as Map<String, dynamic>;
@@ -140,7 +209,12 @@ class ScreeningResult {
             (t) =>
                 supports.contains(t.type) && t.status == TaskStatus.succeeded,
           )) {
-        state = tasks.any((t) => supports.contains(t.type))
+        state =
+            tasks.any(
+              (t) =>
+                  supports.contains(t.type) &&
+                  t.status != TaskStatus.notEvaluated,
+            )
             ? DomainStatus.insufficientData
             : DomainStatus.notEvaluated;
       }
@@ -158,14 +232,6 @@ class ScreeningResult {
         domains.add(DomainResult(id, DomainStatus.notEvaluated, null));
       }
     }
-    // These tests are outside the three-task demo, regardless of fixture contents.
-    for (final id in domainIds.skip(4)) {
-      domains[domains.indexWhere((d) => d.id == id)] = DomainResult(
-        id,
-        DomainStatus.notEvaluated,
-        null,
-      );
-    }
     final guidelineStatus = json['guideline_status'] as String;
     if (!['succeeded', 'failed', 'pending'].contains(guidelineStatus)) {
       throw const FormatException('Unsupported guideline status');
@@ -174,8 +240,7 @@ class ScreeningResult {
       analysisId: json['analysis_id'] as String,
       status:
           status == JobStatus.succeeded &&
-              (tasks.length != ScreeningTaskType.values.length ||
-                  tasks.any((t) => t.status != TaskStatus.succeeded))
+              tasks.any((t) => t.status != TaskStatus.succeeded)
           ? JobStatus.partial
           : status,
       tasks: List.unmodifiable(tasks),

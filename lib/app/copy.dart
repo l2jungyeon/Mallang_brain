@@ -5,6 +5,8 @@ const demoBanner = '데모 결과 · 실제 분석 아님';
 const serviceNotice =
     '이 서비스는 인지기능 변화를 살펴보는 선별검사와 인지 활동을 제공합니다. 검사 결과만으로 치매 또는 경도인지장애를 확진할 수 없습니다.';
 const taskNames = {
+  ScreeningTaskType.trailMakingB: '선 잇기 (TMT-B)',
+  ScreeningTaskType.delayedRecall: '지연 회상',
   ScreeningTaskType.clockDrawing: '시계 그리기 (CDT)',
   ScreeningTaskType.pictureDescription: '그림 설명',
   ScreeningTaskType.semanticFluency: '의미 유창성 (SFT)',
@@ -32,6 +34,7 @@ const scenarioNames = {
   MockScenario.error: '오류 데모 (첫 조회 실패 → 재시도 성공)',
 };
 String taskStatusText(TaskStatus? status) => switch (status) {
+  TaskStatus.notEvaluated => '미평가 · 결과 없음',
   TaskStatus.succeeded => '데모 분석 완료',
   TaskStatus.insufficientData => '평가 불가 · 데이터 부족',
   TaskStatus.failed => '분석 실패',

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'dart:io';
+import 'dart:convert';
+
+import 'package:mallang_brain/features/screening/domain/models.dart';
+import 'package:mallang_brain/features/screening/domain/screening_module.dart';
 
 import 'cdt_test_support.dart';
 
@@ -42,16 +46,22 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> completeFlow(WidgetTester tester, {String? scenario}) async {
+Future<void> completeFlow(
+  WidgetTester tester, {
+  String? scenario,
+  ScreeningModule? module,
+}) async {
   await tester.pumpWidget(
     MallangApp(
       assets: FixtureBundle(),
       cdtExporter: FakeCdtExporter(cdtPng),
-      moduleFactory: (s) => MockScreeningModule(
-        scenario: s,
-        delay: Duration.zero,
-        bundle: FixtureBundle(),
-      ),
+      moduleFactory: (s) =>
+          module ??
+          MockScreeningModule(
+            scenario: s,
+            delay: Duration.zero,
+            bundle: FixtureBundle(),
+          ),
     ),
   );
   await tapText(tester, '검사 시작');
@@ -66,10 +76,35 @@ Future<void> completeFlow(WidgetTester tester, {String? scenario}) async {
   await tapText(tester, '데모 완료');
 }
 
+class ExpandedResultModule implements ScreeningModule {
+  @override
+  Future<String> submit(SessionInput input) async => 'expanded_fixture';
+  @override
+  Future<void> cancel(String id) async {}
+  @override
+  Future<ScreeningResult> getStatus(String id) async {
+    final json = jsonDecode(
+      File('assets/mock/screening_completed.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    return ScreeningResult.fromJson(
+      json,
+      expectedTasks: ScreeningTaskType.values,
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     cdtPng = await samplePng();
+  });
+  testWidgets('result list renders expanded missing tasks as unassessed', (
+    tester,
+  ) async {
+    await completeFlow(tester, module: ExpandedResultModule());
+    expect(find.text('선 잇기 (TMT-B) · 미평가 · 결과 없음'), findsOneWidget);
+    expect(find.text('지연 회상 · 미평가 · 결과 없음'), findsOneWidget);
+    expect(find.text('데모 결과 · 실제 분석 아님'), findsOneWidget);
   });
   testWidgets('three tasks, results, guidelines, programs and fresh start', (
     tester,

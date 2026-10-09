@@ -10,6 +10,10 @@ import 'package:mallang_brain/features/screening/presentation/screening_controll
 
 import 'cdt_test_support.dart';
 
+import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
+
+import 'plan_test_support.dart';
+
 Map<String, dynamic> fixture([String name = 'completed']) =>
     jsonDecode(File('assets/mock/screening_$name.json').readAsStringSync())
         as Map<String, dynamic>;
@@ -69,6 +73,57 @@ void main() {
     expect(partial.guideline, isNull);
     expect(partial.tasks.length, 3);
   });
+  test(
+    'default plan remains three steps and five-task structure is not startable',
+    () {
+      expect(defaultScreeningPlan.steps.length, 3);
+      expect(defaultScreeningPlan.taskCount, 3);
+      final validation = validateScreeningPlan(fiveTaskStructurePlan);
+      expect(validation.canStart, isFalse);
+      expect(validation.errors, contains('trail_making_b capability 미지원'));
+      expect(validation.errors, contains('delayed_recall capability 미지원'));
+      expect(
+        fiveTaskStructurePlan.steps.map((s) => s.stepId),
+        containsAllInOrder([
+          'delayed_recall_learning',
+          'cdt',
+          'picture_description',
+          'semantic_fluency',
+          'trail_making_b',
+          'delayed_recall_recall',
+        ]),
+      );
+    },
+  );
+  test('recall requires learning and records fake monotonic delay only when configured', () {
+    final clock = FakePlanClock();
+    final invalid = ScreeningPlan(
+      id: 'invalid',
+      steps: [
+        ScreeningStep(
+          stepId: 'recall',
+          taskType: ScreeningTaskType.delayedRecall,
+          phase: ScreeningPhase.recall,
+          protocolId: 'demo',
+        ),
+      ],
+    );
+    expect(validateScreeningPlan(invalid).canStart, isFalse);
+    final timing = DelayedRecallTiming(
+      learningCompletedMs: 100,
+      protocol: const DelayProtocol(
+        targetMs: 500,
+        minimumMs: 450,
+        maximumMs: 550,
+      ),
+    );
+    timing.recallStartedMs = 620;
+    expect(timing.actualDelayMs, 520);
+    expect(timing.outOfRange, isFalse);
+    final noRange = DelayedRecallTiming(learningCompletedMs: clock.elapsedMs);
+    noRange.recallStartedMs = 1000;
+    expect(noRange.outOfRange, isNull);
+  });
   test('unknown schema, task, job and domain enums rejected', () {
     final schema = fixture()..['schema_version'] = '2';
     expect(() => ScreeningResult.fromJson(schema), throwsFormatException);
@@ -87,7 +142,9 @@ void main() {
     (json['domains'] as List).removeAt(0);
     final result = ScreeningResult.fromJson(json);
     expect(result.status, JobStatus.partial);
-    expect(result.tasks.length, 2);
+    expect(result.tasks.length, 3);
+    expect(result.tasks.last.status, TaskStatus.notEvaluated);
+    expect(result.tasks.last.rawScore, isNull);
     expect(
       result.domains.firstWhere((d) => d.id == 'semantic_memory').status,
       DomainStatus.notEvaluated,

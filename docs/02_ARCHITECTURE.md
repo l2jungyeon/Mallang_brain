@@ -1,5 +1,19 @@
 # 02. Flutter 구조와 데이터 모델 — 설계 제안
 
+## 2.5단계 실제 구조 — 2026-10-09
+
+루트의 실제 구현은 `domain/screening_plan.dart`, `domain/models.dart`, 기존 controller/Mock 경계를 사용한다. 아래 권장 경로는 파일이 모두 구현됐다는 뜻이 아니다.
+
+- `ScreeningPlan`은 `id`, 순서 있는 `steps`, `demoOnly`, `DelayProtocol`을 가진다. 기본 계획은 CDT→그림 설명→SFT이며 ChangeNotifier와 기본 Navigator를 유지한다.
+- `ScreeningStep`은 `stepId`, `taskType`, `phase`, `protocolId`, 앞선 단계 ID 목록 `requires`를 가진다. 검사 종류 5개와 실행 단계 수는 별개다. 구조용 확장 계획은 지연 회상 학습→CDT→그림 설명→SFT→TMT-B→회상, 즉 검사 5개/단계 6개다. 임상적으로 확정한 순서가 아니다.
+- `validateStructure`는 단계 ID, 선행 순서, 학습 없는 회상, 동일 검사의 protocol 불일치·중복 phase를 검증한다. `validateScreeningPlan`은 여기에 입력 화면의 지원 phase와 Mock 분석 capability를 확인한다. CDT는 실제 수집, 그림 설명/SFT는 명시적 placeholder이며 두 음성 검사의 실제 수집 capability는 아직 없다. TMT-B/회상은 입력·분석 모두 미지원이다.
+- `ScreeningExecution`은 UI/분석 없는 메모리 구조 실행기다. controller는 실행 가능 검증 후에만 생성한다. 개발 테스트에서 확장 계획을 실행하는 것은 실제 입력 화면이나 Mock 분석 지원을 제공하지 않는다. 일반 사용자에게 확장 계획 선택 메뉴를 제공하지 않으며, controller에 이 계획을 직접 전달해도 시작·재시도가 차단된다.
+- controller의 진행률·완료는 실행 단계 목록을 기준으로 한다. `TaskAttempt.steps`에는 단계별 `StepInput`을 넣고, 같은 검사의 학습·회상은 같은 attempt에 축적한다. 검사 마지막 단계가 끝나야 attempt가 completed가 된다. CDT 다시 그리기는 이전 attempt를 interrupted로 보존하고 새 attempt를 만든다. `buildInput`은 전체 단계 완료·입력 일치·검사당 완료 attempt 하나를 확인한 뒤 제출한다.
+- `MonotonicClock`을 주입하며 실제 구현은 Stopwatch, 테스트는 fake clock이다. 실행기 생성 시 원점을 잡아 새 세션 경과시간은 0부터 시작한다. 학습 완료/회상 진입을 기록하고 두 시각의 차이가 실제 지연 간격이다. 회상 시작은 중복 호출로 갱신하지 않는다.
+- `DelayProtocol`의 target/minimum/maximum은 기본값이 모두 null이다. 목표만으로 범위 이탈을 판정하지 않고 허용 범위가 있을 때만 nullable `outOfRange`를 계산한다. 테스트의 짧은 시간 값은 구조 검증용이며 임상 기준이 아니다. 입력 metadata에는 학습·회상 시각, 실제 간격과 flag를 함께 담을 수 있다.
+- completed/interrupted/skipped/invalid는 입력 상태이며 분석 상태와 분리한다. 결과 화면은 `ScreeningResult.tasks`를 순회한다. `expected_task_types`의 누락 행은 점수·attempt ID가 없는 not_evaluated로 보완하고, 영역은 실제 succeeded supporting task가 있을 때만 evaluated를 유지한다.
+- 세션·그림·단계 시각은 메모리 기반이다. 프로세스 종료 후 clock 원점/학습 상태를 복원하지 않는다. 실제 음성·TMT/회상 수집기, 서버, 모델, 임상 채점은 후속 단계다.
+
 ## 1. 기본 선택
 
 기존 프로젝트 구조와 라이브러리가 있다면 유지한다. 없는 경우 Material 3, ChangeNotifier, 기본 Navigator로 시작한다. 기능 규모가 커지면 기존 구조를 근거로 Riverpod/go_router 등을 검토하되 초기 Mock 단계의 필수 조건으로 삼지 않는다.

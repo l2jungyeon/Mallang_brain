@@ -1,6 +1,6 @@
 # 04. 개발 단계와 완료 조건
 
-현재 상태 (2026-10-09): 1단계 Mock 흐름을 유지하며 2단계 CDT 실제 입력을 구현했다. 자동 검증과 Android debug APK 빌드는 완료했으며 사용자 emulator 수동 확인은 대기 중이다. 3단계 이후는 구현하지 않았다.
+현재 상태 (2026-10-09): 1·2단계 흐름을 유지하며 2.5단계 확장 구조를 구현했다. 5개 구조 준비와 5개 실제 수행은 별개이며 후자는 미구현이다. 사용자 수동 확인은 대기 중이다. 2단계 APK 이력과 2.5단계 검증은 아래 기록을 구분해 참조한다. 3단계 이후는 구현하지 않았다.
 
 ## 1단계 — Flutter Mock 전체 흐름
 
@@ -23,6 +23,27 @@
 - [x] 새 attempt로 다시 그리기, 이탈·배경 전환, pointer cancel, 빈 입력·export 실패·중복 제출·늦은 export 응답을 처리했다.
 - [x] UI에 '실제 그림 입력', '그림 수집 완료 · 데모 분석', '데모 결과 · 실제 분석 아님'을 구분해 표시했다.
 - [ ] 사용자 emulator 수동 확인: 그리기 감각·회전·실제 입력 PNG 비교는 피드백 대기.
+
+## 2.5단계 — 검사 확장 구조 준비
+
+범위: 기본 3개 검사 계획을 유지하면서 5개 검사와 실행 단계 구조를 표현한다. TMT-B·지연 회상은 capability 미지원으로 일반 실행을 차단한다. 실제 음성·TMT·회상 입력과 분석은 구현하지 않는다.
+
+- [x] `ScreeningPlan`·`ScreeningStep`·phase·stepId·protocolId·선행 조건과 capability 검증을 추가했다.
+- [x] 기본 계획은 3개 단계이며 controller 진행률·완료 조건은 계획 목록을 기준으로 계산한다.
+- [x] 5개 검사 구조에서 지연 회상 학습→중간 단계→회상 순서와 중복 step/선행 조건을 검증한다.
+- [x] TMT-B·지연 회상 capability가 없는 계획은 일반 실행을 시작하지 못한다. Mock 성공이나 자동 완료로 숨기지 않는다.
+- [x] 주입 가능한 monotonic clock과 지연 회상 timing(학습 완료·회상 시작·actual delay·선택적 허용 범위)을 추가했다.
+- [x] 1·2단계 흐름과 CDT PNG 회귀를 유지하고 가변 계획·미지원 계획·지연 시간 테스트를 추가했다.
+- [ ] 사용자 emulator 수동 확인: 기본 3개 흐름·CDT 미리보기·재시도는 피드백 대기. 확장 계획 선택 UI는 제공하지 않으며 차단은 자동 테스트로 검증했다.
+
+### 2.5단계 진행 기록 — 2026-10-09
+
+- 변경: `domain/screening_plan.dart`, `domain/models.dart`, 기존 controller·Mock·app/copy, completed/partial fixture, screening/widget/extensibility 테스트와 fake clock. 루트 문서·프롬프트를 갱신했으며 이 작업은 devkit 원본을 수정하지 않았다.
+- 자동 검증: `dart format lib test` 성공 (19개 Dart 파일), `flutter analyze` No issues found, `flutter test` 31개 전부 통과. 기존 CDT 수집·export·미리보기, 중단·늦은 응답 테스트 포함.
+- 추가 검증: 2개 검사로 재배열한 실행·진행률·Mock 응답, 5개 검사/6단계의 고유 입력 묶음, 학습 없는 회상 차단, fake clock과 선택적 허용 범위, 미지원 시작·재시도·Mock 제출 차단, 확장 결과 목록과 누락 미평가를 확인했다.
+- 환경: Flutter 3.47.5 / Dart 3.13.4. 의존성·Android/build 설정 변경 없음. 이번 APK 빌드는 미실행(빌드 관련 변경 없음), 기존 2단계 APK를 최신 산출물로 간주하지 않는다.
+- 사용자 emulator 수동 확인: 미확인. 실제 그리기·PNG 일치·세션 흐름 확인은 아래 체크리스트와 `docs/05_DECISIONS_AND_CHECKS.md`를 사용한다.
+- 제약: 구조 실행기는 실제 TMT/학습/회상 입력 화면이 아니다. 시간 protocol은 기본 미설정이며 임상 순서·채점은 없다. 세션 복원·음성·서버·모델은 미구현이다. 다음은 3단계 녹음이며 7단계에서 확장 입력/분석 capability를 구현한다.
 
 ## 3단계 — 음성 실제 입력
 

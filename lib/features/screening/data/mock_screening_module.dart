@@ -20,6 +20,18 @@ class MockScreeningModule implements ScreeningModule {
   final Set<String> _failedOnce = {};
   @override
   Future<String> submit(SessionInput input) async {
+    const supported = {
+      ScreeningTaskType.clockDrawing,
+      ScreeningTaskType.pictureDescription,
+      ScreeningTaskType.semanticFluency,
+    };
+    if (input.attempts.isEmpty ||
+        input.attempts.any(
+          (a) =>
+              !supported.contains(a.type) || a.status != InputStatus.completed,
+        )) {
+      throw StateError('Unsupported or incomplete Mock input');
+    }
     final id = 'mock_${input.sessionId}';
     _jobs.putIfAbsent(id, () => input);
     return id;
@@ -42,6 +54,19 @@ class MockScreeningModule implements ScreeningModule {
     ) as Map<String, dynamic>;
     json['session_id'] = input.sessionId;
     json['analysis_id'] = analysisId;
+    json['protocol_id'] = input.protocolId;
+    json['expected_task_types'] = input.attempts.map((a) => a.type.id).toList();
+    final rows = json['task_results'] as List;
+    rows.removeWhere(
+      (item) => !input.attempts.any((a) => a.type.id == item['task_type']),
+    );
+    rows.sort(
+      (a, b) => input.attempts
+          .indexWhere((t) => t.type.id == a['task_type'])
+          .compareTo(
+            input.attempts.indexWhere((t) => t.type.id == b['task_type']),
+          ),
+    );
     for (final item in json['task_results'] as List) {
       final type = ScreeningTaskType.parse(item['task_type']);
       item['attempt_id'] = input.attempts.firstWhere((a) => a.type == type).id;

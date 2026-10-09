@@ -18,8 +18,8 @@
 
 - Flutter
 - Dart
-- ChangeNotifier (1~2단계 실제 사용)
-- 기본 Navigator (1~2단계 실제 사용)
+- ChangeNotifier (1~2.5단계 실제 사용)
+- 기본 Navigator (1~2.5단계 실제 사용)
 - flutter_riverpod / go_router / Dio: 기존 의존성 유지, 현재 앱에서는 미사용
 
 ### Platform
@@ -217,7 +217,7 @@ lib/
 
 검사 결과는 인지 기능의 변화를 확인하기 위한 선별 및 안내 목적으로 사용하며, 필요할 경우 전문적인 의료기관의 인지기능 평가를 권장합니다.
 
-## 데모 실행 (2단계)
+## 데모 실행 (2.5단계)
 
 개발 지침은 루트 `AGENTS.md`, 요구사항과 진행 기록은 `docs/`에 있습니다.
 `codex_devkit/`는 제공된 원본이며 현재 진행 상태는 루트 문서를 기준으로 봅니다.
@@ -247,7 +247,11 @@ flutter run -d <devices에서 확인한 Android ID>
 논리 canvas 320×320을 화면에 맞춰 표시하고 export는 640×640 PNG입니다. JSON에는 0~1 좌표,
 검사 시작 기준 elapsed_ms, down/move/up/cancel, stroke 상태, duration_ms와 같은 attempt_id가 포함됩니다.
 
-자동 검증은 format/analyze, 22개 테스트, Android debug APK 빌드가 통과했습니다.
+2단계 당시 검증은 format/analyze, 22개 테스트, Android debug APK 빌드가 통과했습니다. 기존 APK는 2단계 산출물이며 최신 2.5단계 검증은 Progress.md를 참고하세요.
 `flutter test test/cdt_test.dart`로 합성 입력의 PNG와 JSON을 `build/cdt_preview/`에 재생성할 수 있습니다.
 `synthetic.png`는 검은 가로선 하나이며 취소된 획은 나타나지 않습니다. 실제 사용자 그림 파일이 아닙니다.
 에뮬레이터 확인 순서는 `docs/05_DECISIONS_AND_CHECKS.md`의 2단계 항목을 따르세요. 수동 확인은 아직 미확인입니다.
+
+검사 확장 구조는 `ScreeningPlan`/`ScreeningStep`으로 준비되어 있습니다. 기본 실행 계획은 3개 검사이며, TMT-B·지연 회상을 포함한 5개 구조는 개발·테스트용으로만 검증됩니다. 입력·분석 capability가 구현되지 않은 계획은 사용자 실행을 허용하지 않습니다. 5개 검사 구조가 준비된 것과 5개 검사를 실제 수행할 수 있는 것은 별개입니다.
+
+진행 순서: **1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7**. [2.5단계 프롬프트](prompts/02_5_EXTENSIBILITY.md)와 [후속 안내](prompts/02_NEXT_STEPS.md)를 사용합니다. 확장 계획 선택 메뉴는 없으며 `test/extensibility_test.dart`에서 구조를 확인합니다. 단계별 기록은 검사당 하나의 입력으로 묶이고 기본 지연 목표·허용 범위는 미설정입니다.

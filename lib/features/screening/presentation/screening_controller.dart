@@ -7,6 +7,7 @@ import '../domain/screening_module.dart';
 import '../domain/cdt_input.dart';
 import '../data/cdt_png_exporter.dart';
 import 'cdt_drawing_controller.dart';
+import '../domain/screening_plan.dart';
 
 enum SessionStage { idle, collecting, processing, result, error, cancelled }
 
@@ -15,10 +16,19 @@ class ScreeningController extends ChangeNotifier {
     this.module, {
     this.cdtExporter = const PngCdtExporter(),
     this.cdtClockFactory,
-  });
+    this.plan = defaultScreeningPlan,
+    MonotonicClock? sessionClock,
+  }) : _sessionClock = sessionClock ?? StopwatchMonotonicClock();
   final ScreeningModule module;
   final CdtExporter cdtExporter;
   final CdtClock Function()? cdtClockFactory;
+  final ScreeningPlan plan;
+  final MonotonicClock _sessionClock;
+  ScreeningExecution? _execution;
+  DelayedRecallTiming? get delayedRecallTiming => _execution?.timing;
+  ScreeningPlanValidation get planValidation => validateScreeningPlan(plan);
+  bool get canStartPlan => planValidation.canStart;
+  List<ScreeningStep> get steps => plan.steps;
   CdtDrawingController? cdt;
   bool isExportingCdt = false;
   bool cdtExportFailed = false;
@@ -29,9 +39,19 @@ class ScreeningController extends ChangeNotifier {
   final List<TaskAttempt> _attempts = [];
   List<TaskAttempt> get attempts => List.unmodifiable(_attempts);
   TaskAttempt? get currentAttempt =>
-      stage == SessionStage.collecting ? _attempts.last : null;
+      stage == SessionStage.collecting && currentStep != null
+      ? _attempts
+            .where(
+              (a) =>
+                  a.type == currentStep!.taskType &&
+                  a.status == InputStatus.collecting,
+            )
+            .lastOrNull
+      : null;
   int _taskIndex = 0;
   int get taskPosition => _taskIndex + 1;
+  int get stepCount => plan.steps.length;
+  double get progress => _execution?.progress ?? 0;
   int _attemptSerial = 0;
   CdtCapture? get cdtCapture =>
       _attempts.where((a) => a.cdtInput != null).lastOrNull?.cdtInput;
@@ -45,15 +65,34 @@ class ScreeningController extends ChangeNotifier {
     result = null;
     _attempts.clear();
     _taskIndex = 0;
+    _execution = null;
     stage = SessionStage.collecting;
-    _addAttempt(ScreeningTaskType.values.first);
+    if (!canStartPlan) {
+      stage = SessionStage.error;
+      notifyListeners();
+      return;
+    }
+    _execution = ScreeningExecution(
+      plan,
+      _sessionClock,
+      delayProtocol: plan.delayProtocol,
+    );
+    _addAttempt(plan.steps.first.taskType);
     notifyListeners();
   }
 
+  ScreeningStep? get currentStep => _execution?.current;
+
   void _addAttempt(ScreeningTaskType type) {
+    if (_attempts.any(
+      (a) => a.type == type && a.status == InputStatus.collecting,
+    )) {
+      return;
+    }
     final attempt = TaskAttempt(
       id: '${sessionId}_${type.id}_${++_attemptSerial}',
       type: type,
+      protocolId: currentStep!.protocolId,
     );
     _attempts.add(attempt);
     if (type == ScreeningTaskType.clockDrawing) {
@@ -65,24 +104,62 @@ class ScreeningController extends ChangeNotifier {
   }
 
   // Pass the rendered task so a stale second tap cannot finish the next task.
-  void completeDemo(ScreeningTaskType expected) {
-    if (currentTask != expected || expected == ScreeningTaskType.clockDrawing) {
+  void completeDemo(ScreeningTaskType expected, {String? expectedStepId}) {
+    if (currentTask != expected ||
+        expected == ScreeningTaskType.clockDrawing ||
+        currentStep?.phase != ScreeningPhase.single ||
+        (expectedStepId != null && currentStep?.stepId != expectedStepId)) {
       return;
     }
     _completeCurrent();
   }
 
   void _completeCurrent() {
-    final attempt = _attempts.last;
-    attempt.status = InputStatus.completed;
-    attempt.endedAt = DateTime.now().toUtc();
+    final attempt = currentAttempt!;
+    final step = currentStep!;
+    final receipt = _execution!.complete(step.stepId);
+    if (receipt == null) return;
+    attempt.steps.add(receipt);
+    if (!plan.steps
+        .skip(_execution!.index)
+        .any((s) => s.taskType == attempt.type)) {
+      attempt.status = InputStatus.completed;
+      attempt.endedAt = DateTime.now().toUtc();
+    }
+    if (attempt.type == ScreeningTaskType.delayedRecall &&
+        delayedRecallTiming != null) {
+      final timing = delayedRecallTiming!;
+      attempt.delayTiming = {
+        'learning_completed_elapsed_ms': timing.learningCompletedMs,
+        'recall_started_elapsed_ms': timing.recallStartedMs,
+        'actual_delay_ms': timing.actualDelayMs,
+        'out_of_range': timing.outOfRange,
+      };
+    }
     _taskIndex++;
-    if (_taskIndex < ScreeningTaskType.values.length) {
-      _addAttempt(ScreeningTaskType.values[_taskIndex]);
+    if (_taskIndex < plan.steps.length) {
+      _addAttempt(plan.steps[_taskIndex].taskType);
       notifyListeners();
     } else {
       unawaited(_analyze());
     }
+  }
+
+  void completeRecallLearning() {
+    if (currentStep?.phase != ScreeningPhase.learning ||
+        currentTask != ScreeningTaskType.delayedRecall) {
+      return;
+    }
+    _completeCurrent();
+  }
+
+  bool startRecall() {
+    if (currentStep?.phase != ScreeningPhase.recall ||
+        delayedRecallTiming == null) {
+      return false;
+    }
+    // Start is recorded once when the runner enters the recall step.
+    return true;
   }
 
   void restartCdt(String expectedAttemptId) {
@@ -95,9 +172,11 @@ class ScreeningController extends ChangeNotifier {
     cdt!.interrupt();
     old.cdtDraft = cdt!.snapshot();
     old.status = InputStatus.interrupted;
+    old.steps.add(_execution!.currentReceipt(InputStatus.interrupted)!);
     old.endedAt = DateTime.now().toUtc();
     cdt!.dispose();
     cdtExportFailed = false;
+    _execution!.restartCurrent();
     _addAttempt(ScreeningTaskType.clockDrawing);
     notifyListeners();
   }
@@ -138,6 +217,7 @@ class ScreeningController extends ChangeNotifier {
   }
 
   Future<void> retry() async {
+    if (!canStartPlan || _execution?.isComplete != true) return;
     if (stage != SessionStage.error &&
         !(stage == SessionStage.result &&
             result?.status == JobStatus.partial)) {
@@ -154,12 +234,7 @@ class ScreeningController extends ChangeNotifier {
     try {
       var id = analysisId;
       if (id == null) {
-        id = await module.submit(
-          SessionInput(
-            sessionId!,
-            _attempts.where((a) => a.status == InputStatus.completed).toList(),
-          ),
-        );
+        id = await module.submit(_execution!.buildInput(sessionId!, _attempts));
         if (!_active(generation)) {
           unawaited(_cancelQuietly(id));
           return;
@@ -221,11 +296,17 @@ class ScreeningController extends ChangeNotifier {
   }
 
   void interrupt() {
+    final activeAttempt = currentAttempt;
+    final receipt = _execution?.currentReceipt(InputStatus.interrupted);
+    if (activeAttempt != null && receipt != null) {
+      activeAttempt.steps.add(receipt);
+    }
     _invalidate();
-    if (_attempts.isNotEmpty &&
-        _attempts.last.status == InputStatus.collecting) {
-      _attempts.last.status = InputStatus.interrupted;
-      _attempts.last.endedAt = DateTime.now().toUtc();
+    for (final attempt in _attempts.where(
+      (a) => a.status == InputStatus.collecting,
+    )) {
+      attempt.status = InputStatus.interrupted;
+      attempt.endedAt = DateTime.now().toUtc();
     }
     result = null;
     stage = SessionStage.cancelled;

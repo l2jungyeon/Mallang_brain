@@ -1,5 +1,36 @@
 # 03. Flutter ↔ FastAPI API 계약 — v0.1 제안
 
+## 2.5단계 로컬 계약 확장 — 서버 미구현
+
+`ScreeningModule.submit/getStatus/cancel` 경계는 유지한다. `SessionInput.toMetadataJson()`은 로컬 metadata serializer이며 HTTP 업로드 구현은 아니다. PNG는 기존 attempt의 메모리 bytes, stroke JSON은 같은 attempt의 snapshot으로 유지한다.
+
+관계: session_id → plan_id → task_type별 attempt_id → steps[].step_id/phase. attempt의 protocol_id는 검사 protocol이며, 동일 검사의 모든 단계는 같은 protocol을 사용한다. 현재 Dart의 `SessionInput.protocolId`는 기존 호환 필드로 plan ID를 보관하며 serializer는 `plan_id`로 출력한다. 기본 session 계획은 demo_three_tasks_v1, CDT 검사 protocol은 demo_cdt_v1이다.
+
+```json
+{
+  "schema_version": "1.0",
+  "session_id": "structural_demo_session",
+  "plan_id": "demo_five_tasks_structure_v1",
+  "analysis_mode": "mock",
+  "expected_task_types": ["delayed_recall"],
+  "inputs": [{
+    "attempt_id": "structural_demo_recall_attempt",
+    "task_type": "delayed_recall",
+    "protocol_id": "demo_delayed_recall_v1",
+    "input_status": "completed",
+    "steps": [
+      {"step_id": "delayed_recall_learning", "phase": "learning", "started_elapsed_ms": 0, "ended_elapsed_ms": 100, "input_status": "completed"},
+      {"step_id": "delayed_recall_recall", "phase": "recall", "started_elapsed_ms": 1100, "ended_elapsed_ms": 1150, "input_status": "completed"}
+    ],
+    "delay_timing": {"learning_completed_elapsed_ms": 100, "recall_started_elapsed_ms": 1100, "actual_delay_ms": 1000, "out_of_range": null}
+  }]
+}
+```
+
+위 숫자는 구조 예시이고 단어·임상 시간·점수 설정이 아니다. 실제 확장 계획은 다섯 검사 입력을 묶지만 아직 제출 불가다. Mock은 현재 지원하는 3종 이외의 입력을 거부한다. 단계 수만큼 task_result를 생성하지 않는다.
+
+입력 상태 collecting/completed/interrupted/skipped/invalid와 분석 상태는 별개다. 결과 JSON의 `expected_task_types`는 계획의 고유 검사 목록이다. schema 1.0에 선택 필드로 추가하며 기존 결과는 필드가 없으면 수신한 task 목록을 사용한다. 서버 연동 시 선택 계획과 함께 전달·검증해야 한다. completed/partial fixture와 Mock은 이 필드를 제공한다. 누락된 결과는 `not_evaluated`, attempt_id/raw_score/max_score null로 보완해 partial로 표시한다. 기본 계획의 지연 회상·속도·주의 영역은 supporting result가 없어 미평가로 남는다. 확장 fixture 파싱 지원은 확장 검사의 실제 분석 지원을 의미하지 않는다.
+
 이 API는 발표 자료에 구현돼 있다는 뜻이 아니다. FastAPI 팀과 합의할 초안이다. 모델 출력이 바뀌면 adapter를 바꾸고 Flutter의 UI 계약을 안정적으로 유지한다. 초기 Flutter Mock은 같은 결과 구조를 사용한다.
 
 ## 1. 엔드포인트

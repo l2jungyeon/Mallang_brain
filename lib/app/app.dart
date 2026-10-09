@@ -244,6 +244,7 @@ class _ScreeningFlowState extends State<ScreeningFlow>
       builder: (context, _) {
         final task = controller.currentTask;
         final attemptId = controller.currentAttempt?.id;
+        final stepId = controller.currentStep?.stepId;
         final result = controller.result;
         return PageLayout(
           title: task == null ? '검사 세션' : taskNames[task]!,
@@ -258,7 +259,9 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             if (task != null) ...[
-              Text('${controller.taskPosition} / 3 · Demo protocol'),
+              Text(
+                '${controller.taskPosition} / ${controller.stepCount} · Demo protocol',
+              ),
               if (task == ScreeningTaskType.clockDrawing)
                 CdtInputView(
                   key: ValueKey(controller.currentAttempt!.id),
@@ -282,7 +285,8 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                   ),
                 ),
                 FilledButton(
-                  onPressed: () => controller.completeDemo(task),
+                  onPressed: () =>
+                      controller.completeDemo(task, expectedStepId: stepId),
                   child: const Text('데모 완료'),
                 ),
               ],
@@ -325,9 +329,9 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                 style: const TextStyle(fontSize: 24),
               ),
               const Text('검사별 상태'),
-              for (final type in ScreeningTaskType.values)
+              for (final taskResult in result.tasks)
                 Text(
-                  '${taskNames[type]} · ${taskStatusText(result.tasks.where((t) => t.type == type).firstOrNull?.status)}',
+                  '${taskNames[taskResult.type]} · ${taskStatusText(taskResult.status)}',
                 ),
               const Text('영역별 결과', style: TextStyle(fontSize: 24)),
               for (final domain in result.domains)
