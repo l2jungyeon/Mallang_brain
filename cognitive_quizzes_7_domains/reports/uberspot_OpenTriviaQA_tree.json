@@ -1,0 +1,277 @@
+{
+  "sha": "dcc1cdf36c2985ed5c849d1f2265c5041ffcdfb9",
+  "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/trees/dcc1cdf36c2985ed5c849d1f2265c5041ffcdfb9",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fdd6c538bd729dc1287fbaf038b7d31993f9a208",
+      "size": 14,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/fdd6c538bd729dc1287fbaf038b7d31993f9a208"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f20da5ef3be5606542da8dc0c3bc7d08afe52f95",
+      "size": 18474,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/f20da5ef3be5606542da8dc0c3bc7d08afe52f95"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3e1b6c44e0ef03cc8a8a06c86bda1871b743dafd",
+      "size": 1306,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/3e1b6c44e0ef03cc8a8a06c86bda1871b743dafd"
+    },
+    {
+      "path": "categories",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "550bff25a8625ba9677a7dfa193755a7340448fa",
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/trees/550bff25a8625ba9677a7dfa193755a7340448fa"
+    },
+    {
+      "path": "categories/animals",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f02f5ef1758f2df988ec7f281a84e651c83fff50",
+      "size": 200906,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/f02f5ef1758f2df988ec7f281a84e651c83fff50"
+    },
+    {
+      "path": "categories/brain-teasers",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a60b57d08634a363e6c6d5dc0c5fd868396f8b54",
+      "size": 47367,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a60b57d08634a363e6c6d5dc0c5fd868396f8b54"
+    },
+    {
+      "path": "categories/celebrities",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a4d7e1fae6047d1d501fac4926793ef8bce44659",
+      "size": 589876,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a4d7e1fae6047d1d501fac4926793ef8bce44659"
+    },
+    {
+      "path": "categories/entertainment",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e51ee8d919ca9782b9d22a130daf5f9fc1b61c1b",
+      "size": 42802,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/e51ee8d919ca9782b9d22a130daf5f9fc1b61c1b"
+    },
+    {
+      "path": "categories/for-kids",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a2dec08c9c0de77a9685c66b06d984d596ea1e3",
+      "size": 133145,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/9a2dec08c9c0de77a9685c66b06d984d596ea1e3"
+    },
+    {
+      "path": "categories/general",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d0130f7ee7fd234fb88896b8a1759149ee8bcdb",
+      "size": 583903,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/3d0130f7ee7fd234fb88896b8a1759149ee8bcdb"
+    },
+    {
+      "path": "categories/geography",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dfa3b9694d14d73c56492c4a348deff660d07a6a",
+      "size": 141929,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/dfa3b9694d14d73c56492c4a348deff660d07a6a"
+    },
+    {
+      "path": "categories/history",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f51a35097ff285ec82188c5eee3761bd704d3df",
+      "size": 345374,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/0f51a35097ff285ec82188c5eee3761bd704d3df"
+    },
+    {
+      "path": "categories/hobbies",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3367c8f7a2f1262fc4701b098b0c5c17db665c6b",
+      "size": 213438,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/3367c8f7a2f1262fc4701b098b0c5c17db665c6b"
+    },
+    {
+      "path": "categories/humanities",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "904f92230de8a717e1f1a91118adbe7f854e0817",
+      "size": 178012,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/904f92230de8a717e1f1a91118adbe7f854e0817"
+    },
+    {
+      "path": "categories/literature",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9b41703f523c9aa7f18eca0d1debd39f4e9d28f",
+      "size": 267245,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a9b41703f523c9aa7f18eca0d1debd39f4e9d28f"
+    },
+    {
+      "path": "categories/movies",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7d913917ecb5d6fd57b63458c9257ffbc6b71fb8",
+      "size": 838840,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/7d913917ecb5d6fd57b63458c9257ffbc6b71fb8"
+    },
+    {
+      "path": "categories/music",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a116708a8f75829a98f6af988d63c177612a7c59",
+      "size": 1066625,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a116708a8f75829a98f6af988d63c177612a7c59"
+    },
+    {
+      "path": "categories/newest",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f487005d34314377d8c8b36b10eeff2765352d57",
+      "size": 544304,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/f487005d34314377d8c8b36b10eeff2765352d57"
+    },
+    {
+      "path": "categories/people",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "530fdace51dbb671afdb25b79ace0a5f12f5a830",
+      "size": 524248,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/530fdace51dbb671afdb25b79ace0a5f12f5a830"
+    },
+    {
+      "path": "categories/rated",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f3df7407077b5a7203811c607e9389ec2ea4db84",
+      "size": 399328,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/f3df7407077b5a7203811c607e9389ec2ea4db84"
+    },
+    {
+      "path": "categories/religion-faith",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0d8a0c97700d6b04aacf534745344367b2055ec8",
+      "size": 109362,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/0d8a0c97700d6b04aacf534745344367b2055ec8"
+    },
+    {
+      "path": "categories/science-technology",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c544a1f1685323e6b37c85eb9d7d3bc7ece6777a",
+      "size": 443701,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/c544a1f1685323e6b37c85eb9d7d3bc7ece6777a"
+    },
+    {
+      "path": "categories/sports",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd5513b0cacda811721c4e336e79587fa10caa19",
+      "size": 488203,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/bd5513b0cacda811721c4e336e79587fa10caa19"
+    },
+    {
+      "path": "categories/television",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2822c6ac86e161701a722a1dcd1fccce73d6be7b",
+      "size": 877014,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/2822c6ac86e161701a722a1dcd1fccce73d6be7b"
+    },
+    {
+      "path": "categories/video-games",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "461bac6e3f312f46c42986d8fc85e94443fa32bc",
+      "size": 88599,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/461bac6e3f312f46c42986d8fc85e94443fa32bc"
+    },
+    {
+      "path": "categories/world",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "54bbc7bbc561927a31d799b6845e6ee0e78e6229",
+      "size": 836926,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/54bbc7bbc561927a31d799b6845e6ee0e78e6229"
+    },
+    {
+      "path": "util",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "b87c35a029229fdfe66a5e17ad75f0ae3ef21232",
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/trees/b87c35a029229fdfe66a5e17ad75f0ae3ef21232"
+    },
+    {
+      "path": "util/CategorisedQuestionList.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a2c715c94a0a0793c5132942f67f09c48652e29d",
+      "size": 14271892,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a2c715c94a0a0793c5132942f67f09c48652e29d"
+    },
+    {
+      "path": "util/checkTable.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b9de3d2f8f43a20ccc9ff199b1de37648ec7b535",
+      "size": 988,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/b9de3d2f8f43a20ccc9ff199b1de37648ec7b535"
+    },
+    {
+      "path": "util/converter.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e1205b0587c4e59d6c2a4bae4bcd24dc6141b71f",
+      "size": 3772,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/e1205b0587c4e59d6c2a4bae4bcd24dc6141b71f"
+    },
+    {
+      "path": "util/converter.rb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a89327ff0d4ee42586692eb531d87f762e6cc251",
+      "size": 1387,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/a89327ff0d4ee42586692eb531d87f762e6cc251"
+    },
+    {
+      "path": "util/json2sql.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6f9381208d84d9d920072e8c74d229875550441f",
+      "size": 1844,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/6f9381208d84d9d920072e8c74d229875550441f"
+    },
+    {
+      "path": "util/text2csv.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1b20b718aeb7a4159944d4b39c091aa134c8555",
+      "size": 2491,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/f1b20b718aeb7a4159944d4b39c091aa134c8555"
+    },
+    {
+      "path": "util/trivia.db",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "899e3c0a4fcb7bcb1468e76226f5ee7e7aa9d84e",
+      "size": 16654336,
+      "url": "https://api.github.com/repos/uberspot/OpenTriviaQA/git/blobs/899e3c0a4fcb7bcb1468e76226f5ee7e7aa9d84e"
+    }
+  ],
+  "truncated": false
+}

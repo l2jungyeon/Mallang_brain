@@ -1,5 +1,7 @@
 # 03. Flutter ↔ FastAPI API 계약 — v0.1 제안
 
+2026-10-14 루트 대조: backend/OpenAPI·HTTP adapter는 없다. 날짜/단계가 표시된 **로컬 계약**은 현재 코드에 구현됐고 **1~7절 HTTP 계약**은 아직 제안이다. 로컬 필드와 서버 식별자/자산 매핑은 [4단계 요청](../prompts/04_MOCK_HTTP.md)에서 함께 맞춘다. 코드·fixture·파서와 합의하지 않은 제안 payload를 구현 완료로 간주하지 않는다.
+
 ## 3단계 로컬 오디오 계약 — 서버 미구현
 
 두 음성 검사는 실제 녹음 입력으로 교체했다. 실제 backend/OpenAPI나 확정 수용 형식은 repository에 없다. WAV 선택은 로컬 검증·재생용이며 서버 승인 형식이 아니다. 분석은 fixture이고 전사/점수를 생성하지 않는다.
@@ -178,7 +180,7 @@ CDT metadata 예:
 
 실제 결과는 scoring_system 예를 `nhats_ordinal_0_5`로 명시하고, 실제 adapter가 제공한 score만 포함한다. `raw_score=null`은 0점이 아니다. 임상 검증·규준이 없으면 실제 domain level도 null로 두고 limitations에 사유를 넣을 수 있다.
 
-jobStatus `partial`은 일부 task가 실패하거나 데이터 부족일 때 사용한다. LLM만 실패하면 검사 결과는 유지하며 guideline_status=failed, guideline에 provenance=template의 안전한 정적 안내를 넣거나 null로 둔다. 두 방식을 구현 전에 한 가지로 합의하고 테스트한다. LLM 실패가 검사 결과를 소거해서는 안 된다.
+jobStatus `partial`은 일부 task가 실패하거나 데이터 부족일 때 사용한다. LLM만 실패하면 검사 결과는 유지한다. 초기 후속 연결 정책은 현재 UI와 맞춰 guideline_status=failed, guideline=null과 앱의 정적 실패 안내를 사용한다. 나중에 template 본문을 서버에서 반환하려면 출처·상태·표시 계약과 테스트를 함께 바꾼다. LLM 실패가 검사 결과를 소거해서는 안 된다.
 
 ## 5. 오류와 polling
 
@@ -208,5 +210,28 @@ metadata에는 기존 CDT 예시의 schema_version/protocol_id/task_type/duratio
 각 point는 x/y/elapsed_ms/event와 선택적 정규화 pressure를 가진다. stroke status는 completed/cancelled이며 완료 제출에는 collecting 획이 없다.
 cancelled 획을 raw stroke JSON에 보존하되 PNG 렌더링에는 쓰지 않는다. 크기는 표시된 논리 canvas와 실제 export 크기다.
 
-이 구조는 세션 메모리 내부 입력이며 서버 asset_id나 업로드 완료를 의미하지 않는다. CDT만 실제 입력이고 음성 두 검사는 아직 placeholder다.
+이 절은 2단계 당시 CDT 경계 기록이며 서버 asset_id나 업로드 완료를 의미하지 않는다. 현재 음성 두 검사는 위 3단계 로컬 오디오 계약으로 교체됐다.
 후속 API 단계에서 세션·attempt 매핑, 동의, 실제 multipart bytes, completed/asset 검증과 서버 계약 정합성을 별도로 구현해야 한다.
+
+## 9. 세 모듈 연결 시 계약 보완 — 후속 제안
+
+상세 책임과 도입 순서는 [모듈 연결 설계](06_MODULE_INTEGRATION.md)를 따른다. 현재 서버/HTTP/LLM/프로그램 실행이 구현됐다는 뜻이 아니다.
+
+- 연결 방식과 분석 출처를 구분한다. HTTP fixture는 mock이며 실제 결과를 mock으로 재표기해 현재 파서를 통과시키지 않는다. 실제 모드 지원과 검사별 provenance/버전·score 체계·limitations를 파서/타입에 보존한다.
+- recommendations의 program_id/domain_ids/reason과 추천 규칙 버전을 타입에 보존해 프로그램 목록에 전달한다. 허용 카탈로그의 ID만 사용하고 미평가 영역은 개인 추천 근거로 바꾸지 않는다. 프로그램 조회는 기존 목록/상세 경로를 우선 재사용한다.
+- 콘텐츠 공급은 dataset/program/item·stimulus schema/version/locale·출처·지원 renderer를 연결한다. 서버 내부 정답과 앱 표시 payload를 구분한다. 활동 attempt/response/summary는 screening attempts/score와 별도다. 상세 필드·문항 조회/기록 경로는 6단계에서 합의한다.
+- guideline의 설명 필드를 검증된 typed 계약으로 옮기고 서버가 provenance/provider/model/prompt/schema 버전과 analysis/result 참조를 붙인다. LLM은 score/진단/추천 ID를 새로 생성하지 않는다.
+- 분석 결과가 terminal인 뒤 guideline pending을 독립 갱신하려면 별도 재조회/재시도 계약이 필요하다. 현재 controller polling은 결과 수신 후 종료한다. 구체 endpoint와 result revision·중복/캐시 정책은 5단계 구현 때 확정한다.
+- 모든 계약 추가는 앱/서버 serializer·fixture·파서·UI·테스트와 함께 반영한다. 현재 1.0과의 호환/비호환 변경을 구분한다.
+
+### 제공 퀴즈 패키지의 프로그램 계약 — 후속 구현
+
+cognitive_quizzes_7_domains/domain_index.json은 source 자원 인덱스이며 /programs 응답으로 그대로 쓰지 않는다. [06 문서](06_MODULE_INTEGRATION.md)에 확인한 원문 포맷·alias·demo payload를 기준으로 typed catalog를 만든다. 아래는 제안 필드이고 실제 endpoint/serializer는 아직 없다.
+
+- program_id/program_version, domain_ids, source_domain_code, content_mapping_version, locale, stimulus type/schema version과 executable capability를 보존한다. 첫 제안 ID practice_matrix_rotation_ko_v1은 기존 demo_shape_match_01과 별개다. 추천·목록·상세의 ID를 함께 맞춘다.
+- item_id/item_version, dataset/source_revision/source_ref·원문 hash·변환/한국어 검수 버전·품질/라이선스 상태를 기록한다. source_ref는 원본의 안정된 상대 참조이며 앱 임시 path나 임의 파일 열기 명령이 아니다.
+- Analogy stem/choice의 쌍·prefix·가변 보기 수와 0 기반 answer, Trivia question/choices/answer_text를 renderer별 payload/option ID로 변환한다. 원문 정답/추적 정보와 사용자 표시 payload를 구분하고 품질 flag 문항은 검수 전 실행 카탈로그에서 제외한다.
+- memory/rt 등 동적 과제는 phase·활동 demo protocol·seed/실제 자극·응답 시각과 실패/중단 상태를 추가한다. 고정 객관식 정답표로 처리하지 않는다. 활동 reaction_ms는 stimulus onset 기준이고 elapsed_ms는 정의한 활동 phase 기준이며 screening 시각과 별도다.
+- 첫 2문항은 로컬 소량 콘텐츠 또는 기존 프로그램 상세 조회 경계로 공급한다. 대량 원문은 검수/변환 후 필요 묶음만 페이지/버전으로 공급한다. 세부 envelope·정답 공개/채점·추가 조회 경로는 6단계에서 합의한다.
+
+13개 browser trial·59,388행 확보와 Flutter 실행/서버 공급은 별개다. LLM에는 승인된 program_id/설명만 보내며 원문 전체나 정답표로 임의 문항/점수/추천을 생성하지 않는다.

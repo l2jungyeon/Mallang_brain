@@ -1,0 +1,30 @@
+[
+  {
+    "source": "stmueller/pebl",
+    "revision": "eb22a0725d765a0597a4905920ad3c603b1c9ae8",
+    "kind": "github",
+    "files": 440,
+    "url": "https://github.com/stmueller/pebl"
+  },
+  {
+    "source": "uberspot/OpenTriviaQA",
+    "revision": "dcc1cdf36c2985ed5c849d1f2265c5041ffcdfb9",
+    "kind": "github",
+    "files": 31,
+    "url": "https://github.com/uberspot/OpenTriviaQA"
+  },
+  {
+    "source": "jspsych/jspsych-timelines",
+    "revision": "8c93b6a465083a40b66a0c32cba902a65edda01c",
+    "kind": "github",
+    "files": 50,
+    "url": "https://github.com/jspsych/jspsych-timelines"
+  },
+  {
+    "source": "relbert/analogy_questions",
+    "revision": "d607d2b6dbe4cf86623fa542bc6d696e10ec3799",
+    "kind": "huggingface",
+    "files": 21,
+    "url": "https://huggingface.co/datasets/relbert/analogy_questions"
+  }
+]

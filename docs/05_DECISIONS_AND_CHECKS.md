@@ -1,5 +1,19 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+현재 수동 확인은 아래 **3단계 항목**을 사용한다. 1·2·2.5단계의 placeholder 안내와 기기 조회는 당시 기록이며 지금 사용할 확인 절차가 아니다. 검증 완료 상태는 [Progress](../Progress.md), 작업 요청은 [전용 프롬프트 안내](../prompts/02_NEXT_STEPS.md)를 따른다. 자동 검증 목록의 API/프로그램 항목은 후속 요구이며 아직 수행하지 않았다.
+
+## 세 모듈 연결 결정 — 2026-10-15
+
+코드 점검과 후속 설계는 [06_MODULE_INTEGRATION.md](06_MODULE_INTEGRATION.md)에 기록했다. 검사 계획/분석 주입 경계는 재사용하고 실제 모드 파서·추천/버전 보존·프로그램 repository 주입·typed 콘텐츠/가이드라인을 해당 단계에서 보완한다. 모델/영역/추천과 LLM 설명을 분리하고 LLM 실패는 guideline=null + 기존 정적 안내로 처리하며 검사 결과는 유지한다.
+
+이후 제공된 cognitive_quizzes_7_domains에서 원문·자극·source/라이선스 표기와 한국어 demo를 확인했다. 영어 원문의 한국어/내용 검수와 제품 사용 범위 확인, Flutter 실행은 남아 있다. provider/model 선택·LLM 전달 데이터·출력 schema·비용/timeout·보관 정책도 팀 확정 항목이다. 서버/LLM/Flutter 퀴즈를 구현하거나 호출하지 않았고 앱 테스트·기기 확인을 재실행하지 않았다.
+
+### 제공 퀴즈 자료 확인 — 2026-10-15
+
+원문을 read-only로 읽어 Analogy 9,672행/정답 범위 오류 0, Trivia 49,716행/검수 flag 26행/추가 중복 443행을 확인했다. Trivia flag의 정확 일치 문제 7행과 중복 보기 24행은 겹치며, 저장 보고서와 일치한다. UTF-8 실패 37줄은 기존 reader의 CP1252 fallback으로 읽었다. 541개 파일 SHA-256은 보존 manifest와 전부 일치했고 원본/보고서를 변경하거나 원격 자료를 다운로드하지 않았다.
+
+domain index에서 PEBL 14종/jsPsych 5종의 자원 경로를 확인하고 한국어 demo 소스의 7개 유형/13 trial을 읽었다. 브라우저/PEBL/jsPsych/Flutter 실행·반응시간 정확도·정답 내용/한국어 원문 검수·배포 조건 검토는 미확인이다. 연결 포맷/alias/첫 대상은 [06 문서](06_MODULE_INTEGRATION.md)를 따르며 앱 실행 수동 확인은 구현 후 별도로 수행한다.
+
 ## 3단계 결정·검증 — 2026-10-09
 
 실제 녹음과 재생 입력을 추가하고 분석은 결정적인 Mock으로 유지했다. PD/SFT의 데모 완료 우회를 제거했으며 TMT-B/회상은 계속 실행 차단한다. 기본 3개 검사 수는 그대로다. Android만 이번 입력 지원 범위다.
@@ -23,7 +37,7 @@ PD 수동 정지 + 최대 120초는 자원 제한, SFT 30초/동물 범주는 de
 
 ### 3단계 사용자 수동 확인 — 모두 미확인
 
-현재 emulator-5554(API 35)와 SM A256N(API 36) 연결은 조회했지만 설치·마이크·스피커·OEM lifecycle 수동 확인은 하지 않았다. 새 플러그인이 있어 hot reload 대신 앱을 완전히 재시작한다.
+2026-10-09에 emulator-5554(API 35)와 SM A256N(API 36) 연결을 조회했다. 이후 현재 연결 상태는 flutter devices로 다시 확인한다. 설치·마이크·스피커·OEM lifecycle 수동 확인은 하지 않았다. 새 플러그인은 hot reload 대신 앱을 완전히 재시작한다.
 
 ```powershell
 flutter pub get
@@ -43,6 +57,10 @@ flutter run -d emulator-5554
 9. PC 재생이 필요하면 Android Studio의 [Device Explorer](https://developer.android.com/studio/debug/device-file-explorer)에서 이 앱 cache/mallang_audio_v1/run_*/audio_*.wav를 찾는다. 본인의 비식별 개발 데모만 저장소 밖 임시 위치로 복사해 확인하고 삭제한다. 사용자 데이터나 원본을 Git/이슈/로그에 붙이지 않는다. 앱 내 재생은 기본 확인 경로다.
 
 남은 협의: 서버 codec·시간·크기 규칙, 실제 speech 품질 판정, 한국어/자체 자극 모델 유효성, 기기별 sample rate·mic route·전화 처리·재생 음량. 배포 보관/동의/삭제 정책과 release signing도 후속 범위다.
+
+### 수동 확인 결과 기록
+
+확인 후 날짜·기기/Android·앱 commit 또는 빌드 버전·확인 항목·통과/실패/미확인·재현 동작을 텍스트로 남긴다. 일부 통과로 전체를 완료 처리하지 않는다. 원본 녹음·그림·전사문은 기록에 첨부하지 않는다. [현황 검증 요청](../prompts/00_REVIEW_AND_VERIFY.md)에 피드백을 전달하거나 [오류 수정 요청](../prompts/99_FIX_ERROR.md)에 정제한 로그를 붙인다. 피드백이 없으면 수동 확인은 미확인으로 유지한다.
 
 ## 2.5단계 결정·검증 — 2026-10-09
 

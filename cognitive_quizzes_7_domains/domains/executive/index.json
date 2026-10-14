@@ -1,0 +1,63 @@
+{
+  "domain_code": "executive",
+  "domain_name_ko": "집행 기능",
+  "interpretation": "계획·반응 억제·간섭 통제",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Tower of London",
+      "kind": "interactive_task_source",
+      "subtype": "planning",
+      "path": "sources/pebl/battery/tol",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Color Stroop",
+      "kind": "interactive_task_source",
+      "subtype": "interference_control",
+      "path": "sources/pebl/battery/stroop-color",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Go/No-Go",
+      "kind": "interactive_task_source",
+      "subtype": "response_inhibition",
+      "path": "sources/pebl/battery/gonogo",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Go/No-Go",
+      "kind": "interactive_task_source",
+      "subtype": "response_inhibition",
+      "path": "sources/jspsych-timelines/packages/go-nogo",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Hearts and Flowers",
+      "kind": "interactive_task_source",
+      "subtype": "executive_control",
+      "path": "sources/jspsych-timelines/packages/hearts-and-flowers",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Arrow Flanker",
+      "kind": "interactive_task_source",
+      "subtype": "interference_control",
+      "path": "sources/jspsych-timelines/packages/arrow-flanker",
+      "license": "MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "논리 퀴즈만으로 집행 기능 전체를 대체하지 않습니다. 주의집중 영역과 일부 과제가 겹칩니다."
+}

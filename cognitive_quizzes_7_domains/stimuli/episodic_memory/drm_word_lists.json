@@ -1,0 +1,248 @@
+{
+  "source_path": "sources/jspsych-timelines/packages/false-memory/src/index.ts",
+  "source_url": "https://github.com/jspsych/jspsych-timelines",
+  "license": "MIT per original repository",
+  "notes": "Original list literals only. Studied lists and lure correctness are determined by the experiment configuration, not by a fixed universal answer key.",
+  "lists": [
+    {
+      "lure": "citizen",
+      "word_list": [
+        "USA",
+        "man",
+        "person",
+        "American",
+        "country",
+        "alien",
+        "people",
+        "state",
+        "votes",
+        "patriot",
+        "flag",
+        "voter",
+        "foreigner",
+        "government",
+        "America"
+      ]
+    },
+    {
+      "lure": "trouble",
+      "word_list": [
+        "bad",
+        "shooter",
+        "worry",
+        "danger",
+        "sorrow",
+        "fear",
+        "school",
+        "problem",
+        "police",
+        "fight",
+        "sad",
+        "happy",
+        "difficulty",
+        "peace",
+        "hard"
+      ]
+    },
+    {
+      "lure": "king",
+      "word_list": [
+        "queen",
+        "England",
+        "crown",
+        "pin",
+        "ruler",
+        "Kong",
+        "throne",
+        "cards",
+        "Tut",
+        "rule",
+        "subjects",
+        "chess",
+        "royal",
+        "power",
+        "county"
+      ]
+    },
+    {
+      "lure": "mutton",
+      "word_list": [
+        "lamb",
+        "sheep",
+        "meat",
+        "chops",
+        "beef",
+        "veal",
+        "collar",
+        "stew",
+        "coat",
+        "steak",
+        "fur",
+        "pork",
+        "dog",
+        "wool",
+        "animal"
+      ]
+    },
+    {
+      "lure": "whistle",
+      "word_list": [
+        "stop",
+        "train",
+        "noise",
+        "sing",
+        "blow",
+        "tune",
+        "sound",
+        "shrill",
+        "lips",
+        "wolf",
+        "loud",
+        "call",
+        "mouth",
+        "cop",
+        "horn"
+      ]
+    },
+    {
+      "lure": "street",
+      "word_list": [
+        "Avenue",
+        "oars",
+        "lights",
+        "city",
+        "alley",
+        "walk",
+        "sign",
+        "houses",
+        "corner",
+        "sidewalk",
+        "town",
+        "number",
+        "scene",
+        "drive",
+        "name"
+      ]
+    },
+    {
+      "lure": "foot",
+      "word_list": [
+        "shoes",
+        "hand",
+        "toes",
+        "soldier",
+        "feet",
+        "ball",
+        "ankle",
+        "arm",
+        "sore",
+        "inches",
+        "boot",
+        "yard",
+        "socks",
+        "head",
+        "hurt"
+      ]
+    },
+    {
+      "lure": "working",
+      "word_list": [
+        "loafing",
+        "sleeping",
+        "playing",
+        "resting",
+        "labor",
+        "lazy",
+        "job",
+        "tired",
+        "hours",
+        "rest",
+        "fast",
+        "busy",
+        "pay",
+        "doing",
+        "studying"
+      ]
+    },
+    {
+      "lure": "stomach",
+      "word_list": [
+        "ache",
+        "intestine",
+        "ulcer",
+        "body",
+        "organ",
+        "pains",
+        "hunger",
+        "belly",
+        "pump",
+        "full",
+        "digestion",
+        "gut",
+        "sick",
+        "abdomen",
+        "empty"
+      ]
+    },
+    {
+      "lure": "table",
+      "word_list": [
+        "chair",
+        "desk",
+        "top",
+        "legs",
+        "eat",
+        "cloth",
+        "dishes",
+        "wood",
+        "dinner",
+        "tennis",
+        "maple",
+        "door",
+        "cup",
+        "room",
+        "fork"
+      ]
+    },
+    {
+      "lure": "bath",
+      "word_list": [
+        "clean",
+        "soap",
+        "tub",
+        "wash",
+        "shower",
+        "dirty",
+        "dirt",
+        "warm",
+        "cleanliness",
+        "hot",
+        "towel",
+        "cold",
+        "bathtub",
+        "bubble",
+        "bathe"
+      ]
+    },
+    {
+      "lure": "lion",
+      "word_list": [
+        "tiger",
+        "roar",
+        "cub",
+        "den",
+        "zoo",
+        "jungle",
+        "cage",
+        "tamer",
+        "mouse",
+        "bear",
+        "hearted",
+        "mane",
+        "Africa",
+        "Leo",
+        "growl"
+      ]
+    }
+  ]
+}

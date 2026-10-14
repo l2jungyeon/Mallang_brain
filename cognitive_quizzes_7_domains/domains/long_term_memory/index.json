@@ -1,0 +1,17 @@
+{
+  "domain_code": "long_term_memory",
+  "domain_name_ko": "장기 기억",
+  "interpretation": "이 패키지에서는 의미 기억/기존 지식 회상 중심",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "OpenTriviaQA",
+      "title": "OpenTriviaQA",
+      "kind": "fixed_multiple_choice_dataset",
+      "path": "sources/OpenTriviaQA/categories",
+      "license": "CC-BY-SA-4.0",
+      "fixed_question_count": 49716
+    }
+  ],
+  "notes": "일화 기억은 장기 기억의 하위 유형입니다. 여기서는 중복 구분을 위해 의미 기억으로 해석했습니다. 일반 지식 퀴즈 점수는 장기 기억 능력의 임상 측정값이 아닙니다. 지연 회상 프로토콜은 별도 설계·검증이 필요합니다."
+}

@@ -1,0 +1,36 @@
+{
+  "domain_code": "episodic_memory",
+  "domain_name_ko": "일화 기억",
+  "interpretation": "실험에서 새로 학습한 단어·단어쌍의 회상/재인",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Free Recall",
+      "kind": "interactive_task_source",
+      "subtype": "studied_item_recall",
+      "path": "sources/pebl/battery/freerecall",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Paired Associate Learning",
+      "kind": "interactive_task_source",
+      "subtype": "associative_recall_recognition",
+      "path": "sources/pebl/battery/pairedassociates",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "DRM False Memory",
+      "kind": "interactive_task_source",
+      "subtype": "studied_item_recognition_false_memory",
+      "path": "sources/jspsych-timelines/packages/false-memory",
+      "license": "MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "개인의 실제 생활 경험을 묻는 자전적 기억 데이터셋은 아닙니다. Free Recall 기본 delay는 1000ms로 긴 지연 회상 검사가 아닙니다. DRM은 특히 허위 기억과 재인을 다루며 임상용 기본 기억 검사를 대체하지 않습니다."
+}

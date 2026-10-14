@@ -1,4 +1,16 @@
-# 02. Flutter 구조와 데이터 모델 — 설계 제안
+# 02. Flutter 구조와 데이터 모델
+
+2026-10-14 루트 코드 대조 기준입니다. 2·2.5·3단계의 날짜별 절은 실제 구현 경계이고, backend/API·모델·확장 입력 관련 후속 내용은 제안입니다. 현재 상태는 [Progress](../Progress.md), 다음 작업은 [4단계 프롬프트](../prompts/04_MOCK_HTTP.md)를 따릅니다.
+
+## 세 모듈 확장성 점검 — 2026-10-15
+
+[모듈 연결 설계](06_MODULE_INTEGRATION.md)에 실제 코드 근거·연결 흐름·데이터셋 도입·서버 LLM 경계와 단계별 보완을 정리했다. 기존 Plan/Execution과 submit/getStatus/cancel은 재사용한다. capability는 현재 전역 Mock 지원 값이며 실제 분석 모드별 검증은 후속 작업이다.
+
+현재 결과 파서는 mock만 수용하고 fixture의 모델/매핑 버전과 recommendations를 타입에 보존하지 않는다. ProgramRepository는 Map 목록이고 화면에서 Mock을 직접 생성한다. guideline은 결과 Map을 표시하며 별도 생성/재조회 경계가 없다. 따라서 클래스 구현체 교체만으로 실제 모델·개인 추천·퀴즈 실행·LLM 연결이 끝나는 것은 아니다.
+
+후속에는 입력→모델 adapter→정규화/영역 매핑→승인 추천을 서버에서 분리하고 LLM은 승인 결과의 설명만 생성한다. 퀴즈 콘텐츠 공급과 renderer/활동 controller는 별도로 두며 활동 성적을 screening score에 합산하지 않는다. 이 점검은 문서 작업이고 연결 코드는 아직 추가하지 않았다.
+
+제공된 cognitive_quizzes_7_domains는 앱 assets가 아닌 콘텐츠/소스 패키지다. JSONL 유추·Trivia 텍스트·PEBL/TypeScript 소스·한국어 demo를 유형별 adapter로 구분하고 ProgramDefinition/StimulusItem으로 정규화한다. 폴더 executive→앱 executive_function, 의미 기억 중심 long_term_memory→semantic_memory alias는 콘텐츠 분류용으로 명시한다. 첫 matrix_rotation renderer와 활동 controller는 demo/quiz.js의 2문항을 기준으로 구현하고 나머지 유형은 실제 지원 전까지 차단한다. 상세 포맷/출처/시간 계약은 06 문서에 있다.
 
 ## 3단계 실제 녹음 구조 — 2026-10-09
 
@@ -15,6 +27,8 @@
 - 자체 코드 기반 공원 장면 DemoParkScene을 사용한다. 원본 임상 그림을 복사하지 않았다. UI는 실제 그림·음성 수집과 Mock 분석을 구분한다.
 
 ## 2.5단계 실제 구조 — 2026-10-09
+
+이 절의 음성 placeholder 설명은 당시 기록이다. 현재 입력 capability와 수집기는 위 3단계 절이 우선한다.
 
 루트의 실제 구현은 `domain/screening_plan.dart`, `domain/models.dart`, 기존 controller/Mock 경계를 사용한다. 아래 권장 경로는 파일이 모두 구현됐다는 뜻이 아니다.
 
@@ -36,40 +50,37 @@ SDK·플러그인 버전은 이 문서에 고정하지 않는다. Codex는 설�
 
 Flutter 공식 가이드의 UI/data 분리와 Repository 경계를 적용하되, 작은 MVP에 불필요한 계층·코드 생성기를 추가하지 않는다.
 
-## 2. 권장 경로
+## 2. 실제 경로와 후속 후보
 
 ```text
 lib/
   main.dart
   app/app.dart
-  app/app_config.dart
-  app/app_theme.dart
-  core/errors/app_failure.dart
-  features/home/home_screen.dart
-  features/screening/domain/task_type.dart
-  features/screening/domain/screening_session.dart
-  features/screening/domain/task_input.dart
-  features/screening/domain/screening_result.dart
+  app/copy.dart
+  features/screening/domain/models.dart
+  features/screening/domain/screening_plan.dart
   features/screening/domain/screening_module.dart
+  features/screening/domain/cdt_input.dart
+  features/screening/domain/audio_input.dart
+  features/screening/domain/audio_ports.dart
   features/screening/data/mock_screening_module.dart
-  features/screening/data/api_screening_module.dart
+  features/screening/data/cdt_png_exporter.dart
+  features/screening/data/platform_audio.dart
+  features/screening/data/wav_validator.dart
   features/screening/presentation/screening_controller.dart
-  features/screening/presentation/task_intro_screen.dart
-  features/screening/presentation/cdt_screen.dart
-  features/screening/presentation/picture_description_screen.dart
-  features/screening/presentation/semantic_fluency_screen.dart
-  features/results/result_screen.dart
-  features/guideline/guideline_repository.dart
+  features/screening/presentation/cdt_drawing_controller.dart
+  features/screening/presentation/cdt_input_view.dart
+  features/screening/presentation/audio_capture_controller.dart
+  features/screening/presentation/audio_input_view.dart
   features/programs/program_repository.dart
-  features/programs/program_list_screen.dart
-  features/programs/program_play_screen.dart
 assets/mock/screening_completed.json
 assets/mock/screening_partial.json
+assets/mock/screening_error.json
 assets/mock/programs.json
 test/
 ```
 
-경로는 권장안이다. 모든 빈 파일을 미리 만들지 않고 구현 단계에 필요한 파일만 만든다. 기존 `ScreeningTaskType`, `ScreeningResult`, `ScreeningModule`, `MockScreeningModule`이 있으면 의미와 계약을 확인해 재사용한다.
+위 목록은 실제 파일이다. 홈·안내·결과·가이드라인·프로그램 목록 화면은 현재 app.dart에 있다. API adapter·앱 설정·프로그램 실행 화면과 backend/는 후속 단계 후보이며 아직 없다. 빈 계층을 미리 만들지 않고 필요한 파일만 추가한다. 기존 모델·경계를 재사용한다.
 
 ## 3. 책임 경계
 
@@ -84,12 +95,12 @@ Mock과 API는 같은 분석 계약을 사용한다. 실제 collector를 구현�
 
 ## 4. 인터페이스 의미
 
-개념적인 계약이며 이 Dart 조각은 그대로 컴파일되는 완성 소스가 아니다.
+현재 domain/screening_module.dart의 실제 메서드 타입이다. 해당 파일은 models.dart를 import한다.
 
 ```dart
 abstract class ScreeningModule {
-  Future<AnalysisHandle> submit(SessionInput input);
-  Future<AnalysisSnapshot> getStatus(String analysisId);
+  Future<String> submit(SessionInput input);
+  Future<ScreeningResult> getStatus(String analysisId);
   Future<void> cancel(String analysisId);
 }
 ```
@@ -99,6 +110,8 @@ abstract class ScreeningModule {
 무작위 정상/주의 결과는 사용하지 않는다. 테스트에 쓸 fixture 선택을 설정으로 주입한다. 실제 모드에서 네트워크 오류가 나면 실패 상태를 유지한다.
 
 ## 5. 핵심 모델
+
+아래 표는 후속 서버 연동까지 포함한 개념 모델이다. 모두 같은 이름의 Dart 클래스/필드로 구현돼 있다는 뜻이 아니다. 현재 실제 계약은 models.dart, screening_plan.dart, cdt_input.dart, audio_input.dart와 API 문서의 로컬 serializer 절을 확인한다. HTTP 모드 설정과 서버 식별자는 후속 구현이다.
 
 | 모델 | 필수 개념 |
 |---|---|
@@ -123,7 +136,7 @@ abstract class ScreeningModule {
 
 ## 6. 상태와 내비게이션
 
-세션 상태: idle → instruction → collecting → submitting → processing → result. 실패/중단은 recoverableError 또는 cancelled로 분기한다.
+현재 SessionStage는 idle/collecting/processing/result/error/cancelled다. instruction은 Navigator 화면이고 입력 제출 상태는 collector에서 관리한다. 이를 새로운 세션 enum으로 중복 구현하지 않는다.
 
 controller에 현재 attempt와 session generation token을 보관한다. submit 연속 탭을 막고, 이전 세션의 늦은 HTTP 응답은 버린다. 안내로 뒤로 이동할 때 검사 진행 중이면 종료 여부를 묻고 recorder/timer를 정리한다. 완료 후 다시 시작은 모든 임시 상태를 초기화한 새 session으로 만든다.
 
@@ -151,6 +164,8 @@ controller에 현재 attempt와 session generation token을 보관한다. submit
 - 앱 종료·취소·재녹음 시 파일 보관/삭제를 정리한다. 재빌드에서 녹음을 시작하지 않는다.
 
 ## 8. 개발 설정
+
+이 절의 설정과 HTTP 접근은 4단계 제안이며 현재 앱에는 ANALYSIS_MODE/API_BASE_URL이나 HTTP adapter가 없다. 설정의 연결 방식과 응답의 실제/Mock 분석 출처는 별도로 정의해야 한다.
 
 선택적 설정 예: `ANALYSIS_MODE=mock|real`, `API_BASE_URL`, `DEMO_PROTOCOL_ID`. 초기 기본값은 mock이고 real 전환은 명시적이어야 한다. 잘못된 설정을 silent mock으로 바꾸지 않는다.
 

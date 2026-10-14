@@ -1,8 +1,14 @@
 # 말랑뇌 만들기 — 개발 진행 현황
 
-기준일: 2026-10-09
+문서·코드 대조: 2026-10-15 / 마지막 앱 자동 검증 기록: 2026-10-09
 
 현재 **1·2·2.5단계에 이어 3단계 실제 음성 녹음·재생 입력을 구현**했다. 최신 자동 검증과 APK 결과는 아래 3단계 기록을 따른다. 실제 마이크·기기 수동 확인은 대기 중이며 분석은 결정적인 Mock이다.
+
+[개발 문서 읽는 순서](README.md) · [단계별 요청 선택](prompts/02_NEXT_STEPS.md) · [최신 수동 체크리스트](docs/05_DECISIONS_AND_CHECKS.md). 현재 새 개발 요청은 [4단계 HTTP 연결](prompts/04_MOCK_HTTP.md)이며 완료된 입력의 회귀 검증은 [00번 요청](prompts/00_REVIEW_AND_VERIFY.md)을 사용한다.
+
+스크리닝·퀴즈 데이터셋 프로그램·LLM의 확장성 점검과 후속 연결 방식은 [모듈 연결 설계](docs/06_MODULE_INTEGRATION.md)를 참고한다. 구현 상태는 변하지 않았으며 프로그램 실행·실제 모델·LLM은 여전히 미구현이다.
+
+이후 제공된 [cognitive_quizzes_7_domains](cognitive_quizzes_7_domains/README_ko.md)의 실제 문항/과제 소스와 한국어 browser demo를 확인해 연결 설계를 구체화했다. 자료는 있지만 Flutter 프로그램 실행은 아직 미구현이다. 6단계 첫 대상은 demo의 2×2 모양 회전 2문항이다.
 
 ## 단계별 상태
 
@@ -68,7 +74,7 @@ CDT 제출 이후에는 **수집한 그림 확인**에서 PNG를 볼 수 있다.
 | 테스트 | [cdt_test.dart](test/cdt_test.dart), [cdt_test_support.dart](test/cdt_test_support.dart), [screening_test.dart](test/screening_test.dart), [widget_test.dart](test/widget_test.dart) |
 | 요구사항·설계·검증 기록 | [docs/](docs/), [README.md](README.md), [AGENTS.md](AGENTS.md) |
 
-`codex_devkit/`는 제공된 원본이다. 실제 진행 상태는 프로젝트 루트의 문서와 코드를 기준으로 확인한다.
+현재 codex_devkit/는 없다. 원본이 제공되더라도 실제 상태는 루트 문서와 코드로 확인한다.
 
 ## 검증 결과
 
@@ -110,7 +116,7 @@ flutter devices
 flutter run -d ANDROID_DEVICE_ID
 ```
 
-수동 확인 항목은 아직 모두 미확인이다.
+아래는 2단계 당시 수동 항목이다. 현재 코드는 3단계 실제 음성을 포함하므로 최신 수동 순서는 검증 문서의 3단계 항목을 사용한다. 확인 상태는 모두 미확인이다.
 
 1. 빈 그림 제출 차단, 여러 획·점 그리기, canvas 밖 스크롤을 확인한다.
 2. 회전·글자 크기 변경 후 그림 유지와 버튼 접근을 확인한다.
@@ -121,6 +127,8 @@ flutter run -d ANDROID_DEVICE_ID
 상세 순서는 [검증 체크리스트의 2단계 항목](docs/05_DECISIONS_AND_CHECKS.md)을 따른다.
 
 ## 2.5단계 검증 기록 — 2026-10-09
+
+이 절은 당시 기록이며 아래 placeholder/데모 완료 순서는 현재 실제 음성 입력에 적용하지 않는다.
 
 - `dart format lib test`: 성공 (19개 Dart 파일).
 - `flutter analyze`: No issues found.
@@ -155,3 +163,25 @@ flutter run -d ANDROID_DEVICE_ID
 다음 개발 범위는 **4단계 FastAPI Mock HTTP 연결**이다. 실제 서버/OpenAPI 존재와 음성 수용 형식을 먼저 확인하고 현재 입력/분석 경계를 유지한다. 분석 모델은 아직 Mock이다.
 
 단계별 완료 조건과 이력은 [로드맵](docs/04_ROADMAP.md)을 기준으로 갱신한다.
+
+## 문서·프롬프트 정리 — 2026-10-14
+
+루트 코드·테스트 목록·pubspec/lock·Android 설정·SDK를 대조했다. Flutter 3.47.5/Dart 3.13.4, 3개 실제 입력과 Mock 분석, 확장 capability 차단을 확인했다. README의 제안 폴더/옛 APK 설명과 중복 프롬프트를 정리하고 2·4~7단계, 현황 검증·오류 수정 요청을 전용 파일로 분리했다. 요구사항/설계/API/검증 문서에서 현재 구현과 후속 제안·과거 기록을 구분했다.
+
+이번 변경은 Markdown뿐이다. 문서 19개의 코드 블록 구분, 로컬 링크 85개(재생성 가능한 build 산출물 제외), 전용 text 요청 블록 10개와 git diff --check를 검증해 통과했다. 작업 중 Q&A.md가 삭제된 상태를 확인해 복원하지 않고 README 참조를 제거했다. 앱 format/analyze/test/APK는 재실행하지 않았다. 과거 54개 테스트·APK 기록과 사용자 수동 미확인 상태는 유지한다. 문서 정리는 새 기능 구현 완료가 아니다.
+
+## 세 모듈 확장성 점검·연결 설계 — 2026-10-15
+
+실제 Plan/Execution/capability, ScreeningModule/controller, 결과 파서·fixture, ProgramRepository/목록, GuidelineScreen과 테스트를 대조했다. 검사 순회·분석 주입 기반은 준비돼 있으나 실제 모드와 provenance/버전·추천 보존, typed 프로그램/가이드라인과 주입·실행/독립 조회는 보완이 필요하다. docs/06_MODULE_INTEGRATION.md에 코드 근거·흐름도·데이터셋 변환/검수·서버 LLM·실패/상태 계약·단계별 연결을 정리하고 관련 안내/프롬프트에 반영했다.
+
+이번 변경은 문서뿐이며 서버/모델/LLM 호출·퀴즈 실행·앱 format/analyze/test/APK와 기기 수동 확인은 수행하지 않았다. 마지막 54개 테스트·APK 기록은 2026-10-09 그대로다. 연결 설계 작성은 모듈 연결 완료가 아니다.
+
+문서 검증: Markdown 20개의 코드 블록, 로컬 링크 105개(재생성 가능한 build 산출물 제외), 전용 요청 블록 10개와 git diff --check를 확인해 통과했다. 기존 변경 사항과 Q&A.md 삭제 상태는 유지했다.
+
+## 제공 퀴즈 폴더 기반 연결 문서 갱신 — 2026-10-15
+
+cognitive_quizzes_7_domains의 index·reader·원문·한국어 demo·품질/출처/manifest를 확인했다. 실제 20 JSONL/9,672 Analogy 행과 22 Trivia 원문/49,716행, 19 원본 과제·7개 demo 유형/13 trial을 확인했다. 정답/encoding/중복·가변 보기 검사와 541파일 SHA-256 대조는 read-only로 수행했으며 저장된 품질 보고서와 일치했다. 원본/보고서를 변경하거나 런타임을 설치하지 않았다.
+
+06 연결 설계에 실제 schema/영역 alias·adapter/renderer·출처/버전·품질 처리와 첫 matrix_rotation 프로그램을 반영하고 README·요구사항·설계/API·로드맵·검증·6단계 요청을 맞췄다. 원문 자료가 없다는 이전 전제는 폴더 제공 후 갱신했다. 이번은 문서 작업이며 변환기/Flutter 프로그램/서버·LLM은 구현하지 않았다. 앱 format/analyze/test/APK와 browser/emulator/PEBL/jsPsych 실행은 미실행이고 사용자 수동 확인은 미확인이다.
+
+문서 20개, 로컬 링크 123개(재생성 가능한 build 산출물 제외), 전용 요청 블록 10개의 구조/공백 검사와 git diff --check를 확인해 통과했다. 데이터 폴더의 원문·manifest·품질 보고서는 그대로 보존했다.

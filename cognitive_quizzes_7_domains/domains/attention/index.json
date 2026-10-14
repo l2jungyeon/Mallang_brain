@@ -1,0 +1,54 @@
+{
+  "domain_code": "attention",
+  "domain_name_ko": "주의집중력",
+  "interpretation": "지속적 주의·선택적 주의·주의 방향 전환",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Continuous Performance Task",
+      "kind": "interactive_task_source",
+      "subtype": "sustained_attention",
+      "path": "sources/pebl/battery/pcpt",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Vigilance",
+      "kind": "interactive_task_source",
+      "subtype": "sustained_attention",
+      "path": "sources/pebl/battery/vigilance",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Arrow Flanker",
+      "kind": "interactive_task_source",
+      "subtype": "selective_attention",
+      "path": "sources/jspsych-timelines/packages/arrow-flanker",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Spatial Cueing",
+      "kind": "interactive_task_source",
+      "subtype": "spatial_attention",
+      "path": "sources/jspsych-timelines/packages/spatial-cueing",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Go/No-Go",
+      "kind": "interactive_task_source",
+      "subtype": "attention_inhibition",
+      "path": "sources/jspsych-timelines/packages/go-nogo",
+      "license": "MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "정적 문제은행 대신 자극·표적·방해자·응답 규칙을 포함한 수행 과제 소스입니다. 집행 기능 영역과 일부 과제가 겹칩니다."
+}

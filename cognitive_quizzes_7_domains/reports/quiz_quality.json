@@ -1,0 +1,4647 @@
+{
+  "analogy": [
+    {
+      "file": "sources/analogy_questions/dataset/bats/test.jsonl",
+      "rows": 1799,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "hitler",
+            "dictator"
+          ],
+          "answer": 0,
+          "choice": [
+            [
+              "strauss",
+              "composer"
+            ],
+            [
+              "kepler",
+              "hegel"
+            ],
+            [
+              "wagner",
+              "beethoven"
+            ],
+            [
+              "ecuador",
+              "spanish"
+            ]
+          ],
+          "prefix": "./cache/BATS_3.0/3_Encyclopedic_semantics/E05 [name - occupation].txt"
+        },
+        {
+          "stem": [
+            "rousseau",
+            "writer"
+          ],
+          "answer": 3,
+          "choice": [
+            [
+              "cattle",
+              "calf"
+            ],
+            [
+              "edison",
+              "hawking"
+            ],
+            [
+              "rembrandt",
+              "picasso"
+            ],
+            [
+              "hegel",
+              "philosopher"
+            ]
+          ],
+          "prefix": "./cache/BATS_3.0/3_Encyclopedic_semantics/E05 [name - occupation].txt"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/bats/valid.jsonl",
+      "rows": 199,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "raphael",
+            "painter"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "andersen",
+              "plato"
+            ],
+            [
+              "reading",
+              "berkshire"
+            ],
+            [
+              "marx",
+              "philosopher"
+            ],
+            [
+              "tolstoi",
+              "edison"
+            ]
+          ],
+          "prefix": "./cache/BATS_3.0/3_Encyclopedic_semantics/E05 [name - occupation].txt"
+        },
+        {
+          "stem": [
+            "plato",
+            "philosopher"
+          ],
+          "answer": 0,
+          "choice": [
+            [
+              "schwarzenegger",
+              "actor"
+            ],
+            [
+              "salford",
+              "manchester"
+            ],
+            [
+              "maxwell",
+              "truman"
+            ],
+            [
+              "shakespeare",
+              "jolie"
+            ]
+          ],
+          "prefix": "./cache/BATS_3.0/3_Encyclopedic_semantics/E05 [name - occupation].txt"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/conceptnet_relational_similarity/test.jsonl",
+      "rows": 1192,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "someone",
+            "theater"
+          ],
+          "choice": [
+            [
+              "ruler",
+              "measure distance"
+            ],
+            [
+              "keyboard",
+              "computer"
+            ],
+            [
+              "open gift",
+              "surprise"
+            ],
+            [
+              "have food",
+              "eat"
+            ],
+            [
+              "sleep",
+              "snore"
+            ],
+            [
+              "boat",
+              "rope"
+            ],
+            [
+              "coffee",
+              "serve hot"
+            ],
+            [
+              "book",
+              "writer"
+            ],
+            [
+              "tree",
+              "plant"
+            ],
+            [
+              "shoe",
+              "wear on foot"
+            ],
+            [
+              "person",
+              "feel important"
+            ],
+            [
+              "car",
+              "four wheel"
+            ],
+            [
+              "see art",
+              "go to museum"
+            ],
+            [
+              "love",
+              "propose to woman"
+            ],
+            [
+              "rope",
+              "boat"
+            ],
+            [
+              "urinate",
+              "your bladder be full"
+            ],
+            [
+              "coffee",
+              "coffee bean"
+            ]
+          ],
+          "answer": 14,
+          "prefix": "AtLocation"
+        },
+        {
+          "stem": [
+            "carpet",
+            "house"
+          ],
+          "choice": [
+            [
+              "live",
+              "breathe"
+            ],
+            [
+              "music",
+              "composer"
+            ],
+            [
+              "some plastic",
+              "recycle"
+            ],
+            [
+              "nose",
+              "face"
+            ],
+            [
+              "basketball",
+              "round"
+            ],
+            [
+              "rosebush",
+              "backyard"
+            ],
+            [
+              "reach tentative agreement",
+              "compromise"
+            ],
+            [
+              "propose to woman",
+              "you love her"
+            ],
+            [
+              "smoke",
+              "cancer"
+            ],
+            [
+              "monkey",
+              "eat banana"
+            ],
+            [
+              "cat",
+              "animal"
+            ],
+            [
+              "bottle",
+              "plastic"
+            ],
+            [
+              "bottle",
+              "liquid"
+            ],
+            [
+              "backyard",
+              "rosebush"
+            ],
+            [
+              "dresser",
+              "store clothe"
+            ],
+            [
+              "ruler",
+              "measure distance"
+            ],
+            [
+              "be tire",
+              "have rest"
+            ]
+          ],
+          "answer": 5,
+          "prefix": "AtLocation"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/conceptnet_relational_similarity/valid.jsonl",
+      "rows": 1112,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "wall",
+            "house"
+          ],
+          "choice": [
+            [
+              "go jog",
+              "put on shoe"
+            ],
+            [
+              "lie",
+              "you get catch"
+            ],
+            [
+              "sell your new book",
+              "money"
+            ],
+            [
+              "ax",
+              "chop wood"
+            ],
+            [
+              "playground",
+              "park"
+            ],
+            [
+              "island",
+              "surround by water"
+            ],
+            [
+              "play",
+              "fun"
+            ],
+            [
+              "live be",
+              "die"
+            ],
+            [
+              "read magazine",
+              "learn"
+            ],
+            [
+              "war",
+              "opposite of peace"
+            ],
+            [
+              "heart",
+              "love"
+            ],
+            [
+              "crime",
+              "serve justice"
+            ],
+            [
+              "dog",
+              "be pet"
+            ],
+            [
+              "bird",
+              "wing"
+            ],
+            [
+              "earth",
+              "universe"
+            ],
+            [
+              "bathe",
+              "dry off"
+            ],
+            [
+              "park",
+              "playground"
+            ],
+            [
+              "stick",
+              "wood"
+            ],
+            [
+              "pistol",
+              "weapon"
+            ]
+          ],
+          "answer": 4,
+          "prefix": "AtLocation"
+        },
+        {
+          "stem": [
+            "wait room",
+            "hospital"
+          ],
+          "choice": [
+            [
+              "swim",
+              "get wet"
+            ],
+            [
+              "earth",
+              "world"
+            ],
+            [
+              "heart",
+              "love"
+            ],
+            [
+              "subway pass",
+              "ride subway"
+            ],
+            [
+              "go jog",
+              "put on shoe"
+            ],
+            [
+              "college",
+              "town"
+            ],
+            [
+              "boot",
+              "make for walk"
+            ],
+            [
+              "town",
+              "college"
+            ],
+            [
+              "ear",
+              "head"
+            ],
+            [
+              "dog",
+              "play with frisbee"
+            ],
+            [
+              "bird bone",
+              "hollow"
+            ],
+            [
+              "wallet",
+              "leather"
+            ],
+            [
+              "sleep",
+              "you be tire"
+            ],
+            [
+              "college",
+              "school"
+            ],
+            [
+              "person",
+              "two ear"
+            ],
+            [
+              "run marathon",
+              "exhaustion"
+            ],
+            [
+              "do some exercise",
+              "do cool-down"
+            ],
+            [
+              "post office",
+              "forward mail"
+            ],
+            [
+              "book",
+              "sleep"
+            ]
+          ],
+          "answer": 5,
+          "prefix": "AtLocation"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/google/test.jsonl",
+      "rows": 500,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "strong",
+            "stronger"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "fortunate",
+              "fortunately"
+            ],
+            [
+              "tight",
+              "young"
+            ],
+            [
+              "tall",
+              "taller"
+            ],
+            [
+              "newer",
+              "larger"
+            ]
+          ],
+          "prefix": "gram3-comparative"
+        },
+        {
+          "stem": [
+            "simple",
+            "simpler"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "cheap",
+              "great"
+            ],
+            [
+              "most",
+              "mostly"
+            ],
+            [
+              "slow",
+              "slower"
+            ],
+            [
+              "taller",
+              "weaker"
+            ]
+          ],
+          "prefix": "gram3-comparative"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/google/valid.jsonl",
+      "rows": 50,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "bright",
+            "brighter"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "faster",
+              "longer"
+            ],
+            [
+              "big",
+              "easy"
+            ],
+            [
+              "cheap",
+              "cheaper"
+            ],
+            [
+              "tasteful",
+              "distasteful"
+            ]
+          ],
+          "prefix": "gram3-comparative"
+        },
+        {
+          "stem": [
+            "cool",
+            "cooler"
+          ],
+          "answer": 1,
+          "choice": [
+            [
+              "amazing",
+              "amazingly"
+            ],
+            [
+              "deep",
+              "deeper"
+            ],
+            [
+              "long",
+              "hot"
+            ],
+            [
+              "lower",
+              "quicker"
+            ]
+          ],
+          "prefix": "gram3-comparative"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/nell_relational_similarity/test.jsonl",
+      "rows": 600,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "Acura",
+            "Denver"
+          ],
+          "choice": [
+            [
+              "Mitt Romney",
+              "Mccain"
+            ],
+            [
+              "Volkswagen",
+              "Canada"
+            ],
+            [
+              "Houston",
+              "Chevrolet"
+            ],
+            [
+              "Chevrolet",
+              "Houston"
+            ],
+            [
+              "Explorer",
+              "Microsoft"
+            ],
+            [
+              "Nebraska",
+              "Republican"
+            ],
+            [
+              "Cowboys 19 13",
+              "Dave Campo"
+            ]
+          ],
+          "answer": 3,
+          "prefix": "concept:automobilemakerdealersincity"
+        },
+        {
+          "stem": [
+            "Nissan",
+            "Indianapolis"
+          ],
+          "choice": [
+            [
+              "Mass",
+              "Edward J Markey"
+            ],
+            [
+              "Ucla",
+              "Ben Howland"
+            ],
+            [
+              "Itunes",
+              "Apple"
+            ],
+            [
+              "Dodge",
+              "Germany"
+            ],
+            [
+              "Chevrolet",
+              "Philadelphia"
+            ],
+            [
+              "Bush",
+              "Santorum"
+            ],
+            [
+              "Philadelphia",
+              "Chevrolet"
+            ]
+          ],
+          "answer": 4,
+          "prefix": "concept:automobilemakerdealersincity"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/nell_relational_similarity/valid.jsonl",
+      "rows": 400,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "Federal Bank",
+            "India"
+          ],
+          "choice": [
+            [
+              "Brooklyn",
+              "Prospect"
+            ],
+            [
+              "America",
+              "Paypal"
+            ],
+            [
+              "Paypal",
+              "America"
+            ],
+            [
+              "Senate",
+              "Nancy Pelosi"
+            ],
+            [
+              "Savior",
+              "Yeshua"
+            ]
+          ],
+          "answer": 2,
+          "prefix": "concept:bankbankincountry"
+        },
+        {
+          "stem": [
+            "Citibank",
+            "Indonesia"
+          ],
+          "choice": [
+            [
+              "Beijing",
+              "Peking"
+            ],
+            [
+              "Savior",
+              "Son Jesus"
+            ],
+            [
+              "House",
+              "Nancy Pelosi"
+            ],
+            [
+              "National",
+              "China"
+            ],
+            [
+              "China",
+              "National"
+            ]
+          ],
+          "answer": 3,
+          "prefix": "concept:bankbankincountry"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/sat/test.jsonl",
+      "rows": 337,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "beauty",
+            "aesthete"
+          ],
+          "answer": 0,
+          "choice": [
+            [
+              "pleasure",
+              "hedonist"
+            ],
+            [
+              "emotion",
+              "demagogue"
+            ],
+            [
+              "opinion",
+              "sympathizer"
+            ],
+            [
+              "seance",
+              "medium"
+            ],
+            [
+              "luxury",
+              "ascetic"
+            ]
+          ],
+          "prefix": "190 FROM REAL SATs"
+        },
+        {
+          "stem": [
+            "shove",
+            "nudge"
+          ],
+          "answer": 4,
+          "choice": [
+            [
+              "vex",
+              "mutter"
+            ],
+            [
+              "calm",
+              "quell"
+            ],
+            [
+              "teach",
+              "lecture"
+            ],
+            [
+              "push",
+              "fight"
+            ],
+            [
+              "stare",
+              "glance"
+            ]
+          ],
+          "prefix": "190 FROM REAL SATs"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/sat/valid.jsonl",
+      "rows": 37,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "choreography",
+            "dance"
+          ],
+          "answer": 4,
+          "choice": [
+            [
+              "ceremony",
+              "sermon"
+            ],
+            [
+              "agenda",
+              "advertisement"
+            ],
+            [
+              "poetry",
+              "recitation"
+            ],
+            [
+              "instrumentation",
+              "conductor"
+            ],
+            [
+              "plot",
+              "story"
+            ]
+          ],
+          "prefix": "ML: http://www.gre.org/pprepdwnld.html GRE questions (4)"
+        },
+        {
+          "stem": [
+            "rife",
+            "singular"
+          ],
+          "answer": 3,
+          "choice": [
+            [
+              "sharp",
+              "pointed"
+            ],
+            [
+              "one",
+              "unit"
+            ],
+            [
+              "round",
+              "square"
+            ],
+            [
+              "strong",
+              "weak"
+            ],
+            [
+              "smell",
+              "good"
+            ]
+          ],
+          "prefix": "ML: http://www.kagi.com/edicom/edu/sat_51.htm (10)"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/sat_metaphor/test.jsonl",
+      "rows": 162,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "vulnerable",
+            "hurt"
+          ],
+          "answer": 0,
+          "choice": [
+            [
+              "fluid",
+              "changed"
+            ],
+            [
+              "vague",
+              "truncated"
+            ],
+            [
+              "virtuous",
+              "bribed"
+            ],
+            [
+              "witty",
+              "amused"
+            ],
+            [
+              "divergent",
+              "exploited"
+            ]
+          ],
+          "prefix": "0"
+        },
+        {
+          "stem": [
+            "brazen",
+            "shame"
+          ],
+          "answer": 3,
+          "choice": [
+            [
+              "comprehensive",
+              "total"
+            ],
+            [
+              "inquisitive",
+              "curiosity"
+            ],
+            [
+              "moral",
+              "integrity"
+            ],
+            [
+              "oblivious",
+              "awareness"
+            ],
+            [
+              "witty",
+              "levity"
+            ]
+          ],
+          "prefix": "0"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/scan/test.jsonl",
+      "rows": 1616,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "conformance",
+            "breeding"
+          ],
+          "choice": [
+            [
+              "natural selection",
+              "species"
+            ],
+            [
+              "natural selection",
+              "competition"
+            ],
+            [
+              "natural selection",
+              "adaptation"
+            ],
+            [
+              "natural selection",
+              "natural"
+            ],
+            [
+              "natural selection",
+              "fitness"
+            ],
+            [
+              "natural selection",
+              "mating"
+            ],
+            [
+              "natural selection",
+              "wild"
+            ],
+            [
+              "adaptation",
+              "mating"
+            ],
+            [
+              "species",
+              "competition"
+            ],
+            [
+              "species",
+              "adaptation"
+            ],
+            [
+              "species",
+              "natural"
+            ],
+            [
+              "species",
+              "fitness"
+            ],
+            [
+              "species",
+              "mating"
+            ],
+            [
+              "species",
+              "wild"
+            ],
+            [
+              "competition",
+              "adaptation"
+            ],
+            [
+              "competition",
+              "natural"
+            ],
+            [
+              "competition",
+              "fitness"
+            ],
+            [
+              "competition",
+              "mating"
+            ],
+            [
+              "competition",
+              "wild"
+            ],
+            [
+              "adaptation",
+              "natural"
+            ],
+            [
+              "adaptation",
+              "fitness"
+            ],
+            [
+              "adaptation",
+              "wild"
+            ],
+            [
+              "natural",
+              "fitness"
+            ],
+            [
+              "natural",
+              "mating"
+            ],
+            [
+              "natural",
+              "wild"
+            ],
+            [
+              "fitness",
+              "mating"
+            ],
+            [
+              "fitness",
+              "wild"
+            ],
+            [
+              "mating",
+              "wild"
+            ]
+          ],
+          "answer": 7,
+          "prefix": "science"
+        },
+        {
+          "stem": [
+            "water tower",
+            "filling"
+          ],
+          "choice": [
+            [
+              "burner",
+              "heating"
+            ],
+            [
+              "heat transfer",
+              "transfers"
+            ],
+            [
+              "heat transfer",
+              "temperature"
+            ],
+            [
+              "heat transfer",
+              "burner"
+            ],
+            [
+              "heat transfer",
+              "kettle"
+            ],
+            [
+              "heat transfer",
+              "heating"
+            ],
+            [
+              "heat transfer",
+              "cooling"
+            ],
+            [
+              "heat transfer",
+              "thermodynamics"
+            ],
+            [
+              "transfers",
+              "temperature"
+            ],
+            [
+              "transfers",
+              "burner"
+            ],
+            [
+              "transfers",
+              "kettle"
+            ],
+            [
+              "transfers",
+              "heating"
+            ],
+            [
+              "transfers",
+              "cooling"
+            ],
+            [
+              "transfers",
+              "thermodynamics"
+            ],
+            [
+              "temperature",
+              "burner"
+            ],
+            [
+              "temperature",
+              "kettle"
+            ],
+            [
+              "temperature",
+              "heating"
+            ],
+            [
+              "temperature",
+              "cooling"
+            ],
+            [
+              "temperature",
+              "thermodynamics"
+            ],
+            [
+              "burner",
+              "kettle"
+            ],
+            [
+              "burner",
+              "cooling"
+            ],
+            [
+              "burner",
+              "thermodynamics"
+            ],
+            [
+              "kettle",
+              "heating"
+            ],
+            [
+              "kettle",
+              "cooling"
+            ],
+            [
+              "kettle",
+              "thermodynamics"
+            ],
+            [
+              "heating",
+              "cooling"
+            ],
+            [
+              "heating",
+              "thermodynamics"
+            ],
+            [
+              "cooling",
+              "thermodynamics"
+            ]
+          ],
+          "answer": 0,
+          "prefix": "science"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/scan/valid.jsonl",
+      "rows": 178,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "shore",
+            "calm"
+          ],
+          "choice": [
+            [
+              "sounds",
+              "wall"
+            ],
+            [
+              "sounds",
+              "echoes"
+            ],
+            [
+              "sounds",
+              "air"
+            ],
+            [
+              "sounds",
+              "insulation"
+            ],
+            [
+              "wall",
+              "quiet"
+            ],
+            [
+              "sounds",
+              "loud"
+            ],
+            [
+              "sounds",
+              "quiet"
+            ],
+            [
+              "sounds",
+              "vibrating"
+            ],
+            [
+              "wall",
+              "echoes"
+            ],
+            [
+              "wall",
+              "air"
+            ],
+            [
+              "wall",
+              "insulation"
+            ],
+            [
+              "wall",
+              "loud"
+            ],
+            [
+              "wall",
+              "vibrating"
+            ],
+            [
+              "echoes",
+              "air"
+            ],
+            [
+              "echoes",
+              "insulation"
+            ],
+            [
+              "echoes",
+              "loud"
+            ],
+            [
+              "echoes",
+              "quiet"
+            ],
+            [
+              "echoes",
+              "vibrating"
+            ],
+            [
+              "air",
+              "insulation"
+            ],
+            [
+              "air",
+              "loud"
+            ],
+            [
+              "air",
+              "quiet"
+            ],
+            [
+              "air",
+              "vibrating"
+            ],
+            [
+              "insulation",
+              "loud"
+            ],
+            [
+              "insulation",
+              "quiet"
+            ],
+            [
+              "insulation",
+              "vibrating"
+            ],
+            [
+              "loud",
+              "quiet"
+            ],
+            [
+              "loud",
+              "vibrating"
+            ],
+            [
+              "quiet",
+              "vibrating"
+            ]
+          ],
+          "answer": 4,
+          "prefix": "science"
+        },
+        {
+          "stem": [
+            "turned on",
+            "repair"
+          ],
+          "choice": [
+            [
+              "mind",
+              "thinking"
+            ],
+            [
+              "awake",
+              "therapy"
+            ],
+            [
+              "mind",
+              "forgetting"
+            ],
+            [
+              "mind",
+              "memorize"
+            ],
+            [
+              "mind",
+              "remember"
+            ],
+            [
+              "mind",
+              "memory"
+            ],
+            [
+              "mind",
+              "muscles"
+            ],
+            [
+              "mind",
+              "senses"
+            ],
+            [
+              "mind",
+              "mistake"
+            ],
+            [
+              "mind",
+              "awake"
+            ],
+            [
+              "mind",
+              "asleep"
+            ],
+            [
+              "mind",
+              "confused"
+            ],
+            [
+              "mind",
+              "intelligence"
+            ],
+            [
+              "mind",
+              "therapy"
+            ],
+            [
+              "mind",
+              "brain"
+            ],
+            [
+              "mind",
+              "function"
+            ],
+            [
+              "mind",
+              "consciousness"
+            ],
+            [
+              "mind",
+              "input"
+            ],
+            [
+              "thinking",
+              "forgetting"
+            ],
+            [
+              "thinking",
+              "memorize"
+            ],
+            [
+              "thinking",
+              "remember"
+            ],
+            [
+              "thinking",
+              "memory"
+            ],
+            [
+              "thinking",
+              "muscles"
+            ],
+            [
+              "thinking",
+              "senses"
+            ],
+            [
+              "thinking",
+              "mistake"
+            ],
+            [
+              "thinking",
+              "awake"
+            ],
+            [
+              "thinking",
+              "asleep"
+            ],
+            [
+              "thinking",
+              "confused"
+            ],
+            [
+              "thinking",
+              "intelligence"
+            ],
+            [
+              "thinking",
+              "therapy"
+            ],
+            [
+              "thinking",
+              "brain"
+            ],
+            [
+              "thinking",
+              "function"
+            ],
+            [
+              "thinking",
+              "consciousness"
+            ],
+            [
+              "thinking",
+              "input"
+            ],
+            [
+              "forgetting",
+              "memorize"
+            ],
+            [
+              "forgetting",
+              "remember"
+            ],
+            [
+              "forgetting",
+              "memory"
+            ],
+            [
+              "forgetting",
+              "muscles"
+            ],
+            [
+              "forgetting",
+              "senses"
+            ],
+            [
+              "forgetting",
+              "mistake"
+            ],
+            [
+              "forgetting",
+              "awake"
+            ],
+            [
+              "forgetting",
+              "asleep"
+            ],
+            [
+              "forgetting",
+              "confused"
+            ],
+            [
+              "forgetting",
+              "intelligence"
+            ],
+            [
+              "forgetting",
+              "therapy"
+            ],
+            [
+              "forgetting",
+              "brain"
+            ],
+            [
+              "forgetting",
+              "function"
+            ],
+            [
+              "forgetting",
+              "consciousness"
+            ],
+            [
+              "forgetting",
+              "input"
+            ],
+            [
+              "memorize",
+              "remember"
+            ],
+            [
+              "memorize",
+              "memory"
+            ],
+            [
+              "memorize",
+              "muscles"
+            ],
+            [
+              "memorize",
+              "senses"
+            ],
+            [
+              "memorize",
+              "mistake"
+            ],
+            [
+              "memorize",
+              "awake"
+            ],
+            [
+              "memorize",
+              "asleep"
+            ],
+            [
+              "memorize",
+              "confused"
+            ],
+            [
+              "memorize",
+              "intelligence"
+            ],
+            [
+              "memorize",
+              "therapy"
+            ],
+            [
+              "memorize",
+              "brain"
+            ],
+            [
+              "memorize",
+              "function"
+            ],
+            [
+              "memorize",
+              "consciousness"
+            ],
+            [
+              "memorize",
+              "input"
+            ],
+            [
+              "remember",
+              "memory"
+            ],
+            [
+              "remember",
+              "muscles"
+            ],
+            [
+              "remember",
+              "senses"
+            ],
+            [
+              "remember",
+              "mistake"
+            ],
+            [
+              "remember",
+              "awake"
+            ],
+            [
+              "remember",
+              "asleep"
+            ],
+            [
+              "remember",
+              "confused"
+            ],
+            [
+              "remember",
+              "intelligence"
+            ],
+            [
+              "remember",
+              "therapy"
+            ],
+            [
+              "remember",
+              "brain"
+            ],
+            [
+              "remember",
+              "function"
+            ],
+            [
+              "remember",
+              "consciousness"
+            ],
+            [
+              "remember",
+              "input"
+            ],
+            [
+              "memory",
+              "muscles"
+            ],
+            [
+              "memory",
+              "senses"
+            ],
+            [
+              "memory",
+              "mistake"
+            ],
+            [
+              "memory",
+              "awake"
+            ],
+            [
+              "memory",
+              "asleep"
+            ],
+            [
+              "memory",
+              "confused"
+            ],
+            [
+              "memory",
+              "intelligence"
+            ],
+            [
+              "memory",
+              "therapy"
+            ],
+            [
+              "memory",
+              "brain"
+            ],
+            [
+              "memory",
+              "function"
+            ],
+            [
+              "memory",
+              "consciousness"
+            ],
+            [
+              "memory",
+              "input"
+            ],
+            [
+              "muscles",
+              "senses"
+            ],
+            [
+              "muscles",
+              "mistake"
+            ],
+            [
+              "muscles",
+              "awake"
+            ],
+            [
+              "muscles",
+              "asleep"
+            ],
+            [
+              "muscles",
+              "confused"
+            ],
+            [
+              "muscles",
+              "intelligence"
+            ],
+            [
+              "muscles",
+              "therapy"
+            ],
+            [
+              "muscles",
+              "brain"
+            ],
+            [
+              "muscles",
+              "function"
+            ],
+            [
+              "muscles",
+              "consciousness"
+            ],
+            [
+              "muscles",
+              "input"
+            ],
+            [
+              "senses",
+              "mistake"
+            ],
+            [
+              "senses",
+              "awake"
+            ],
+            [
+              "senses",
+              "asleep"
+            ],
+            [
+              "senses",
+              "confused"
+            ],
+            [
+              "senses",
+              "intelligence"
+            ],
+            [
+              "senses",
+              "therapy"
+            ],
+            [
+              "senses",
+              "brain"
+            ],
+            [
+              "senses",
+              "function"
+            ],
+            [
+              "senses",
+              "consciousness"
+            ],
+            [
+              "senses",
+              "input"
+            ],
+            [
+              "mistake",
+              "awake"
+            ],
+            [
+              "mistake",
+              "asleep"
+            ],
+            [
+              "mistake",
+              "confused"
+            ],
+            [
+              "mistake",
+              "intelligence"
+            ],
+            [
+              "mistake",
+              "therapy"
+            ],
+            [
+              "mistake",
+              "brain"
+            ],
+            [
+              "mistake",
+              "function"
+            ],
+            [
+              "mistake",
+              "consciousness"
+            ],
+            [
+              "mistake",
+              "input"
+            ],
+            [
+              "awake",
+              "asleep"
+            ],
+            [
+              "awake",
+              "confused"
+            ],
+            [
+              "awake",
+              "intelligence"
+            ],
+            [
+              "awake",
+              "brain"
+            ],
+            [
+              "awake",
+              "function"
+            ],
+            [
+              "awake",
+              "consciousness"
+            ],
+            [
+              "awake",
+              "input"
+            ],
+            [
+              "asleep",
+              "confused"
+            ],
+            [
+              "asleep",
+              "intelligence"
+            ],
+            [
+              "asleep",
+              "therapy"
+            ],
+            [
+              "asleep",
+              "brain"
+            ],
+            [
+              "asleep",
+              "function"
+            ],
+            [
+              "asleep",
+              "consciousness"
+            ],
+            [
+              "asleep",
+              "input"
+            ],
+            [
+              "confused",
+              "intelligence"
+            ],
+            [
+              "confused",
+              "therapy"
+            ],
+            [
+              "confused",
+              "brain"
+            ],
+            [
+              "confused",
+              "function"
+            ],
+            [
+              "confused",
+              "consciousness"
+            ],
+            [
+              "confused",
+              "input"
+            ],
+            [
+              "intelligence",
+              "therapy"
+            ],
+            [
+              "intelligence",
+              "brain"
+            ],
+            [
+              "intelligence",
+              "function"
+            ],
+            [
+              "intelligence",
+              "consciousness"
+            ],
+            [
+              "intelligence",
+              "input"
+            ],
+            [
+              "therapy",
+              "brain"
+            ],
+            [
+              "therapy",
+              "function"
+            ],
+            [
+              "therapy",
+              "consciousness"
+            ],
+            [
+              "therapy",
+              "input"
+            ],
+            [
+              "brain",
+              "function"
+            ],
+            [
+              "brain",
+              "consciousness"
+            ],
+            [
+              "brain",
+              "input"
+            ],
+            [
+              "function",
+              "consciousness"
+            ],
+            [
+              "function",
+              "input"
+            ],
+            [
+              "consciousness",
+              "input"
+            ]
+          ],
+          "answer": 1,
+          "prefix": "science"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/semeval2012_relational_similarity/valid.jsonl",
+      "rows": 79,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "fruit",
+            "grape"
+          ],
+          "choice": [
+            [
+              "wheat",
+              "bread"
+            ],
+            [
+              "bush",
+              "astilbe"
+            ],
+            [
+              "tree",
+              "oak"
+            ]
+          ],
+          "answer": 2,
+          "prefix": "1/a"
+        },
+        {
+          "stem": [
+            "lubricant",
+            "oil"
+          ],
+          "choice": [
+            [
+              "girl",
+              "person"
+            ],
+            [
+              "cat",
+              "animal"
+            ],
+            [
+              "tool",
+              "screwdriver"
+            ]
+          ],
+          "answer": 2,
+          "prefix": "1/b"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/t_rex_relational_similarity/test.jsonl",
+      "rows": 183,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "Korean Air",
+            "Seoul"
+          ],
+          "choice": [
+            [
+              "Cathay Pacific",
+              "Hong Kong"
+            ],
+            [
+              "Hong Kong",
+              "Cathay Pacific"
+            ],
+            [
+              "joint resolution",
+              "United States Congress"
+            ],
+            [
+              "joint resolution",
+              "Congress"
+            ],
+            [
+              "Pahonia",
+              "Lithuania"
+            ],
+            [
+              "harp",
+              "Ireland"
+            ],
+            [
+              "main asteroid belt",
+              "Solar System"
+            ],
+            [
+              "DNA",
+              "genome"
+            ],
+            [
+              "Kermit",
+              "greenness"
+            ],
+            [
+              "Manchester United",
+              "red"
+            ],
+            [
+              "Apple II",
+              "Apple"
+            ],
+            [
+              "PlayStation 2",
+              "Sony"
+            ],
+            [
+              "Agartala",
+              "Tripura"
+            ],
+            [
+              "Amman",
+              "Jordan"
+            ],
+            [
+              "Poland",
+              "Europe"
+            ],
+            [
+              "Poland",
+              "European Union"
+            ],
+            [
+              "German invasion",
+              "22 June 1941"
+            ],
+            [
+              "Operation Barbarossa",
+              "22 June 1941"
+            ],
+            [
+              "Brazil",
+              "Catholic Church"
+            ],
+            [
+              "Turkey",
+              "Islam"
+            ],
+            [
+              "Diet",
+              "Japan"
+            ],
+            [
+              "Parliament",
+              "Sri Lanka"
+            ],
+            [
+              "Royal Flying Corps",
+              "Royal Air Force"
+            ],
+            [
+              "Russia",
+              "Soviet Union"
+            ],
+            [
+              "American",
+              "English"
+            ],
+            [
+              "Belarus",
+              "Russian"
+            ],
+            [
+              "EPL",
+              "Open Source Initiative"
+            ],
+            [
+              "GNU General Public License",
+              "Open Source Initiative"
+            ],
+            [
+              "Yankee Stadium",
+              "Yankees"
+            ],
+            [
+              "Wrigley Field",
+              "Cubs"
+            ],
+            [
+              "The Godfather",
+              "Francis Ford Coppola"
+            ],
+            [
+              "She Hate Me",
+              "Spike Lee"
+            ],
+            [
+              "Doctor Who",
+              "Tom Baker"
+            ],
+            [
+              "Doctor Who",
+              "Patrick Troughton"
+            ],
+            [
+              "Joseph Stalin",
+              "Communist Party"
+            ],
+            [
+              "Mao Zedong",
+              "Communist Party"
+            ],
+            [
+              "Israel",
+              "Isaac"
+            ],
+            [
+              "Meg",
+              "Peter"
+            ],
+            [
+              "Elizabeth II",
+              "Canada"
+            ],
+            [
+              "Umberto I",
+              "Italy"
+            ],
+            [
+              "Brahms",
+              "pianist"
+            ],
+            [
+              "Beethoven",
+              "piano"
+            ],
+            [
+              "Brookside",
+              "Channel 4"
+            ],
+            [
+              "The Real McCoys",
+              "ABC"
+            ],
+            [
+              "Springer Mountain",
+              "Appalachian Trail"
+            ],
+            [
+              "Busan",
+              "Gyeongbu Line"
+            ],
+            [
+              "CT",
+              "Canada"
+            ],
+            [
+              "Central Time Zone",
+              "Mexico"
+            ]
+          ],
+          "answer": 0,
+          "prefix": "[Airline] has a hub in [Location]"
+        },
+        {
+          "stem": [
+            "Korean Air",
+            "Seoul"
+          ],
+          "choice": [
+            [
+              "Dragonair",
+              "Hong Kong"
+            ],
+            [
+              "Hong Kong",
+              "Dragonair"
+            ],
+            [
+              "joint resolution",
+              "Congress"
+            ],
+            [
+              "joint resolution",
+              "United States Congress"
+            ],
+            [
+              "trident",
+              "Ukraine"
+            ],
+            [
+              "Great Seal",
+              "United States"
+            ],
+            [
+              "Colorado Desert",
+              "Sonoran Desert"
+            ],
+            [
+              "main asteroid belt",
+              "Solar System"
+            ],
+            [
+              "Ruby",
+              "red"
+            ],
+            [
+              "Manchester United",
+              "red"
+            ],
+            [
+              "PlayStation 2",
+              "Sony"
+            ],
+            [
+              "Apple III",
+              "Apple"
+            ],
+            [
+              "Baku",
+              "Azerbaijan"
+            ],
+            [
+              "Accra",
+              "Ghana"
+            ],
+            [
+              "Poland",
+              "Europe"
+            ],
+            [
+              "Poland",
+              "United Nations"
+            ],
+            [
+              "Operation Barbarossa",
+              "22 June 1941"
+            ],
+            [
+              "German invasion",
+              "22 June 1941"
+            ],
+            [
+              "Turkey",
+              "Islam"
+            ],
+            [
+              "England",
+              "Roman Catholic"
+            ],
+            [
+              "Diet",
+              "Japan"
+            ],
+            [
+              "Riksdag",
+              "Sweden"
+            ],
+            [
+              "Ukrainian SSR",
+              "Soviet Union"
+            ],
+            [
+              "Russia",
+              "Soviet Union"
+            ],
+            [
+              "American",
+              "English"
+            ],
+            [
+              "Russia",
+              "Russian"
+            ],
+            [
+              "zlib license",
+              "Open Source Initiative"
+            ],
+            [
+              "EPL",
+              "Open Source Initiative"
+            ],
+            [
+              "Wrigley Field",
+              "Chicago Cubs"
+            ],
+            [
+              "Wrigley Field",
+              "Cubs"
+            ],
+            [
+              "Rocky",
+              "Sylvester Stallone"
+            ],
+            [
+              "The Godfather",
+              "Francis Ford Coppola"
+            ],
+            [
+              "Doctor Who",
+              "Tom Baker"
+            ],
+            [
+              "Doctor Who",
+              "Patrick Troughton"
+            ],
+            [
+              "Nehru",
+              "Indian National Congress"
+            ],
+            [
+              "Putin",
+              "Communist Party"
+            ],
+            [
+              "Meg",
+              "Peter"
+            ],
+            [
+              "Israel",
+              "Isaac"
+            ],
+            [
+              "Victor Emmanuel II",
+              "Italy"
+            ],
+            [
+              "Umberto I",
+              "Italy"
+            ],
+            [
+              "Beethoven",
+              "piano"
+            ],
+            [
+              "Brahms",
+              "pianist"
+            ],
+            [
+              "The Real McCoys",
+              "ABC"
+            ],
+            [
+              "Brookside",
+              "Channel 4"
+            ],
+            [
+              "Busan",
+              "Gyeongbu Line"
+            ],
+            [
+              "Springer Mountain",
+              "Appalachian Trail"
+            ],
+            [
+              "CT",
+              "Canada"
+            ],
+            [
+              "CT",
+              "American"
+            ]
+          ],
+          "answer": 0,
+          "prefix": "[Airline] has a hub in [Location]"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/t_rex_relational_similarity/valid.jsonl",
+      "rows": 496,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "Final Fantasy XII",
+            "Final Fantasy"
+          ],
+          "choice": [
+            [
+              "Web Services Description Language",
+              "web service"
+            ],
+            [
+              "republic",
+              "Montenegro"
+            ],
+            [
+              "West Coast Eagles",
+              "Western Derby"
+            ],
+            [
+              "England",
+              "1966 FIFA World Cup"
+            ],
+            [
+              "Alexander I",
+              "Bagrationi dynasty"
+            ],
+            [
+              "Joseph Stalin",
+              "Georgian"
+            ],
+            [
+              "Beethoven",
+              "piano"
+            ],
+            [
+              "Czechoslovakia",
+              "Czech"
+            ],
+            [
+              "Alexei",
+              "Soviet"
+            ],
+            [
+              "Majlis",
+              "Iran"
+            ],
+            [
+              "Edinburgh Academicals",
+              "Edinburgh"
+            ],
+            [
+              "Greek",
+              "Greek script"
+            ],
+            [
+              "Polish",
+              "Soviet Union"
+            ],
+            [
+              "Odessa",
+              "Black Sea"
+            ],
+            [
+              "Germany",
+              "Deutsche Bahn"
+            ],
+            [
+              "Louisville Bats",
+              "Cincinnati Reds"
+            ],
+            [
+              "Apple II",
+              "Boulder Dash"
+            ],
+            [
+              "Subaru",
+              "automotive industry"
+            ],
+            [
+              "England",
+              "Parliament"
+            ],
+            [
+              "Kirsan Ilyumzhinov",
+              "FIDE"
+            ],
+            [
+              "Russia",
+              "Collective Security Treaty Organization"
+            ],
+            [
+              "Zugspitze",
+              "Germany"
+            ],
+            [
+              "Almodis",
+              "Barcelona"
+            ],
+            [
+              "Posidonius",
+              "Hellenistic"
+            ],
+            [
+              "Watchmen",
+              "DC Comics"
+            ],
+            [
+              "American",
+              "Minnesota"
+            ],
+            [
+              "Vulgate",
+              "Bible"
+            ],
+            [
+              "Soviet Union",
+              "Polish"
+            ],
+            [
+              "Sichuan",
+              "Chengdu"
+            ],
+            [
+              "pope",
+              "Vatican City"
+            ],
+            [
+              "Pacific Ranges",
+              "Coast Mountains"
+            ],
+            [
+              "Lenin",
+              "Karl Marx"
+            ],
+            [
+              "Heinrich Himmler",
+              "Munich"
+            ],
+            [
+              "Green Party",
+              "Elizabeth May"
+            ],
+            [
+              "Alstom",
+              "Atlantique"
+            ],
+            [
+              "Roxana",
+              "Alexander"
+            ],
+            [
+              "Washington Redskins",
+              "American"
+            ],
+            [
+              "heart failure",
+              "MI"
+            ],
+            [
+              "Danish National Church",
+              "Evangelical Lutheran Church"
+            ],
+            [
+              "Circe",
+              "Odyssey"
+            ],
+            [
+              "Marilyn Monroe",
+              "actress"
+            ],
+            [
+              "Renfrew",
+              "Paisley"
+            ],
+            [
+              "Uttarakhand",
+              "India"
+            ],
+            [
+              "1964 Summer Olympics",
+              "Japan"
+            ],
+            [
+              "Canadian Army",
+              "World War II"
+            ],
+            [
+              "Madison County",
+              "James Madison"
+            ],
+            [
+              "Alexander III",
+              "Argead dynasty"
+            ],
+            [
+              "Steve Spurrier",
+              "Florida"
+            ],
+            [
+              "forint",
+              "Hungary"
+            ],
+            [
+              "Sony",
+              "CBS"
+            ],
+            [
+              "Merrimack River",
+              "Atlantic Ocean"
+            ],
+            [
+              "Qianlong Emperor",
+              "Eastern Qing Tombs"
+            ],
+            [
+              "Delaware River",
+              "Delaware Bay"
+            ],
+            [
+              "South Dakota",
+              "United States"
+            ],
+            [
+              "Hungary",
+              "Europe"
+            ],
+            [
+              "arpwatch",
+              "BSD license"
+            ],
+            [
+              "High Anxiety",
+              "Mel Brooks"
+            ],
+            [
+              "iPad",
+              "iOS"
+            ],
+            [
+              "John McCain",
+              "2008 elections"
+            ],
+            [
+              "pcc",
+              "C programming language"
+            ],
+            [
+              "United States",
+              "national flag"
+            ],
+            [
+              "Lord Byron",
+              "Romantic movement"
+            ],
+            [
+              "Indonesia",
+              "Malay language"
+            ],
+            [
+              "United Nations",
+              "Union"
+            ],
+            [
+              "George VI",
+              "6 February 1952"
+            ],
+            [
+              "Bill Lacey",
+              "Ireland"
+            ],
+            [
+              "Girl Meets World",
+              "Boy Meets World"
+            ],
+            [
+              "Sartre",
+              "Nobel Prize"
+            ],
+            [
+              "Darwin",
+              "Edinburgh"
+            ],
+            [
+              "Ohio",
+              "Mississippi River"
+            ],
+            [
+              "Constitution",
+              "Union"
+            ],
+            [
+              "Marxism",
+              "Karl Marx"
+            ],
+            [
+              "Ernest",
+              "Munich"
+            ],
+            [
+              "Henry VIII",
+              "Anne Boleyn"
+            ]
+          ],
+          "answer": 27,
+          "prefix": "[Art Work] follows after [Art Work]"
+        },
+        {
+          "stem": [
+            "Final Fantasy XII",
+            "Final Fantasy"
+          ],
+          "choice": [
+            [
+              "Missisquoi River",
+              "Lake Champlain"
+            ],
+            [
+              "Katavi Region",
+              "Mpanda"
+            ],
+            [
+              "Pope John Paul II",
+              "2 April 2005"
+            ],
+            [
+              "South America",
+              "Americas"
+            ],
+            [
+              "Adelaide",
+              "Queen Adelaide"
+            ],
+            [
+              "China",
+              "Asia"
+            ],
+            [
+              "NWT",
+              "Bible"
+            ],
+            [
+              "NumPy",
+              "Python programming language"
+            ],
+            [
+              "Standard Oil",
+              "petroleum industry"
+            ],
+            [
+              "Bertolt Brecht",
+              "Augsburg"
+            ],
+            [
+              "Allies",
+              "World War II"
+            ],
+            [
+              "Adobe Photoshop",
+              "digital photography"
+            ],
+            [
+              "American",
+              "Minnesota"
+            ],
+            [
+              "rouble",
+              "Russia"
+            ],
+            [
+              "Louisville Bats",
+              "Cincinnati Reds"
+            ],
+            [
+              "United States",
+              "national flag"
+            ],
+            [
+              "Circe",
+              "Odyssey"
+            ],
+            [
+              "Switzerland",
+              "Schwyz"
+            ],
+            [
+              "Jacques Derrida",
+              "Martin Heidegger"
+            ],
+            [
+              "Hooghly district",
+              "India"
+            ],
+            [
+              "Marilyn Monroe",
+              "actress"
+            ],
+            [
+              "High Anxiety",
+              "Mel Brooks"
+            ],
+            [
+              "Oracle",
+              "Sun"
+            ],
+            [
+              "Duke Ellington",
+              "jazz"
+            ],
+            [
+              "Posidonius",
+              "Hellenistic"
+            ],
+            [
+              "Baja California",
+              "Eastern Pacific Ocean"
+            ],
+            [
+              "World War II",
+              "Australia"
+            ],
+            [
+              "pope",
+              "Vatican City"
+            ],
+            [
+              "Germany",
+              "Deutsche Bahn"
+            ],
+            [
+              "Apple II",
+              "Boulder Dash"
+            ],
+            [
+              "Russia",
+              "Collective Security Treaty Organization"
+            ],
+            [
+              "Mother Teresa",
+              "Nobel Peace Prize"
+            ],
+            [
+              "Mann",
+              "Nobel Prize"
+            ],
+            [
+              "Geoffrey Chaucer",
+              "Westminster Abbey"
+            ],
+            [
+              "American Samoa",
+              "United States"
+            ],
+            [
+              "Alstom",
+              "Atlantique"
+            ],
+            [
+              "North Saskatchewan River",
+              "Saskatchewan River"
+            ],
+            [
+              "California",
+              "football"
+            ],
+            [
+              "Sonia Gandhi",
+              "Indian National Congress"
+            ],
+            [
+              "Tiridates",
+              "Armenia"
+            ],
+            [
+              "South Dakota",
+              "United States"
+            ],
+            [
+              "Roxana",
+              "Alexander"
+            ],
+            [
+              "Rod Serling",
+              "World War II"
+            ],
+            [
+              "Stalin",
+              "Soviet Union"
+            ],
+            [
+              "Diego Maradona",
+              "Argentina"
+            ],
+            [
+              "chlamydia",
+              "Chlamydia trachomatis"
+            ],
+            [
+              "MinGW",
+              "Windows"
+            ],
+            [
+              "Triglav",
+              "Slovene"
+            ],
+            [
+              "European Parliament",
+              "Europe"
+            ],
+            [
+              "Tiridates III",
+              "Armenia"
+            ],
+            [
+              "Florida",
+              "Florida Field"
+            ],
+            [
+              "Green Party",
+              "Elizabeth May"
+            ],
+            [
+              "Poe",
+              "Baltimore"
+            ],
+            [
+              "Eleventh Doctor",
+              "Doctor Who"
+            ],
+            [
+              "Anne Boleyn",
+              "King Henry VIII"
+            ],
+            [
+              "Illinois",
+              "river"
+            ],
+            [
+              "Boston Legal",
+              "The Practice"
+            ],
+            [
+              "Arab",
+              "Egypt"
+            ],
+            [
+              "republic",
+              "Montenegro"
+            ],
+            [
+              "Ivan",
+              "Moscow"
+            ],
+            [
+              "GNAT",
+              "GPL"
+            ],
+            [
+              "Doctor Who",
+              "Eleventh Doctor"
+            ],
+            [
+              "French",
+              "Latin script"
+            ],
+            [
+              "Watchmen",
+              "DC Comics"
+            ],
+            [
+              "FR Yugoslavia",
+              "Serbia"
+            ],
+            [
+              "John McCain",
+              "2008 presidential candidate"
+            ],
+            [
+              "Alexei",
+              "Soviet"
+            ],
+            [
+              "Steven Saunders",
+              "Scotland"
+            ],
+            [
+              "Lutheran Church",
+              "Lutheran"
+            ],
+            [
+              "England",
+              "Parliament"
+            ],
+            [
+              "Indonesian",
+              "Malay language"
+            ],
+            [
+              "Stallman",
+              "free software movement"
+            ],
+            [
+              "Gorbachev",
+              "Nobel Peace Prize"
+            ],
+            [
+              "New Castle County",
+              "Wilmington"
+            ]
+          ],
+          "answer": 53,
+          "prefix": "[Art Work] follows after [Art Work]"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/u2/test.jsonl",
+      "rows": 228,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "lie",
+            "prevaricate"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "betray",
+              "trust"
+            ],
+            [
+              "philander",
+              "donate"
+            ],
+            [
+              "waver",
+              "falter"
+            ],
+            [
+              "deride",
+              "praise"
+            ],
+            [
+              "corroborate",
+              "doubt"
+            ]
+          ],
+          "prefix": "grade12"
+        },
+        {
+          "stem": [
+            "laconic",
+            "concise"
+          ],
+          "answer": 1,
+          "choice": [
+            [
+              "obdurate",
+              "cooperative"
+            ],
+            [
+              "ephemeral",
+              "fleeting"
+            ],
+            [
+              "malleable",
+              "unchanging"
+            ],
+            [
+              "vindictive",
+              "forgiving"
+            ],
+            [
+              "equivocal",
+              "certain"
+            ]
+          ],
+          "prefix": "grade12"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/u2/valid.jsonl",
+      "rows": 24,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "peccadillo",
+            "sin"
+          ],
+          "answer": 0,
+          "choice": [
+            [
+              "masquerade",
+              "party"
+            ],
+            [
+              "peasant",
+              "serf"
+            ],
+            [
+              "sarcophagus",
+              "funeral"
+            ],
+            [
+              "letdown",
+              "devastation"
+            ],
+            [
+              "hex",
+              "wizard"
+            ]
+          ],
+          "prefix": "grade12"
+        },
+        {
+          "stem": [
+            "concession",
+            "placate"
+          ],
+          "answer": 2,
+          "choice": [
+            [
+              "female",
+              "engender"
+            ],
+            [
+              "artillery",
+              "bolster"
+            ],
+            [
+              "catalyst",
+              "precipitate"
+            ],
+            [
+              "exercise",
+              "enervate"
+            ],
+            [
+              "adjudicator",
+              "mitigate"
+            ]
+          ],
+          "prefix": "grade12"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/u4/test.jsonl",
+      "rows": 432,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "classroom",
+            "desk"
+          ],
+          "answer": 1,
+          "choice": [
+            [
+              "bank",
+              "dollar"
+            ],
+            [
+              "church",
+              "pew"
+            ],
+            [
+              "studio",
+              "paintbrush"
+            ],
+            [
+              "museum",
+              "artifact"
+            ]
+          ],
+          "prefix": "high-intermediate"
+        },
+        {
+          "stem": [
+            "heirloom",
+            "inherited"
+          ],
+          "answer": 1,
+          "choice": [
+            [
+              "ship",
+              "wooden"
+            ],
+            [
+              "sermon",
+              "religious"
+            ],
+            [
+              "newspaper",
+              "popular"
+            ],
+            [
+              "coupon",
+              "valuable"
+            ]
+          ],
+          "prefix": "high-intermediate"
+        }
+      ]
+    },
+    {
+      "file": "sources/analogy_questions/dataset/u4/valid.jsonl",
+      "rows": 48,
+      "answer_out_of_range_rows": [],
+      "sample": [
+        {
+          "stem": [
+            "platter",
+            "serve"
+          ],
+          "answer": 1,
+          "choice": [
+            [
+              "fork",
+              "dice"
+            ],
+            [
+              "spice",
+              "flavor"
+            ],
+            [
+              "nose",
+              "scent"
+            ],
+            [
+              "oven",
+              "boil"
+            ]
+          ],
+          "prefix": "high-intermediate"
+        },
+        {
+          "stem": [
+            "boundless",
+            "limit"
+          ],
+          "answer": 3,
+          "choice": [
+            [
+              "saintly",
+              "holiness"
+            ],
+            [
+              "understandable",
+              "recognition"
+            ],
+            [
+              "renewed",
+              "authenticity"
+            ],
+            [
+              "unrivaled",
+              "equal"
+            ]
+          ],
+          "prefix": "high-intermediate"
+        }
+      ]
+    }
+  ],
+  "trivia": [
+    {
+      "file": "sources/OpenTriviaQA/categories/animals",
+      "rows": 1366,
+      "flagged_rows": 1,
+      "sample": [
+        {
+          "source_file": "animals",
+          "source_line": 2,
+          "question": "Three of these animals hibernate. Which one does not?",
+          "answer_text": "Sloth",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Mouse"
+            },
+            {
+              "label": "B",
+              "text": "Sloth"
+            },
+            {
+              "label": "C",
+              "text": "Frog"
+            },
+            {
+              "label": "D",
+              "text": "Snake"
+            }
+          ]
+        },
+        {
+          "source_file": "animals",
+          "source_line": 9,
+          "question": "All of these animals are omnivorous except one.",
+          "answer_text": "Snail",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Fox"
+            },
+            {
+              "label": "B",
+              "text": "Mouse"
+            },
+            {
+              "label": "C",
+              "text": "Opossum"
+            },
+            {
+              "label": "D",
+              "text": "Snail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/brain-teasers",
+      "rows": 207,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "brain-teasers",
+          "source_line": 2,
+          "question": "Which of these is true about the sleep of zebras?",
+          "answer_text": "They sleep standing up.",
+          "choices": [
+            {
+              "label": "A",
+              "text": "All of these"
+            },
+            {
+              "label": "B",
+              "text": "They sleep standing up."
+            },
+            {
+              "label": "C",
+              "text": "They would fall asleep every 5 to 6 hours."
+            },
+            {
+              "label": "D",
+              "text": "They need more than 12 hours of sleep a day."
+            }
+          ]
+        },
+        {
+          "source_file": "brain-teasers",
+          "source_line": 9,
+          "question": "A farmer had 12 sheep and 3 cows. All of the animals except 9 sheep died. How many animals did he have left in his farm?",
+          "answer_text": "9 sheep",
+          "choices": [
+            {
+              "label": "A",
+              "text": "5 cows and 1 sheep"
+            },
+            {
+              "label": "B",
+              "text": "9 sheep"
+            },
+            {
+              "label": "C",
+              "text": "2 cows"
+            },
+            {
+              "label": "D",
+              "text": "none"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/celebrities",
+      "rows": 3196,
+      "flagged_rows": 4,
+      "sample": [
+        {
+          "source_file": "celebrities",
+          "source_line": 2,
+          "question": "One of Johnny Depps earliest film roles was as Gator Lerner in what 1986 movie?",
+          "answer_text": "Platoon",
+          "choices": [
+            {
+              "label": "A",
+              "text": "The Color of Money"
+            },
+            {
+              "label": "B",
+              "text": "Platoon"
+            },
+            {
+              "label": "C",
+              "text": "Top Gun"
+            },
+            {
+              "label": "D",
+              "text": "Aliens"
+            }
+          ]
+        },
+        {
+          "source_file": "celebrities",
+          "source_line": 9,
+          "question": "Which of these Tim Burton films, starring Johnny Depp, came first?",
+          "answer_text": "Edward Scissorhands",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Charlie and the Chocolate Factory"
+            },
+            {
+              "label": "B",
+              "text": "Ed Wood"
+            },
+            {
+              "label": "C",
+              "text": "Sleepy Hollow"
+            },
+            {
+              "label": "D",
+              "text": "Edward Scissorhands"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/entertainment",
+      "rows": 280,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "entertainment",
+          "source_line": 2,
+          "question": "Greta Garbo was successfully treated for this disease.",
+          "answer_text": "Breast cancer",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Tuberculosis"
+            },
+            {
+              "label": "B",
+              "text": "Breast cancer"
+            },
+            {
+              "label": "C",
+              "text": "Hepatitis"
+            },
+            {
+              "label": "D",
+              "text": "Cirrhosis"
+            }
+          ]
+        },
+        {
+          "source_file": "entertainment",
+          "source_line": 9,
+          "question": "In 1952, A.S. Douglas developed the first graphical game to run on a computer.  It ran on the EDSAC.  What was the name of this game?",
+          "answer_text": "OXO",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Go"
+            },
+            {
+              "label": "B",
+              "text": "Check It"
+            },
+            {
+              "label": "C",
+              "text": "OXO"
+            },
+            {
+              "label": "D",
+              "text": "Tennis For Two"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/for-kids",
+      "rows": 759,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "for-kids",
+          "source_line": 2,
+          "question": "What is NOT one of Strong Bads favorite bands in the Internet cartoon Homestar Runner?",
+          "answer_text": "sloshy",
+          "choices": [
+            {
+              "label": "A",
+              "text": "sloshy"
+            },
+            {
+              "label": "B",
+              "text": "Peter Frampton"
+            },
+            {
+              "label": "C",
+              "text": "Limozeen"
+            },
+            {
+              "label": "D",
+              "text": "Taranchula"
+            }
+          ]
+        },
+        {
+          "source_file": "for-kids",
+          "source_line": 9,
+          "question": "Speaking of the famous fairy tale, that girl with the long hair was named which of these plants?",
+          "answer_text": "Rampion",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Rampion"
+            },
+            {
+              "label": "B",
+              "text": "Turnip"
+            },
+            {
+              "label": "C",
+              "text": "Lettuce"
+            },
+            {
+              "label": "D",
+              "text": "Safflower"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/general",
+      "rows": 3290,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "general",
+          "source_line": 2,
+          "question": "This drink contains caffeine.",
+          "answer_text": "Coffee",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Mineral water"
+            },
+            {
+              "label": "B",
+              "text": "Orange juice"
+            },
+            {
+              "label": "C",
+              "text": "Coffee"
+            },
+            {
+              "label": "D",
+              "text": "Beer"
+            }
+          ]
+        },
+        {
+          "source_file": "general",
+          "source_line": 9,
+          "question": "Finish the proverb:\n\nPoets are born, ________.",
+          "answer_text": "...not made.",
+          "choices": [
+            {
+              "label": "A",
+              "text": "...not made."
+            },
+            {
+              "label": "B",
+              "text": "...but can also be made."
+            },
+            {
+              "label": "C",
+              "text": "...but thats not for sure."
+            },
+            {
+              "label": "D",
+              "text": "..., long live the poets!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/geography",
+      "rows": 842,
+      "flagged_rows": 2,
+      "sample": [
+        {
+          "source_file": "geography",
+          "source_line": 2,
+          "question": "What is the capital of Afghanistan?",
+          "answer_text": "Kabul",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Tirana"
+            },
+            {
+              "label": "B",
+              "text": "Kabul"
+            },
+            {
+              "label": "C",
+              "text": "Dushanbe"
+            },
+            {
+              "label": "D",
+              "text": "Tashkent"
+            }
+          ]
+        },
+        {
+          "source_file": "geography",
+          "source_line": 9,
+          "question": "What is the capital of Australia?",
+          "answer_text": "Canberra",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Canberra"
+            },
+            {
+              "label": "B",
+              "text": "Sydney"
+            },
+            {
+              "label": "C",
+              "text": "Melbourne"
+            },
+            {
+              "label": "D",
+              "text": "Ottawa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/history",
+      "rows": 1645,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "history",
+          "source_line": 2,
+          "question": "In which US state is the active Mount Rainier volcano located?",
+          "answer_text": "Washington",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Michigan"
+            },
+            {
+              "label": "B",
+              "text": "Ohio"
+            },
+            {
+              "label": "C",
+              "text": "Washington"
+            },
+            {
+              "label": "D",
+              "text": "New York"
+            }
+          ]
+        },
+        {
+          "source_file": "history",
+          "source_line": 9,
+          "question": "In 1990, this 5000 year old body was found in the Alps. Scientists discovered some tattoos on his leg which indicated that acupuncture was used as far back as the Copper-stone Age.",
+          "answer_text": "Oetzi",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Big Foot"
+            },
+            {
+              "label": "B",
+              "text": "Sasquatch"
+            },
+            {
+              "label": "C",
+              "text": "Nessie"
+            },
+            {
+              "label": "D",
+              "text": "Oetzi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/hobbies",
+      "rows": 1242,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "hobbies",
+          "source_line": 2,
+          "question": "If youve ordered a burn one, take it through the garden, pin a rose on it, what can you expect to be placed in front of you?",
+          "answer_text": "Hamburger with Lettuce, Tomato and Onion",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Hot Dog with Chili and Coleslaw"
+            },
+            {
+              "label": "B",
+              "text": "Lamb Shish - Kabob"
+            },
+            {
+              "label": "C",
+              "text": "Hamburger with Lettuce, Tomato and Onion"
+            },
+            {
+              "label": "D",
+              "text": "Tuna Melt on Rye with Lettuce and Dill Chips"
+            }
+          ]
+        },
+        {
+          "source_file": "hobbies",
+          "source_line": 9,
+          "question": "If the girl next to you orders baled hay, life preserver and java for breakfast, what has she ordered?",
+          "answer_text": "Shredded wheat, donut and coffee",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Cream of wheat , donut and coffee"
+            },
+            {
+              "label": "B",
+              "text": "Hash browns, omelet, and coffee"
+            },
+            {
+              "label": "C",
+              "text": "Buckwheat pancakes, danish, and coffee"
+            },
+            {
+              "label": "D",
+              "text": "Shredded wheat, donut and coffee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/humanities",
+      "rows": 1097,
+      "flagged_rows": 2,
+      "sample": [
+        {
+          "source_file": "humanities",
+          "source_line": 2,
+          "question": "Which vegetables are considered taboo food in Buddhist tradition?",
+          "answer_text": "Garlic and onion",
+          "choices": [
+            {
+              "label": "A",
+              "text": "All legumes"
+            },
+            {
+              "label": "B",
+              "text": "Garlic and onion"
+            },
+            {
+              "label": "C",
+              "text": "Eggplants and tomatoes"
+            },
+            {
+              "label": "D",
+              "text": "Cabbage and lettuce"
+            }
+          ]
+        },
+        {
+          "source_file": "humanities",
+          "source_line": 9,
+          "question": "Is this the correct usage of the word inferring? \nBy saying that I look good today, are you inferring that I did not look good yesterday?",
+          "answer_text": "No",
+          "choices": [
+            {
+              "label": "A",
+              "text": "No"
+            },
+            {
+              "label": "B",
+              "text": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/literature",
+      "rows": 1288,
+      "flagged_rows": 1,
+      "sample": [
+        {
+          "source_file": "literature",
+          "source_line": 2,
+          "question": "What does the word cretin refer to?",
+          "answer_text": "An idiot",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Cyst on the brain stem"
+            },
+            {
+              "label": "B",
+              "text": "None of these"
+            },
+            {
+              "label": "C",
+              "text": "An idiot"
+            },
+            {
+              "label": "D",
+              "text": "Swelling of the cerebrum caused by spinal fluid"
+            }
+          ]
+        },
+        {
+          "source_file": "literature",
+          "source_line": 9,
+          "question": "Leaves of Grass",
+          "answer_text": "Walt Whitman",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Carl Sandberg"
+            },
+            {
+              "label": "B",
+              "text": "T.S. Eliot"
+            },
+            {
+              "label": "C",
+              "text": "Robert Frost"
+            },
+            {
+              "label": "D",
+              "text": "Walt Whitman"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/movies",
+      "rows": 4313,
+      "flagged_rows": 1,
+      "sample": [
+        {
+          "source_file": "movies",
+          "source_line": 2,
+          "question": "I would rather be a ghost drifting by your side as a condemned soul than enter heaven without you. Because of your love, I will never be a lonely spirit. (2000)",
+          "answer_text": "Crouching Tiger, Hidden Dragon",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Don Juan DeMarco"
+            },
+            {
+              "label": "B",
+              "text": "Ever After"
+            },
+            {
+              "label": "C",
+              "text": "Crouching Tiger, Hidden Dragon"
+            },
+            {
+              "label": "D",
+              "text": "Dracula"
+            }
+          ]
+        },
+        {
+          "source_file": "movies",
+          "source_line": 9,
+          "question": "There are only four questions of value in life. What is sacred? Of what is the spirit made of? What is worth living for? What is worth dying for? The answer to each is the same. Only love. (1995)",
+          "answer_text": "Don Juan DeMarco",
+          "choices": [
+            {
+              "label": "A",
+              "text": "When Harry Met Sally"
+            },
+            {
+              "label": "B",
+              "text": "Don Juan DeMarco"
+            },
+            {
+              "label": "C",
+              "text": "Cant Hardly Wait"
+            },
+            {
+              "label": "D",
+              "text": "Ten Things I Hate About You"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/music",
+      "rows": 5579,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "music",
+          "source_line": 2,
+          "question": "The controversial lyrics of this song by The Rolling Stones include, Its Down to me, the way she talks when shes spoken to",
+          "answer_text": "Under My Thumb",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Heart of Stone"
+            },
+            {
+              "label": "B",
+              "text": "Under My Thumb"
+            },
+            {
+              "label": "C",
+              "text": "Play With Fire"
+            },
+            {
+              "label": "D",
+              "text": "Its All Over Now"
+            }
+          ]
+        },
+        {
+          "source_file": "music",
+          "source_line": 9,
+          "question": "Mick Jagger sings Baby, baby, theres fever in the funk house now on this song.",
+          "answer_text": "Tumbling Dice",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Tumbling Dice"
+            },
+            {
+              "label": "B",
+              "text": "Gimme Shelter"
+            },
+            {
+              "label": "C",
+              "text": "Street Fighting Man"
+            },
+            {
+              "label": "D",
+              "text": "Jumpin Jack Flash"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/newest",
+      "rows": 3016,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "newest",
+          "source_line": 2,
+          "question": "In how many provinces is the Dominican Republic divided?",
+          "answer_text": "31",
+          "choices": [
+            {
+              "label": "A",
+              "text": "31"
+            },
+            {
+              "label": "B",
+              "text": "21"
+            },
+            {
+              "label": "C",
+              "text": "None of these"
+            },
+            {
+              "label": "D",
+              "text": "11"
+            }
+          ]
+        },
+        {
+          "source_file": "newest",
+          "source_line": 9,
+          "question": "#10 on the list of highest-grossing films is this Disney animated feature film, which came out in 1937 and earned $1,746,100,000.",
+          "answer_text": "Snow White and the Seven Dwarfs",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Fantasia 2000"
+            },
+            {
+              "label": "B",
+              "text": "101 Dalmatians"
+            },
+            {
+              "label": "C",
+              "text": "The Three Caballeros"
+            },
+            {
+              "label": "D",
+              "text": "Snow White and the Seven Dwarfs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/people",
+      "rows": 2743,
+      "flagged_rows": 2,
+      "sample": [
+        {
+          "source_file": "people",
+          "source_line": 2,
+          "question": "What music video portrays Kylie Minogue lying amongst many men and women by a poolside?",
+          "answer_text": "Slow",
+          "choices": [
+            {
+              "label": "A",
+              "text": "On a Night Like This"
+            },
+            {
+              "label": "B",
+              "text": "Red Blooded Woman"
+            },
+            {
+              "label": "C",
+              "text": "Chocolate"
+            },
+            {
+              "label": "D",
+              "text": "Slow"
+            }
+          ]
+        },
+        {
+          "source_file": "people",
+          "source_line": 9,
+          "question": "Which statesman uttered these words: “Thus, by every device from the stick to the carrot, the emaciated Austrian donkey is made to pull the Nazi barrow up an ever-steepening hill”?",
+          "answer_text": "Winston Churchill",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Winston Churchill"
+            },
+            {
+              "label": "B",
+              "text": "Joseph Stalin"
+            },
+            {
+              "label": "C",
+              "text": "Franklin D. Roosevelt"
+            },
+            {
+              "label": "D",
+              "text": "Charles DeGaulle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/rated",
+      "rows": 2185,
+      "flagged_rows": 1,
+      "sample": [
+        {
+          "source_file": "rated",
+          "source_line": 2,
+          "question": "What year did the sensational movie The Departed first hit the theatres in the United States?",
+          "answer_text": "2006",
+          "choices": [
+            {
+              "label": "A",
+              "text": "2007"
+            },
+            {
+              "label": "B",
+              "text": "2004"
+            },
+            {
+              "label": "C",
+              "text": "2006"
+            },
+            {
+              "label": "D",
+              "text": "2005"
+            }
+          ]
+        },
+        {
+          "source_file": "rated",
+          "source_line": 9,
+          "question": "What city is the movie The Departed set in?",
+          "answer_text": "Boston",
+          "choices": [
+            {
+              "label": "A",
+              "text": "New York"
+            },
+            {
+              "label": "B",
+              "text": "Boston"
+            },
+            {
+              "label": "C",
+              "text": "Chicago"
+            },
+            {
+              "label": "D",
+              "text": "Los Angeles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/religion-faith",
+      "rows": 638,
+      "flagged_rows": 0,
+      "sample": [
+        {
+          "source_file": "religion-faith",
+          "source_line": 2,
+          "question": "What Hollywood actor portrayed Casanova in the 2005 movie entitled Casanova, based on the life of the popular adventurer?",
+          "answer_text": "Heath Ledger",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Johnny Depp"
+            },
+            {
+              "label": "B",
+              "text": "Antonio Banderas"
+            },
+            {
+              "label": "C",
+              "text": "Heath Ledger"
+            },
+            {
+              "label": "D",
+              "text": "Ryan Phillippe"
+            }
+          ]
+        },
+        {
+          "source_file": "religion-faith",
+          "source_line": 9,
+          "question": "Which of these is NOT a son of Adam and Eve?",
+          "answer_text": "Enoch",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Enoch"
+            },
+            {
+              "label": "B",
+              "text": "Cain"
+            },
+            {
+              "label": "C",
+              "text": "Abel"
+            },
+            {
+              "label": "D",
+              "text": "Seth"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/science-technology",
+      "rows": 2486,
+      "flagged_rows": 2,
+      "sample": [
+        {
+          "source_file": "science-technology",
+          "source_line": 2,
+          "question": "Immanuel Kant criticized Emanuel Swedenborg and termed him a “spook hunter”.",
+          "answer_text": "True",
+          "choices": [
+            {
+              "label": "A",
+              "text": "True"
+            },
+            {
+              "label": "B",
+              "text": "False"
+            }
+          ]
+        },
+        {
+          "source_file": "science-technology",
+          "source_line": 7,
+          "question": "Clouds are made up of these.",
+          "answer_text": "Water droplets and ice crystals",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Carbon atoms"
+            },
+            {
+              "label": "B",
+              "text": "Water droplets and ice crystals"
+            },
+            {
+              "label": "C",
+              "text": "Oxygen ions"
+            },
+            {
+              "label": "D",
+              "text": "Dust mites"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/sports",
+      "rows": 2840,
+      "flagged_rows": 2,
+      "sample": [
+        {
+          "source_file": "sports",
+          "source_line": 2,
+          "question": "What science did Aristotle define as ‘the knowledge of immaterial being’?",
+          "answer_text": "Metaphysics",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Psychology"
+            },
+            {
+              "label": "B",
+              "text": "Logic"
+            },
+            {
+              "label": "C",
+              "text": "Metaphysics"
+            },
+            {
+              "label": "D",
+              "text": "Philosophy"
+            }
+          ]
+        },
+        {
+          "source_file": "sports",
+          "source_line": 9,
+          "question": "Which WWF group does this theme music belong to?",
+          "answer_text": "D-Generation X",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Nation of Domination"
+            },
+            {
+              "label": "B",
+              "text": "D-Generation X"
+            },
+            {
+              "label": "C",
+              "text": "Legion of Doom"
+            },
+            {
+              "label": "D",
+              "text": "Hart Foundation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/television",
+      "rows": 5230,
+      "flagged_rows": 3,
+      "sample": [
+        {
+          "source_file": "television",
+          "source_line": 2,
+          "question": "Urban Meyer left the head coach position at the Utah Utes to become head coach of this team.",
+          "answer_text": "University of Florida",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Florida St."
+            },
+            {
+              "label": "B",
+              "text": "Bowling Green"
+            },
+            {
+              "label": "C",
+              "text": "University of Florida"
+            },
+            {
+              "label": "D",
+              "text": "University of Miami"
+            }
+          ]
+        },
+        {
+          "source_file": "television",
+          "source_line": 9,
+          "question": "Jack Bauer, Nina Myers and George Mason are three of the characters of this TV series.",
+          "answer_text": "24",
+          "choices": [
+            {
+              "label": "A",
+              "text": "24"
+            },
+            {
+              "label": "B",
+              "text": "3 South"
+            },
+            {
+              "label": "C",
+              "text": "60 Minutes"
+            },
+            {
+              "label": "D",
+              "text": "20/20"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/video-games",
+      "rows": 599,
+      "flagged_rows": 1,
+      "sample": [
+        {
+          "source_file": "video-games",
+          "source_line": 2,
+          "question": "In what fictional city is the TV show Futurama set?",
+          "answer_text": "New New York",
+          "choices": [
+            {
+              "label": "A",
+              "text": "New Chicago"
+            },
+            {
+              "label": "B",
+              "text": "New New York"
+            },
+            {
+              "label": "C",
+              "text": "New San Francisco"
+            },
+            {
+              "label": "D",
+              "text": "None of these"
+            }
+          ]
+        },
+        {
+          "source_file": "video-games",
+          "source_line": 9,
+          "question": "What is the lowest ranking species in the Covenant hierarchy in the Halo series?",
+          "answer_text": "Grunt",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Drone"
+            },
+            {
+              "label": "B",
+              "text": "Brute"
+            },
+            {
+              "label": "C",
+              "text": "Elite"
+            },
+            {
+              "label": "D",
+              "text": "Grunt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/world",
+      "rows": 4875,
+      "flagged_rows": 4,
+      "sample": [
+        {
+          "source_file": "world",
+          "source_line": 2,
+          "question": "LFD2 was banned in Australia.",
+          "answer_text": "True",
+          "choices": [
+            {
+              "label": "A",
+              "text": "False"
+            },
+            {
+              "label": "B",
+              "text": "True"
+            }
+          ]
+        },
+        {
+          "source_file": "world",
+          "source_line": 7,
+          "question": "One of the remnants of this states former status as a possession of France is the fact that it was named after a French king.",
+          "answer_text": "Louisiana",
+          "choices": [
+            {
+              "label": "A",
+              "text": "Oklahoma"
+            },
+            {
+              "label": "B",
+              "text": "Florida"
+            },
+            {
+              "label": "C",
+              "text": "Louisiana"
+            },
+            {
+              "label": "D",
+              "text": "Georgia"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "trivia_review_items": [
+    {
+      "file": "sources/OpenTriviaQA/categories/animals",
+      "source_line": 6515,
+      "reasons": [
+        "answer_text_not_unique_exact_match",
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/celebrities",
+      "source_line": 6555,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/celebrities",
+      "source_line": 7977,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/celebrities",
+      "source_line": 14661,
+      "reasons": [
+        "answer_text_not_unique_exact_match",
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/celebrities",
+      "source_line": 16955,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/geography",
+      "source_line": 2009,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/geography",
+      "source_line": 4376,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/humanities",
+      "source_line": 861,
+      "reasons": [
+        "answer_text_not_unique_exact_match",
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/humanities",
+      "source_line": 6486,
+      "reasons": [
+        "answer_text_not_unique_exact_match",
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/literature",
+      "source_line": 7253,
+      "reasons": [
+        "answer_text_not_unique_exact_match"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/movies",
+      "source_line": 24596,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/people",
+      "source_line": 7534,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/people",
+      "source_line": 10333,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/rated",
+      "source_line": 14768,
+      "reasons": [
+        "answer_text_not_unique_exact_match"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/science-technology",
+      "source_line": 7923,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/science-technology",
+      "source_line": 12068,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/sports",
+      "source_line": 461,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/sports",
+      "source_line": 14477,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/television",
+      "source_line": 7779,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/television",
+      "source_line": 15168,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/television",
+      "source_line": 27138,
+      "reasons": [
+        "answer_text_not_unique_exact_match",
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/video-games",
+      "source_line": 713,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/world",
+      "source_line": 10520,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/world",
+      "source_line": 21849,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/world",
+      "source_line": 22394,
+      "reasons": [
+        "duplicate_options"
+      ]
+    },
+    {
+      "file": "sources/OpenTriviaQA/categories/world",
+      "source_line": 30561,
+      "reasons": [
+        "duplicate_options"
+      ]
+    }
+  ],
+  "trivia_repeated_question_answer_rows": 443,
+  "note": "Exact text matches only; flags require source review, not automatic correction. Original files and duplicates are retained."
+}

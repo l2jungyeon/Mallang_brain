@@ -1,0 +1,230 @@
+[
+  {
+    "type": "directory",
+    "oid": "953200ad320f6db45232d681f7e50897a41aab7b",
+    "size": 0,
+    "path": "dataset"
+  },
+  {
+    "type": "directory",
+    "oid": "b99feccf30eb59ff095d00ae76207e3af29c037a",
+    "size": 0,
+    "path": "dataset/bats"
+  },
+  {
+    "type": "directory",
+    "oid": "89ed055f22ec32278b281b582f514c2511c4e678",
+    "size": 0,
+    "path": "dataset/conceptnet_relational_similarity"
+  },
+  {
+    "type": "directory",
+    "oid": "e6bfcce54a48d36d8e95a56661230f19c4fd56a1",
+    "size": 0,
+    "path": "dataset/google"
+  },
+  {
+    "type": "directory",
+    "oid": "ba17443812f328cb739b0ea3f90e4a942a2bec84",
+    "size": 0,
+    "path": "dataset/nell_relational_similarity"
+  },
+  {
+    "type": "directory",
+    "oid": "beb8f7d7d56dba96fd1121a6cfc61e98aeec9453",
+    "size": 0,
+    "path": "dataset/sat"
+  },
+  {
+    "type": "directory",
+    "oid": "a2d15c0ce5f8fb84ce83f8c082c0dcb6b78ec9de",
+    "size": 0,
+    "path": "dataset/sat_metaphor"
+  },
+  {
+    "type": "directory",
+    "oid": "bd8b569636aecd80872d1c7d91fa99359d377eeb",
+    "size": 0,
+    "path": "dataset/scan"
+  },
+  {
+    "type": "directory",
+    "oid": "2d08252d249439d3fa92bbbf6cae13a9cb864c75",
+    "size": 0,
+    "path": "dataset/semeval2012_relational_similarity"
+  },
+  {
+    "type": "directory",
+    "oid": "949322c761a9a91f77f4c54e79949867c1d58069",
+    "size": 0,
+    "path": "dataset/t_rex_relational_similarity"
+  },
+  {
+    "type": "directory",
+    "oid": "951570bc5868653efc21b0456c9f85009204fa2d",
+    "size": 0,
+    "path": "dataset/u2"
+  },
+  {
+    "type": "directory",
+    "oid": "86e9a1d2b2f74c5eb0932b25efa61993d2b991bf",
+    "size": 0,
+    "path": "dataset/u4"
+  },
+  {
+    "type": "file",
+    "oid": "a770de78287b5353fb380cf8774b1e6caf2881d9",
+    "size": 1566,
+    "path": ".gitattributes"
+  },
+  {
+    "type": "file",
+    "oid": "52d55ae84e180a0734ff727f0cbe18a0ced93cf1",
+    "size": 4493,
+    "path": "README.md"
+  },
+  {
+    "type": "file",
+    "oid": "12f81ba2284d498f3ea83b9ae345c4ec37399c40",
+    "size": 7012,
+    "path": "add_new_analogy.py"
+  },
+  {
+    "type": "file",
+    "oid": "d90303af1aaf589f84cbd487c14182281da7208b",
+    "size": 2757,
+    "path": "add_new_analogy_2.py"
+  },
+  {
+    "type": "file",
+    "oid": "313fc8875aa3066ced0526afd36005be4bdd717d",
+    "size": 5706,
+    "path": "analogy_questions.py"
+  },
+  {
+    "type": "file",
+    "oid": "9031f33229ef7ba7245cdb6f899abb3d37f083aa",
+    "size": 420995,
+    "path": "dataset/bats/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "ed3c12d86aa60a1ba5fb3bc264927f02f9c39fd4",
+    "size": 46530,
+    "path": "dataset/bats/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "deba9bc4a74f0b1fa8def87867da5285ed9a7d06",
+    "size": 600124,
+    "path": "dataset/conceptnet_relational_similarity/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "021b6ec46840dd9f7a81c54c636a0bba0db5c996",
+    "size": 623538,
+    "path": "dataset/conceptnet_relational_similarity/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "b9440d7e57415ad963095fbbaffca9a34d2c37ca",
+    "size": 90525,
+    "path": "dataset/google/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "710486be9fcd03e103083637365048bfdd27196f",
+    "size": 9030,
+    "path": "dataset/google/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "8b6bafa29023de92cb975a5dbeecd0993788d750",
+    "size": 183679,
+    "path": "dataset/nell_relational_similarity/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "22163e8c74ffac9ebc5b7deb9fb2ed92dfcc705d",
+    "size": 91989,
+    "path": "dataset/nell_relational_similarity/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "6e02bc67c37bfeb3ef5894936267f2e952574f3b",
+    "size": 73701,
+    "path": "dataset/sat/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "de4eeec9eb71c95dde2b5480136737662d490104",
+    "size": 7994,
+    "path": "dataset/sat/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "29217770d68c9dbc048decfce27d90397b27c414",
+    "size": 30907,
+    "path": "dataset/sat_metaphor/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "f644a27eab5f83a11fa11ec9ae7cdfb08b4f1175",
+    "size": 3180529,
+    "path": "dataset/scan/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "99cdc2fdce7da7349fc0109f9ed923d226913b96",
+    "size": 343356,
+    "path": "dataset/scan/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "4bbf5af6b75b8a553c0b70c50bc8444d4f1db912",
+    "size": 10967,
+    "path": "dataset/semeval2012_relational_similarity/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "e3acf799442982d41bbde9e668b558f9f873d7e2",
+    "size": 287218,
+    "path": "dataset/t_rex_relational_similarity/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "17f1d24a96d1a4cb98edfb25e1f9e5e1ca3120ee",
+    "size": 1211618,
+    "path": "dataset/t_rex_relational_similarity/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "e8166421ab722d785d3af59b383ba86336492f7e",
+    "size": 40778,
+    "path": "dataset/u2/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "4c52b8dccec0d2c54536b763b5238cc8b33ad5c0",
+    "size": 4220,
+    "path": "dataset/u2/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "6658222de76a7b94a7265c9167384921b59d82b3",
+    "size": 79426,
+    "path": "dataset/u4/test.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "f38b72d67b44c122cbdbacb82346cefd8aa61127",
+    "size": 8886,
+    "path": "dataset/u4/valid.jsonl"
+  },
+  {
+    "type": "file",
+    "oid": "b2aa6df2df3e3d2990a1e4003a49359d5de99ad7",
+    "size": 868,
+    "path": "shuffle_candidates.py"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "domain_code": "language",
+  "domain_name_ko": "언어 능력",
+  "interpretation": "언어 유추·단어 여부 판단",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "analogy_questions",
+      "title": "Analogy Questions",
+      "kind": "fixed_multiple_choice_dataset",
+      "path": "sources/analogy_questions/dataset",
+      "license": "CC-BY-NC-4.0 per dataset card",
+      "fixed_question_count": 9672
+    },
+    {
+      "source": "pebl",
+      "title": "Lexical Decision",
+      "kind": "interactive_task_source",
+      "subtype": "lexical_access",
+      "path": "sources/pebl/battery/lexicaldecision",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "영어 원본입니다. 한국어 번역·문항 의미 검수는 하지 않았습니다. Lexical Decision은 객관식 문항 풀이와 형식이 다릅니다."
+}
