@@ -5,6 +5,10 @@
 ```text
 docs/04_ROADMAP.md의 5단계만 구현해줘. 루트 AGENTS.md, README.md, docs/01_REQUIREMENTS.md, docs/02_ARCHITECTURE.md, docs/03_API_CONTRACT.md, docs/04_ROADMAP.md, docs/05_DECISIONS_AND_CHECKS.md, Progress.md와 실제 Flutter/서버 코드·계약·테스트·SDK/의존성을 먼저 확인해줘. 현재 입력/HTTP 흐름과 상태 관리·라우팅을 유지해줘.
 
+현재 4단계 ApiScreeningModule·OpenAPI·typed 프로그램 주입과 모델/매핑 버전·추천 보존은 구현돼 있으니 재사용해줘. 실제 모드 파서는 아직 mock만 수용하며 5단계에서 제공 모델과 출처/계약을 함께 확장해야 해.
+
+Mock 결과를 설명하는 OpenAI 가이드라인 경계는 이미 backend/app/guidelines.py와 서버 status/retry, Flutter 독립 갱신으로 연결했으니 재사용해줘. GUIDELINE_MODE/OPENAI_MODEL/OPENAI_API_KEY와 provenance=llm/input_analysis_mode=mock을 실제 선별 모델 연결 완료로 간주하지 마. 실제 유료 호출과 기기 수동 확인 여부는 최신 Progress를 확인해줘.
+
 팀이 제공한 모델 가중치·전처리·추론 코드·출력 라벨·버전·검증 집단·라이선스를 확인해줘. 없는 자료는 만들어낸 가중치나 임의 점수로 대체하지 말고 파일명/형식/필요 이유를 정확히 알려줘. 제공된 부분과 독립적인 adapter/검증 작업은 계속 진행하고 연결되지 않은 부분은 미완료로 남겨줘. 실제 모델 실패를 Mock 성공으로 바꾸지 마.
 
 docs/06_MODULE_INTEGRATION.md의 연결 책임과 현재 파서 제한을 확인해줘. 실제 모드·검사별 출처/score 체계·모델/매핑 버전·limitations·승인 recommendations를 typed 결과에 보존하고 UI/fixture/서버 계약을 함께 맞춰줘. 모델 추론·영역 매핑·추천 규칙과 가이드라인 설명을 각각 분리해줘. LLM이 프로그램 ID나 점수/진단을 새로 선택·생성하지 않게 해줘.

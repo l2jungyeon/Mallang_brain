@@ -1,20 +1,23 @@
 # 말랑뇌 만들기 · mallang_brain
 
-한국어 Flutter Android 앱입니다. 인지기능 선별검사 입력 → 결과 설명 → 인지 활동 목록을 연결합니다. 치매·MCI 확진 도구가 아니며 현재 분석은 결정적인 Mock입니다.
+한국어 Flutter Android 앱입니다. 인지기능 선별검사 입력 → 결과·가이드라인 통합 화면 → 연속 인지 건강 프로그램을 연결합니다. 치매·MCI 확진 도구가 아니며 현재 분석은 결정적인 Mock입니다.
 
 ## 현재 개발 상태
 
-2026-10-15 루트 코드와 문서를 대조했습니다. **1·2·2.5·3단계 구현**, **4~7단계 미구현**입니다. 마지막 앱 자동 검증은 2026-10-09의 테스트 54개 통과·analyze 오류 없음·debug APK 성공 기록입니다. 문서 정리와 확장성 점검에서 앱 검증을 다시 실행하지 않았습니다. 사용자 emulator/실기기 수동 확인은 미확인입니다.
+4단계 HTTP 연결 후 결과·가이드라인 통합과 연속 13개 활동을 추가했습니다. 이제 서버의 GUIDELINE_MODE=openai 설정으로 고정 Mock 결과를 설명하는 OpenAI 가이드라인도 생성할 수 있습니다. 키·모델 설정과 [서버 실행 안내](backend/README.md)를 확인하세요. 실제 유료 OpenAI 호출·기기 수동 확인은 미확인이며 선별 모델·TMT/회상 실제 입력은 아직 미구현입니다.
 
 ```text
 한국어 홈 → 검사 안내
+→ 단어 학습 준비 (placeholder)
 → CDT 실제 그리기·PNG 미리보기
 → 자체 그림 설명 녹음·재생·제출
 → SFT 데모 동물 범주·타이머·녹음·재생·제출
-→ Mock 분석 → 결과 → 가이드라인 → 프로그램 목록
+→ TMT-B 준비 → 회상 준비 (placeholder · 실제 입력/분석 없음)
+→ 로컬 또는 HTTP Mock 분석 → 결과·가이드라인 한 화면
+→ 인지 건강 프로그램 시작! → 시작! → 13개 연속 활동 → 오늘 활동 완료
 ```
 
-기본 실행은 3개 검사입니다. TMT-B·지연 회상까지 **5개 검사 구조는 준비**됐지만 입력/분석 capability가 없어 확장 계획은 시작할 수 없습니다. 실제 수행 화면은 7단계 범위입니다. Flutter 앱의 프로그램은 목록만 있고 실행 게임은 아직 없습니다.
+기본 앱 흐름은 **5개 검사·6개 진행 단계**입니다. 학습 준비→CDT→그림 설명→의미 유창성→TMT-B 준비→회상 준비 순서이며, CDT·음성 3종만 실제 입력입니다. 결과와 가이드라인을 같은 화면에서 읽고 프로그램을 시작합니다. 세부 영역을 따로 고르지 않고 모양 회전·색 판단·유추·지식·단어 기억·반응·집중 활동을 차례로 진행합니다. 결과의 승인 추천과 데모 활동 안내 영역을 앞에 배치하는 순서 조정이며 실제 인지 능력에 대한 개인화·임상 난이도 판정은 아닙니다. 홈에서도 기본 회차를 시작할 수 있습니다.
 
 ## 개발 문서 읽는 순서
 
@@ -24,31 +27,33 @@
 | 2 | [제품 요구사항](docs/01_REQUIREMENTS.md) | 목표, 자료 근거, 임상·콘텐츠 제약 |
 | 3 | [Progress.md](Progress.md) | 현재 구현 상태와 실제 검증 이력 |
 | 4 | [아키텍처](docs/02_ARCHITECTURE.md) | 실제 코드 위치, 계획/단계, 입력·분석 경계 |
-| 5 | [API 계약](docs/03_API_CONTRACT.md) | 구현된 로컬 serializer와 미구현 HTTP 제안의 구분 |
+| 5 | [API 계약](docs/03_API_CONTRACT.md) | 실제 HTTP/OpenAI 설명 계약과 과거 제안의 구분 |
 | 6 | [로드맵](docs/04_ROADMAP.md) | 단계별 범위·완료 조건·진행 기록 |
 | 7 | [결정·검증 체크리스트](docs/05_DECISIONS_AND_CHECKS.md) | 설계 근거, 팀 협의 사항, 최신 수동 확인 순서 |
 | 8 | [모듈 연결 설계](docs/06_MODULE_INTEGRATION.md) | 스크리닝·퀴즈 데이터셋 프로그램·LLM의 확장성 점검과 후속 연결 책임 |
+
+[개발 일정](docs/07_DEVELOPMENT_SCHEDULE.md)과 [FastAPI 실행 안내](backend/README.md)에서 다음 작업·설정·서버 테스트를 확인합니다.
 
 실제 기준은 루트 코드와 문서입니다. 입력 확인 방법은 아래 입력 확인 절과 검증 체크리스트를 참고합니다.
 `codex_devkit/`는 현재 폴더에 없으며, 원본이 다시 제공되더라도 구현 상태의 기준으로 사용하지 않습니다. Progress는 현재 요약, 로드맵은 단계별 완료 조건, 검증 문서는 확인 방법을 담당합니다.
 
 ## 다음 작업과 프롬프트
 
-진행 순서는 **1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7**입니다. [후속 프롬프트 안내](prompts/02_NEXT_STEPS.md)에서 필요한 전용 파일 하나를 선택합니다. 완료된 단계의 프롬프트는 현재 구현을 보존하고 누락·오류만 보완하는 데 사용합니다.
+초기 개발 계획은 **1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7**입니다. 이후 채팅 요청으로 5개 준비 화면, 통합 결과, 6단계 연속 활동, Mock 기반 OpenAI 설명을 먼저 연결했습니다. 단계 번호가 현재 구현 순서나 전체 완료를 뜻하지 않습니다. [후속 프롬프트 안내](prompts/02_NEXT_STEPS.md)는 현재 코드를 보존하며 누락·오류를 보완하는 데 사용합니다.
 
-지금은 [현황·회귀 검증 프롬프트](prompts/00_REVIEW_AND_VERIFY.md)와 3단계 수동 체크리스트로 입력을 확인한 뒤, 다음 개발 범위인 [4단계 FastAPI Mock HTTP 연결](prompts/04_MOCK_HTTP.md)을 사용합니다. 수동 피드백이 없어도 자동 검증과 독립적인 개발은 진행할 수 있으나 수동 확인 상태를 완료로 바꾸지 않습니다.
+다음은 키·모델을 설정한 OpenAI 실제 생성과 최신 앱 수동 확인입니다. 실제 선별 모델은 팀 자료가 필요하며 TMT-B/회상 실제 입력은 7단계에 남아 있습니다. 자동 검증은 [Progress](Progress.md), 확인 순서는 [최신 체크리스트](docs/05_DECISIONS_AND_CHECKS.md)를 따릅니다.
 
-향후 세 모듈 연결은 [확장성 점검과 연결 설계](docs/06_MODULE_INTEGRATION.md)를 따릅니다. 검사 계획·분석 인터페이스는 준비돼 있지만 실제 모드 파서·추천/버전 보존·프로그램 repository 주입·typed 콘텐츠/가이드라인은 보완이 필요합니다. LLM은 서버에서 확정 결과를 설명하고 퀴즈 활동 성적은 검사 결과와 분리합니다.
+세 모듈 연결은 [연결 설계](docs/06_MODULE_INTEGRATION.md)를 따릅니다. HTTP adapter·typed 카탈로그·로컬 활동 실행기와 OpenAI 설명 생성/조회/재시도를 연결했습니다. 실제 선별 분석과 활동 기록의 서버 영구 저장은 후속입니다. 활동 성적은 검사 점수와 분리합니다.
 
-[cognitive_quizzes_7_domains](cognitive_quizzes_7_domains/README_ko.md)에 원문 문항 59,388행, 과제 소스 19종, 별도 한국어 브라우저 demo 13개가 제공됐습니다. Flutter에는 아직 연결되지 않았습니다. [연결 설계의 퀴즈 절](docs/06_MODULE_INTEGRATION.md)에 실제 포맷·7영역 alias·품질 검수·renderer 계획을 반영했습니다. 6단계 첫 대상은 제공 demo의 **2×2 모양 회전 2문항**이며 이후 요청 범위에 따라 나머지 유형과 검수한 원문을 연결합니다.
+[cognitive_quizzes_7_domains](cognitive_quizzes_7_domains/README_ko.md)의 자체 한국어 demo를 참고해 7유형/13개 Flutter 활동을 연결했습니다. 기억은 사용자 준비 후 단어를 가리는 방식, 반응은 고정 demo 대기 방식으로 변형했습니다. 원문 문항 59,388행·과제 소스 19종 전체를 연결한 것은 아닙니다. 출처·버전·차이와 남은 검수는 [연결 설계](docs/06_MODULE_INTEGRATION.md)를 따릅니다.
 
 ## 현재 기술 구성
 
 - Flutter 3.47.5 / Dart 3.13.4: 2026-10-14 로컬 SDK 확인. 실제 제약과 잠금 버전은 [pubspec.yaml](pubspec.yaml) / [pubspec.lock](pubspec.lock)을 따릅니다.
-- ChangeNotifier + 기본 Navigator. 기존 Riverpod/go_router/Dio 의존성은 현재 앱에서 미사용입니다.
+- ChangeNotifier + 기본 Navigator, HTTP 전송은 Dio를 사용합니다. 기존 Riverpod/go_router는 미사용입니다.
 - 음성: record 7.1.1, permission_handler 13.0.2, path_provider 2.1.6, audioplayers 6.8.1 잠금 버전. 플랫폼 adapter와 테스트 fake를 분리합니다.
 - Android compileSdk 37. min/target SDK는 현재 Flutter 설정을 사용합니다. release signing은 아직 debug 키이므로 배포 준비 완료가 아닙니다.
-- backend/OpenAPI·HTTP 분석 adapter·ASR·실제 모델·LLM·로그인·DB는 없습니다.
+- FastAPI Mock·OpenAPI·Dio와 선택적 OpenAI Responses 어댑터를 사용합니다. Python 3.14.8, 잠금 버전은 backend/requirements.txt를 따릅니다. 실제 ASR/선별 모델·로그인·DB는 없습니다. LLM 실제 호출은 별도 키·모델 설정과 확인이 필요합니다.
 
 ## 실행과 검증
 
@@ -72,7 +77,7 @@ flutter build apk --debug
 
 APK 경로는 `build/app/outputs/flutter-apk/app-debug.apk`입니다. 현재 APK가 최신 소스와 일치하는지는 해당 빌드 실행 결과로 판단합니다. 과거 성공이나 파일 존재만으로 새 검증을 완료 처리하지 않습니다.
 
-안내 화면에서 정상/부분 결과/오류 Mock 시나리오를 선택합니다. 오류는 첫 조회가 실패하고 같은 분석 ID로 재시도하면 성공 fixture를 반환합니다. 부분 결과는 재조회해도 부분 상태를 유지합니다. 네트워크 실패를 Mock 성공으로 바꾸는 기능은 없습니다.
+안내 화면의 개발용 시나리오 선택은 제거했습니다. 정상/부분/오류 시나리오는 테스트용 주입과 서버 계약에서 유지합니다. HTTP 실패를 로컬 Mock 성공으로 바꾸지 않습니다. 서버 health와 분석 요청 확인 방법은 [서버 안내](backend/README.md)를 따릅니다.
 
 ## 입력 확인과 보관
 
@@ -82,7 +87,7 @@ CDT는 320×320 논리 canvas, 640×640 PNG와 stroke snapshot을 같은 attempt
 
 제출 전 음성 파일은 collector, 제출 후에는 세션이 소유합니다. 앱 전용 cache를 사용하며 재녹음·취소·세션 종료·새 세션에서 정리합니다. 강제 종료 잔여 파일은 다음 오디오 초기화 때 정리하므로 즉시 삭제를 보장하지 않습니다. 프로세스 종료 후 세션을 복원하지 않습니다. 실제 입력을 로그나 Git에 넣지 않습니다.
 
-수동 확인은 [검증 문서](docs/05_DECISIONS_AND_CHECKS.md)의 최신 3단계 항목을 따릅니다. 실제 수집과 **데모 결과 · 실제 분석 아님**을 구분하며 미수행 영역은 미평가로 남깁니다.
+수동 확인은 [검증 문서](docs/05_DECISIONS_AND_CHECKS.md)의 OpenAI·통합 흐름 항목을 우선하고, 아래 과거 입력 체크리스트는 참고합니다. 실제 수집과 **데모 결과 · 실제 분석 아님**을 구분하며 미수행 영역은 미평가로 남깁니다. CDT 미리보기 버튼은 현재 코드에 남아 있으며 제거 완료로 기록하지 않습니다.
 
 ## 실제 코드 위치
 
@@ -95,7 +100,8 @@ lib/
       domain/                  # models·plan·module·CDT/audio 계약
       data/                    # Mock·PNG export·audio adapter·WAV 검증
       presentation/            # session/입력 controller·입력 화면
-    programs/program_repository.dart
+    programs/                  # typed Repository·콘텐츠·회차 계획/controller·연속 화면
+backend/app/                   # FastAPI Mock·검증·OpenAI 가이드라인 어댑터
 assets/mock/                   # 결과·프로그램 fixture
 test/                          # 상태·파서·수집·흐름 테스트와 fake
 docs/                          # 요구사항·설계·계약·로드맵·검증

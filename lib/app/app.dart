@@ -2,35 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../features/programs/program_repository.dart';
+import '../features/programs/program_journey_screen.dart';
 
 import '../features/screening/data/mock_screening_module.dart';
+import '../features/screening/data/placeholder_screening_module.dart';
 import '../features/screening/domain/models.dart';
 import '../features/screening/domain/screening_module.dart';
 import '../features/screening/presentation/screening_controller.dart';
+import '../features/screening/domain/screening_plan.dart';
 import '../features/screening/data/cdt_png_exporter.dart';
 import '../features/screening/presentation/cdt_input_view.dart';
 import '../features/screening/presentation/audio_capture_controller.dart';
 import '../features/screening/presentation/audio_input_view.dart';
 import '../features/screening/data/platform_audio.dart';
 import 'copy.dart';
+import 'app_config.dart';
+import '../core/api_client.dart';
+import '../features/screening/data/api_screening_module.dart';
 
-class MallangApp extends StatelessWidget {
+class MallangApp extends StatefulWidget {
   const MallangApp({
     super.key,
     this.moduleFactory,
     this.assets,
     this.cdtExporter = const PngCdtExporter(),
     this.audioFactory = createPlatformAudioController,
+    this.config = const AppConfig(),
+    this.apiClient,
+    this.programRepository,
   });
   final CdtExporter cdtExporter;
   final AudioControllerFactory audioFactory;
   final ScreeningModule Function(MockScenario)? moduleFactory;
   final AssetBundle? assets;
+  final AppConfig config;
+  final ApiClient? apiClient;
+  final ProgramRepository? programRepository;
+  @override
+  State<MallangApp> createState() => _MallangAppState();
+}
+
+class _MallangAppState extends State<MallangApp> {
+  late final ApiClient? _client;
+  late final ProgramRepository _programs;
+  @override
+  void initState() {
+    super.initState();
+    _client = widget.config.usesHttp
+        ? widget.apiClient ?? ApiClient(widget.config.apiBaseUrl)
+        : null;
+    _programs =
+        widget.programRepository ??
+        (_client == null
+            ? MockProgramRepository(widget.assets ?? rootBundle)
+            : ApiProgramRepository(_client));
+  }
+
+  @override
+  void dispose() {
+    if (widget.apiClient == null) _client?.dio.close(force: true);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: '말랑뇌 만들기',
     builder: (context, child) =>
-        DefaultAssetBundle(bundle: assets ?? rootBundle, child: child!),
+        DefaultAssetBundle(bundle: widget.assets ?? rootBundle, child: child!),
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff426b57)),
@@ -49,9 +87,12 @@ class MallangApp extends StatelessWidget {
       ),
     ),
     home: HomeScreen(
-      moduleFactory: moduleFactory,
-      cdtExporter: cdtExporter,
-      audioFactory: audioFactory,
+      moduleFactory: widget.moduleFactory,
+      cdtExporter: widget.cdtExporter,
+      audioFactory: widget.audioFactory,
+      config: widget.config,
+      apiClient: _client,
+      programRepository: _programs,
     ),
   );
 }
@@ -62,10 +103,16 @@ class HomeScreen extends StatefulWidget {
     this.moduleFactory,
     required this.cdtExporter,
     this.audioFactory = createPlatformAudioController,
+    this.config = const AppConfig(),
+    this.apiClient,
+    this.programRepository,
   });
   final AudioControllerFactory audioFactory;
   final CdtExporter cdtExporter;
   final ScreeningModule Function(MockScenario)? moduleFactory;
+  final AppConfig config;
+  final ApiClient? apiClient;
+  final ProgramRepository? programRepository;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -90,6 +137,11 @@ class _HomeScreenState extends State<HomeScreen> {
         style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
       ),
       const Text('실제 시계 그림·음성 입력 · 분석은 데모 Mock'),
+      Text(
+        widget.config.usesHttp
+            ? 'HTTP 연결 · 서버의 고정 데모 결과 사용'
+            : '로컬 Mock · 서버 전송 없음',
+      ),
       const Text(serviceNotice),
       const Text('세션은 메모리에만 유지됩니다. 앱을 종료하면 복원되지 않습니다.'),
       FilledButton(
@@ -100,13 +152,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   moduleFactory: widget.moduleFactory,
                   cdtExporter: widget.cdtExporter,
                   audioFactory: widget.audioFactory,
+                  config: widget.config,
+                  apiClient: widget.apiClient,
+                  programRepository: widget.programRepository,
                 ),
               ),
         child: const Text('검사 시작'),
       ),
       OutlinedButton(
-        onPressed: _opening ? null : () => _open(const ProgramListScreen()),
-        child: const Text('인지 활동 보기'),
+        onPressed: _opening
+            ? null
+            : () => _open(
+                ProgramJourneyScreen(repository: widget.programRepository),
+              ),
+        child: const Text('인지 건강 프로그램'),
       ),
     ],
   );
@@ -118,29 +177,47 @@ class InstructionScreen extends StatefulWidget {
     this.moduleFactory,
     required this.cdtExporter,
     this.audioFactory = createPlatformAudioController,
+    this.config = const AppConfig(),
+    this.apiClient,
+    this.programRepository,
   });
   final CdtExporter cdtExporter;
   final AudioControllerFactory audioFactory;
   final ScreeningModule Function(MockScenario)? moduleFactory;
+  final AppConfig config;
+  final ApiClient? apiClient;
+  final ProgramRepository? programRepository;
   @override
   State<InstructionScreen> createState() => _InstructionScreenState();
 }
 
 class _InstructionScreenState extends State<InstructionScreen> {
-  MockScenario _scenario = MockScenario.completed;
   bool _opening = false;
+  bool _uploadAllowed = false;
   Future<void> _start() async {
-    if (_opening) return;
+    if (_opening || (widget.config.usesHttp && !_uploadAllowed)) return;
     setState(() => _opening = true);
     final module =
-        widget.moduleFactory?.call(_scenario) ??
-        MockScreeningModule(scenario: _scenario);
+        widget.moduleFactory?.call(MockScenario.completed) ??
+        (widget.config.usesHttp
+            ? ApiScreeningModule(
+                widget.apiClient!,
+                uploadAllowed: _uploadAllowed,
+                scenario: MockScenario.completed.name,
+              )
+            : MockScreeningModule(scenario: MockScenario.completed));
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ScreeningFlow(
-          module: module,
+          module: widget.moduleFactory == null
+              ? PlaceholderScreeningModule(module)
+              : module,
+          plan: widget.moduleFactory == null
+              ? fiveTaskRuntimePlan
+              : defaultScreeningPlan,
           cdtExporter: widget.cdtExporter,
           audioFactory: widget.audioFactory,
+          programRepository: widget.programRepository,
         ),
       ),
     );
@@ -152,26 +229,41 @@ class _InstructionScreenState extends State<InstructionScreen> {
     title: '선별검사 안내',
     children: [
       const Text(
-        '시계 그리기 → 그림 설명 → 의미 유창성',
+        '단어 학습 → 시계 그리기 → 그림 설명 → 의미 유창성 → 선 잇기 → 지연 회상',
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
       const Text(
-        '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림과 음성을 직접 수집합니다. 녹음 정지 후 확인·제출해주세요. 마이크 권한이 필요하며 서버 업로드 없이 고정된 예시로 분석합니다.',
+        '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림과 음성을 직접 수집합니다. 녹음 정지 후 확인·제출해주세요. 마이크 권한이 필요합니다.',
       ),
-      const Text('Demo protocol · 녹음 시간은 개발용 설정이며 임상 검사 시간·채점 기준은 미확정입니다.'),
-      const Text(serviceNotice),
-      const Text('개발용 시나리오 선택'),
-      for (final scenario in MockScenario.values)
-        OutlinedButton(
-          onPressed: _opening
+      Text(
+        widget.config.usesHttp
+            ? '그림·획 데이터와 두 음성 파일을 개발 서버로 전송해 형식을 확인합니다. 실제 모델 분석은 하지 않습니다. 본인의 개발용 입력으로 확인해주세요.'
+            : '서버 전송 없이 고정된 예시로 분석합니다.',
+      ),
+      if (widget.config.usesHttp)
+        CheckboxListTile(
+          value: _uploadAllowed,
+          onChanged: _opening
               ? null
-              : () => setState(() => _scenario = scenario),
-          child: Text(
-            '${_scenario == scenario ? '✓ ' : ''}${scenarioNames[scenario]}',
+              : (value) => setState(() => _uploadAllowed = value ?? false),
+          title: const Text('그림·음성의 개발 서버 전송에 동의합니다.'),
+          subtitle: const Text(
+            '현재 검사 화면에서 진행하는 세션에 적용합니다. 서버는 검증 후 원본을 보관하지 않습니다.',
           ),
         ),
+      const Text('Demo protocol · 녹음 시간은 개발용 설정이며 임상 검사 시간·채점 기준은 미확정입니다.'),
+      if (widget.config.usesHttp)
+        const Text(
+          '서버가 OpenAI 가이드라인을 사용하면 고정 Mock 검사·영역 상태만 전달합니다. 그림·음성·이름은 OpenAI로 보내지 않습니다.',
+        ),
+      const Text(
+        '5개 검사 · 6개 진행 단계입니다. 단어 학습·선 잇기·회상은 준비 화면이며 실제 입력을 수집하지 않습니다. 해당 결과는 미평가입니다.',
+      ),
+      const Text(serviceNotice),
       FilledButton(
-        onPressed: _opening ? null : _start,
+        onPressed: _opening || (widget.config.usesHttp && !_uploadAllowed)
+            ? null
+            : _start,
         child: const Text('데모 검사 시작'),
       ),
     ],
@@ -182,12 +274,16 @@ class ScreeningFlow extends StatefulWidget {
   const ScreeningFlow({
     super.key,
     required this.module,
+    this.plan = defaultScreeningPlan,
     this.cdtExporter = const PngCdtExporter(),
     this.audioFactory = createPlatformAudioController,
+    this.programRepository,
   });
   final CdtExporter cdtExporter;
   final AudioControllerFactory audioFactory;
   final ScreeningModule module;
+  final ScreeningPlan plan;
+  final ProgramRepository? programRepository;
   @override
   State<ScreeningFlow> createState() => _ScreeningFlowState();
 }
@@ -202,6 +298,7 @@ class _ScreeningFlowState extends State<ScreeningFlow>
     WidgetsBinding.instance.addObserver(this);
     controller = ScreeningController(
       widget.module,
+      plan: widget.plan,
       cdtExporter: widget.cdtExporter,
       audioFactory: widget.audioFactory,
     )..start();
@@ -262,6 +359,7 @@ class _ScreeningFlowState extends State<ScreeningFlow>
       listenable: controller,
       builder: (context, _) {
         final task = controller.currentTask;
+        final stepId = controller.currentStep?.stepId;
         final attemptId = controller.currentAttempt?.id;
         final result = controller.result;
         return PageLayout(
@@ -289,12 +387,20 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                   onSubmit: () => controller.submitCdt(attemptId!),
                   onRestart: () => controller.restartCdt(attemptId!),
                 )
-              else
+              else if (task == ScreeningTaskType.pictureDescription ||
+                  task == ScreeningTaskType.semanticFluency)
                 AudioInputView(
                   key: ValueKey(attemptId),
                   controller: controller.audio!,
                   onSubmit: () => controller.submitAudio(attemptId!),
                   onRestart: () => controller.restartAudio(attemptId!),
+                )
+              else
+                PlaceholderScreeningInput(
+                  task: task,
+                  phase: controller.currentStep?.phase,
+                  onComplete: () =>
+                      controller.completeDemo(task, expectedStepId: stepId),
                 ),
               OutlinedButton(onPressed: _leave, child: const Text('검사 중단')),
             ],
@@ -318,6 +424,10 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               FilledButton(
                 onPressed: controller.retry,
                 child: const Text('분석 재시도'),
+              ),
+              TextButton(
+                onPressed: controller.start,
+                child: const Text('새 검사 시작'),
               ),
             ],
             if (controller.stage == SessionStage.cancelled) ...[
@@ -348,9 +458,20 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                   onPressed: controller.retry,
                   child: const Text('부분 결과 다시 확인'),
                 ),
+              GuidelineContent(
+                result: result,
+                loading: controller.guidelineLoading,
+                refreshFailed: controller.guidelineRefreshFailed,
+                onRetry: controller.canRetryGuideline
+                    ? controller.retryGuideline
+                    : null,
+              ),
               NavigationButton(
-                label: '가이드라인 보기',
-                page: GuidelineScreen(result: result),
+                label: '인지 건강 프로그램 시작!',
+                page: ProgramJourneyScreen(
+                  result: result,
+                  repository: widget.programRepository,
+                ),
               ),
               OutlinedButton(
                 onPressed: controller.start,
@@ -371,99 +492,115 @@ class _ScreeningFlowState extends State<ScreeningFlow>
   );
 }
 
-class GuidelineScreen extends StatelessWidget {
-  const GuidelineScreen({super.key, required this.result});
+class PlaceholderScreeningInput extends StatelessWidget {
+  const PlaceholderScreeningInput({
+    super.key,
+    required this.task,
+    required this.phase,
+    required this.onComplete,
+  });
+  final ScreeningTaskType task;
+  final ScreeningPhase? phase;
+  final VoidCallback onComplete;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(taskInstructions[task] ?? '이 단계는 입력 protocol을 준비 중입니다.'),
+          const SizedBox(height: 12),
+          Text(
+            phase == ScreeningPhase.learning
+                ? '단어 학습 단계입니다. 실제 단어 입력·채점은 아직 연결하지 않습니다.'
+                : '이 화면은 5개 검사 흐름을 확인하기 위한 placeholder입니다. 실제 임상 입력·분석 결과가 아닙니다.',
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: onComplete,
+            child: Text(
+              phase == ScreeningPhase.learning
+                  ? '학습 단계 확인'
+                  : 'placeholder 단계 완료',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class GuidelineContent extends StatelessWidget {
+  const GuidelineContent({
+    super.key,
+    required this.result,
+    this.loading = false,
+    this.refreshFailed = false,
+    this.onRetry,
+  });
   final ScreeningResult result;
+  final bool loading, refreshFailed;
+  final VoidCallback? onRetry;
   @override
   Widget build(BuildContext context) {
     final guideline = result.guideline;
-    return PageLayout(
-      title: '가이드라인',
+    final errorCode = result.guidelineErrorCode == null
+        ? null
+        : guidelineFailureMessages.containsKey(result.guidelineErrorCode)
+        ? result.guidelineErrorCode
+        : 'LLM_UNKNOWN_ERROR';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(demoBanner),
-        if (result.guidelineStatus != 'succeeded' || guideline == null)
+        const Text('가이드라인', style: TextStyle(fontSize: 24)),
+        if (result.guidelineStatus == 'pending' && !refreshFailed)
+          const Text('가이드라인을 생성하고 있습니다…'),
+        if (result.guidelineStatus == 'failed' || refreshFailed)
           const Text('예시 가이드라인을 불러오지 못했습니다. 검사별 상태와 영역별 결과는 유지됩니다.'),
+        if (result.guidelineErrorCode == 'LLM_NOT_CONFIGURED')
+          const Text('서버의 OpenAI API 키와 모델 설정이 필요합니다.'),
+        if (result.guidelineErrorCode != null &&
+            result.guidelineErrorCode != 'LLM_NOT_CONFIGURED')
+          const Text('LLM 연결 또는 응답 검증에 실패했습니다. 검사 분석 실패와는 별개입니다.'),
+        if (errorCode != null) ...[
+          if (errorCode != 'LLM_NOT_CONFIGURED')
+            Text(
+              guidelineFailureMessages[errorCode] ?? '가이드라인 오류를 구분하지 못했습니다.',
+            ),
+          Text('오류 코드: $errorCode'),
+        ],
+        if (onRetry != null)
+          OutlinedButton(
+            onPressed: loading ? null : onRetry,
+            child: Text(loading ? '가이드라인 생성 중…' : '가이드라인만 재시도'),
+          ),
         if (result.guidelineStatus == 'succeeded' && guideline != null) ...[
+          Text(
+            guideline['provenance'] == 'llm'
+                ? 'OpenAI 생성 가이드라인 · 입력은 Mock 데모 결과'
+                : '고정 데모 가이드라인 · LLM 생성 아님',
+          ),
           Text(guideline['overall_summary'] as String),
           for (final item in guideline['domain_guidance'] as List)
             Text('${domainNames[item['domain_id']]} · ${item['text']}'),
+          for (final item in guideline['task_notes'] as List? ?? [])
+            if (item is Map &&
+                item['task_type'] is String &&
+                item['text'] is String)
+              Text(
+                '${taskNames[ScreeningTaskType.parse(item['task_type'])]} · ${item['text']}',
+              ),
           for (final item in guideline['limitations'] as List)
             Text(item as String),
           for (final item in guideline['next_steps'] as List)
             Text(item as String),
         ],
         const Text(serviceNotice),
-        const NavigationButton(label: '프로그램 목록 보기', page: ProgramListScreen()),
       ],
     );
   }
-}
-
-class ProgramListScreen extends StatefulWidget {
-  const ProgramListScreen({super.key});
-  @override
-  State<ProgramListScreen> createState() => _ProgramListScreenState();
-}
-
-class _ProgramListScreenState extends State<ProgramListScreen> {
-  Future<List<Map<String, dynamic>>>? _programs;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _programs ??= MockProgramRepository(DefaultAssetBundle.of(context)).load();
-  }
-
-  @override
-  Widget build(BuildContext context) => PageLayout(
-    title: '인지 프로그램 목록',
-    children: [
-      const Text(demoBanner),
-      const Text('자체 데모 활동 예시입니다. 실제 게임 실행은 후속 단계에서 제공합니다.'),
-      FutureBuilder<List<Map<String, dynamic>>>(
-        future: _programs,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Text('활동 목록을 불러오지 못했습니다. 화면을 다시 열어주세요.');
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return Column(
-            children: [
-              for (final p in snapshot.data!)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p['title'] as String,
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                        Text(
-                          (p['domain_ids'] as List)
-                              .map((id) => domainNames[id])
-                              .join(' · '),
-                        ),
-                        Text(p['instructions'] as String),
-                        Text('난이도: ${p['difficulty']} · 예상 시간: 미정'),
-                        Text('안내 이유: ${p['recommendation_reason']}'),
-                        const Text('실행 준비 중'),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-      TextButton(
-        onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-        child: const Text('홈으로'),
-      ),
-    ],
-  );
 }
 
 class NavigationButton extends StatefulWidget {

@@ -48,6 +48,14 @@ class ScreeningController extends ChangeNotifier {
   String? sessionId;
   String? analysisId;
   ScreeningResult? result;
+  bool guidelineLoading = false;
+  bool guidelineRefreshFailed = false;
+  bool get canRetryGuideline =>
+      module is GuidelineRetryModule &&
+      (module as GuidelineRetryModule).supportsGuidelineRetry &&
+      stage == SessionStage.result &&
+      result != null &&
+      (result!.guidelineStatus != 'succeeded' || guidelineRefreshFailed);
   final List<TaskAttempt> _attempts = [];
   List<TaskAttempt> get attempts => List.unmodifiable(_attempts);
   TaskAttempt? get currentAttempt =>
@@ -133,8 +141,16 @@ class ScreeningController extends ChangeNotifier {
 
   // Pass the rendered task so a stale second tap cannot finish the next task.
   void completeDemo(ScreeningTaskType expected, {String? expectedStepId}) {
-    // Real audio input cannot be bypassed with the old placeholder entry point.
-    return;
+    if (currentTask != expected || currentAttempt == null) return;
+    if (expectedStepId != null && currentStep?.stepId != expectedStepId) {
+      return;
+    }
+    if (expected == ScreeningTaskType.clockDrawing ||
+        expected == ScreeningTaskType.pictureDescription ||
+        expected == ScreeningTaskType.semanticFluency) {
+      return;
+    }
+    _completeCurrent();
   }
 
   void _audioChanged() {
@@ -342,6 +358,7 @@ class ScreeningController extends ChangeNotifier {
   }
 
   Future<void> retry() async {
+    if (guidelineLoading) return;
     if (!canStartPlan || _execution?.isComplete != true) return;
     if (stage != SessionStage.error &&
         !(stage == SessionStage.result &&
@@ -386,6 +403,10 @@ class ScreeningController extends ChangeNotifier {
             ? SessionStage.cancelled
             : SessionStage.result;
         notifyListeners();
+        if (stage == SessionStage.result &&
+            snapshot.guidelineStatus == 'pending') {
+          unawaited(_watchGuideline(id, generation));
+        }
         return;
       }
     } catch (_) {
@@ -397,6 +418,59 @@ class ScreeningController extends ChangeNotifier {
   }
 
   bool _active(int generation) => !_disposed && generation == _generation;
+  Future<void> _watchGuideline(String id, int generation) async {
+    guidelineLoading = true;
+    guidelineRefreshFailed = false;
+    notifyListeners();
+    final deadline = DateTime.now().add(const Duration(seconds: 90));
+    final expectedRevision = result?.resultRevision;
+    try {
+      while (_active(generation) && stage == SessionStage.result) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (!_active(generation) || stage != SessionStage.result) return;
+        final snapshot = await module.getStatus(id);
+        if (!_active(generation) || stage != SessionStage.result) return;
+        if (snapshot.status == JobStatus.cancelled) return;
+        if (expectedRevision != null &&
+            snapshot.resultRevision != expectedRevision) {
+          throw StateError('Guideline result revision changed');
+        }
+        result = snapshot;
+        if (snapshot.guidelineStatus != 'pending') break;
+        if (DateTime.now().isAfter(deadline)) {
+          throw TimeoutException('Guideline timeout');
+        }
+      }
+    } catch (_) {
+      if (_active(generation)) guidelineRefreshFailed = true;
+    } finally {
+      if (_active(generation)) {
+        guidelineLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> retryGuideline() async {
+    if (!canRetryGuideline || guidelineLoading) return;
+    final id = analysisId!;
+    final generation = _generation;
+    guidelineLoading = true;
+    guidelineRefreshFailed = false;
+    notifyListeners();
+    try {
+      await (module as GuidelineRetryModule).retryGuideline(id);
+      if (!_active(generation)) return;
+      await _watchGuideline(id, generation);
+    } catch (_) {
+      if (_active(generation)) {
+        guidelineRefreshFailed = true;
+        guidelineLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
   Future<void> _cancelQuietly(String id) async {
     try {
       await module.cancel(id);
@@ -407,6 +481,14 @@ class ScreeningController extends ChangeNotifier {
 
   void _invalidate() {
     _generation++;
+    guidelineLoading = false;
+    guidelineRefreshFailed = false;
+    final previousSession = sessionId;
+    final fileLease =
+        previousSession != null && module is SessionRequestLifecycle
+        ? (module as SessionRequestLifecycle).releaseSession(previousSession)
+        : Future<void>.value();
+    _trackCleanup(fileLease);
     final oldAudio = audio;
     audio = null;
     if (oldAudio != null) {
@@ -423,6 +505,7 @@ class ScreeningController extends ChangeNotifier {
     for (final collector in submitted) {
       _trackCleanup(
         collector.close().then((_) async {
+          await fileLease;
           try {
             if (!await collector.files.delete(collector.capture!.path)) {
               audioCleanupFailed = true;

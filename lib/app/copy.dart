@@ -2,6 +2,24 @@ import '../features/screening/domain/models.dart';
 import '../features/screening/data/mock_screening_module.dart';
 
 const demoBanner = '데모 결과 · 실제 분석 아님';
+const guidelineFailureMessages = {
+  'LLM_NOT_CONFIGURED': '서버의 OpenAI API 키와 모델 설정이 필요합니다.',
+  'LLM_AUTH_ERROR': 'OpenAI API 키가 유효하지 않거나 폐기됐습니다. 서버 키 설정을 확인해주세요.',
+  'LLM_PERMISSION_ERROR': '해당 모델 또는 API 요청 권한을 확인해주세요.',
+  'LLM_QUOTA_EXHAUSTED':
+      'OpenAI API 잔액·결제 또는 사용 한도에 도달했습니다. 설정을 확인한 뒤 다시 시도해주세요.',
+  'LLM_RATE_LIMIT': 'OpenAI 요청이 일시적으로 제한됐습니다. 잠시 기다린 뒤 다시 시도해주세요.',
+  'LLM_MODEL_UNAVAILABLE': '설정한 모델을 찾을 수 없거나 프로젝트에 접근 권한이 없습니다.',
+  'LLM_REQUEST_ERROR': 'OpenAI가 요청 형식을 거절했습니다. 모델과 서버 요청 설정을 확인해야 합니다.',
+  'LLM_TIMEOUT': '가이드라인 생성 제한 시간을 초과했습니다.',
+  'LLM_CONNECTION_ERROR': '서버에서 OpenAI에 연결하지 못했습니다. 네트워크·프록시 설정을 확인해주세요.',
+  'LLM_INCOMPLETE': 'OpenAI 답변이 완성되지 않았습니다. 출력 한도와 모델 설정을 확인해야 합니다.',
+  'LLM_REFUSED': 'OpenAI가 안내문 생성을 거절했습니다.',
+  'LLM_INVALID_OUTPUT': '생성된 답변의 형식을 확인하지 못해 표시하지 않았습니다.',
+  'LLM_FACT_MISMATCH': '생성된 설명이 검사 상태·미평가 정보와 일치하지 않아 표시하지 않았습니다.',
+  'LLM_UNSAFE_OUTPUT': '생성된 설명에 허용하지 않은 표현이 있어 표시하지 않았습니다.',
+  'LLM_PROVIDER_ERROR': 'OpenAI 요청이 실패했습니다. 서버의 API 상태를 확인해주세요.',
+};
 const serviceNotice =
     '이 서비스는 인지기능 변화를 살펴보는 선별검사와 인지 활동을 제공합니다. 검사 결과만으로 치매 또는 경도인지장애를 확진할 수 없습니다.';
 const taskNames = {
@@ -18,6 +36,10 @@ const taskInstructions = {
       '자체 데모 그림을 보고 설명을 녹음합니다. 실제 모델 분석이나 전사는 하지 않습니다.',
   ScreeningTaskType.semanticFluency:
       '데모 범주에 속하는 단어를 말하며 녹음합니다. 시간은 demo protocol이며 단어 채점은 하지 않습니다.',
+  ScreeningTaskType.trailMakingB:
+      '숫자와 글자를 번갈아 잇는 TMT-B 입력 화면을 준비 중입니다. 현재는 구조 확인용 placeholder입니다.',
+  ScreeningTaskType.delayedRecall:
+      '단어 학습 후 지연 회상을 연결하는 단계입니다. 현재 입력·채점은 구조 확인용 placeholder입니다.',
 };
 const domainNames = {
   'visuospatial': '시공간',

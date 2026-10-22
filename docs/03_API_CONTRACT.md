@@ -1,6 +1,52 @@
-# 03. Flutter ↔ FastAPI API 계약 — v0.1 제안
+# 03. Flutter ↔ FastAPI API 계약 — 4단계 개발 구현
 
-2026-10-14 루트 대조: backend/OpenAPI·HTTP adapter는 없다. 날짜/단계가 표시된 **로컬 계약**은 현재 코드에 구현됐고 **1~7절 HTTP 계약**은 아직 제안이다. 로컬 필드와 서버 식별자/자산 매핑은 [4단계 요청](../prompts/04_MOCK_HTTP.md)에서 함께 맞춘다. 코드·fixture·파서와 합의하지 않은 제안 payload를 구현 완료로 간주하지 않는다.
+## Mock 결과의 OpenAI 가이드라인
+
+분석 출처 analysis_mode=mock은 유지한다. GUIDELINE_MODE=mock(default)은 고정 예시, openai는 실제 OpenAI Responses 요청을 사용한다. GET health의 guideline_mode가 이를 표시한다. LLM은 서버가 만든 allowlist snapshot(5종 검사 상태, 7영역 상태, 점수 없음)만 받으며 원본·사용자 ID·지표·추천 ID를 보내거나 생성하지 않는다.
+
+GET analyses/{id}는 terminal 검사 결과와 guideline_status=pending을 먼저 반환한다. 앱은 결과를 표시한 채 같은 job을 별도로 조회한다. 생성 성공은 provenance=llm/provider=openai/model/input_analysis_mode=mock/prompt_version/schema_version/analysis_id/result_revision을 서버가 붙인다. 결과의 result_revision과 동일해야 하며 전체→영역→검사 순서의 설명을 표시한다. 검증 실패나 키 누락은 guideline_status=failed/guideline=null/guideline_error_code와 정적 실패 안내다. screening status/tasks/domains/recommendations는 바꾸지 않는다.
+
+POST /api/v1/analyses/{id}/guideline/retry는 빈 JSON과 필수 Idempotency-Key를 사용한다. 같은 키는 같은 receipt(analysis_id/result_revision/guideline_status), pending/succeeded는 새 생성 없이 조회하며 failed만 최대 3회(최초 포함) 생성한다. 모드 미지원/취소/결과 없음은 409, 제한은 429다. 매번 새로운 모델 추론이나 입력 업로드를 만들지 않는다. 취소/삭제 후 늦은 응답은 버린다.
+
+OpenAI 키/모델은 서버 환경에만 두며 계정별 접근·비용·실제 생성은 키 설정 후 확인한다. 입력과 프롬프트/스키마 버전은 backend/app/guidelines.py, 계약 snapshot은 backend/openapi.json을 따른다. 아래 별도 LLM 연결 미구현 설명은 과거 설계이며 이 절이 우선한다.
+
+## 4단계 실제 계약 · 2026-10-16
+
+5개 검사 화면의 placeholder는 HTTP 입력이 아니다. 앱의 PlaceholderScreeningModule이 실제 수집한 CDT·그림 설명·의미 유창성 3종만 동일 session/plan ID로 전달한다. 서버 expected_task_types도 이 3종이며, 앱에서 TMT-B·지연 회상을 not_evaluated로 합쳐 5종 결과를 표시한다. 성공한 3종과 미평가 2종이 섞이면 전체 상태는 partial이다. placeholder용 asset·분석 점수는 생성하지 않으며 HTTP 실패는 그대로 전달한다.
+
+실제 구현은 [backend/app](../backend/app), [OpenAPI snapshot](../backend/openapi.json), [ApiScreeningModule](../lib/features/screening/data/api_screening_module.dart)이다. schema_version/API 결과는 1.0, 분석 출처는 mock만 지원한다. 아래 과거 v0.1 예시보다 이 절과 snapshot이 우선한다. 서버/앱 실행은 [backend README](../backend/README.md)를 따른다.
+
+| 경로 (/api/v1) | 현재 요청/응답 |
+|---|---|
+| GET /health | status=ok, api_version=1.0, analysis_mode=mock, guideline_mode=mock 또는 openai |
+| POST /sessions | schema_version, client_session_id, plan_id, expected_task_types, locale=ko-KR, scenario, consent → server session_id |
+| POST /sessions/{sid}/attempts | client_attempt_id, task_type, protocol_id, input_status=completed, steps(현재 single 1개) → server attempt_id |
+| POST /sessions/{sid}/attempts/{aid}/assets | metadata 문자열 JSON + image/strokes 또는 audio multipart → asset_id와 검증 형식 receipt |
+| POST /sessions/{sid}/analyze | schema_version, analysis_mode=mock, attempts의 server attempt_id/task_type/input_status/asset_id → 202 analysis_id/queued |
+| GET /analyses/{id} | processing 이후 고정 결과. 결과 attempt_id는 server ID, client_attempt_id는 원래 앱 ID. expected task 목록/plan/session을 검증 |
+| POST /analyses/{id}/guideline/retry | 필수 Idempotency-Key, 같은 job/revision의 설명만 재시도. 위 OpenAI 계약 참조 |
+| POST /analyses/{id}/cancel | best effort, cancelled |
+| DELETE /sessions/{sid} | 204, 메모리 session/attempt/asset/job/키 정리 |
+| GET /programs, GET /programs/{id} | 기존 자체 목록/상세 fixture. 프로그램 실행/문항 API는 후속 |
+
+생성에는 Idempotency-Key가 필요하다. 같은 route/key·같은 payload는 같은 리소스, 다르면 409다. 파일 내용 hash도 비교한다. 앱은 전송 timeout/연결 오류에 최대 한 번 같은 키와 새 multipart body로 재전송한다. 생성 응답 유실 시 같은 job ID를 회수하고, 상태 조회 오류는 기존 ID로 사용자 재시도한다. 서버 재시작은 메모리 ID를 잃으므로 새 세션이 필요하다.
+
+업로드 동의는 upload_allowed=true와 consent_version=demo_upload_v1이다. 앱의 전송 동의는 현재 검사 화면에서 시작하는 세션에 적용하며 홈에서 새 검사 안내로 진입하면 초기화된다. 동의 전 입력 bytes를 보내지 않는다. metadata는 TaskAttempt.toMetadataJson에 client_session_id/plan_id를 더한 로컬 입력 envelope다. 중첩 audio_metadata의 session/attempt ID는 client ID를 유지하고 외부 route/analysis에는 server ID를 쓴다. 임시 path는 전송하지 않는다.
+
+검사 3종의 subset/재배열은 expected_task_types 순서대로 처리한다. 현재 protocol은 demo_cdt_v1/demo_picture_audio_v1/demo_fluency_audio_v1이다. TMT/회상과 real 분석은 거절한다. 입력 receipt·자산·소유 세션/검사/protocol/step을 검증하고 누락 결과는 미평가다.
+
+MIME은 image/png, application/json(strokes), audio/wav. 본문 13 MiB/생성 JSON 128 KiB, 개별 PNG/WAV 10 MiB, strokes 2 MiB, metadata 128,000자다. PNG 640×640·정규화/단조 stroke 시간·완료 획, WAV PCM16 16 kHz mono·실제 header duration/bytes/metadata 일치를 검증한다. PD 최대 120초/SFT 30초+2초는 개발 규칙이며 음성/임상 품질 판정이 아니다.
+
+원본은 검증 후 보관하지 않는다. 서버는 메모리 receipt·형식 정보·hash만 유지하고 multipart 파일을 닫는다. 세션 최대 32개, 10분 TTL(다음 요청에서 정리), 단일 프로세스이며 재시작 복원/DB/인증·배포 준비는 없다. 앱은 upload snapshot과 취소/settle 경계를 사용해 파일 삭제 경합을 처리한다.
+
+오류는 error.code/retryable만 반환하며 원본/검증 입력·민감 경로를 echo하지 않는다. 프로그램 목록·상세는 typed ProgramSummary, 결과는 모델/매핑 버전·limitations·추천을 보존한다. LLM 생성/재조회는 위 OpenAI 계약으로 구현했다. 실패는 guideline_status=failed, guideline=null과 정적 안내이며 검사 결과는 유지한다.
+
+ANALYSIS_MODE=mock|http는 연결 방식이다. http 결과도 analysis_mode=mock이다. API_BASE_URL은 origin이며 /api/v1은 client가 붙인다. 이전 real 설정을 silent Mock으로 바꾸지 않고 설정 오류로 처리한다.
+
+## 과거 제안과 로컬 입력 상세
+
+
+다음 v0.1 HTTP 예시는 4단계 이전 초안이다. 서버 경로·필수 필드·오류·지원 범위는 위 실제 계약/OpenAPI가 우선하며 program-attempts·실제 모델·배포 정책은 여전히 후속이다.
 
 ## 3단계 로컬 오디오 계약 — 서버 미구현
 

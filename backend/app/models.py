@@ -1,0 +1,160 @@
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Identifier = Annotated[str, Field(min_length=1, max_length=160, pattern=r"^[a-zA-Z0-9_.:-]+$")]
+TaskType = Literal["clock_drawing", "picture_description", "semantic_fluency"]
+Scenario = Literal["completed", "partial", "error", "failed", "guideline_error"]
+PROTOCOLS = {
+    "clock_drawing": "demo_cdt_v1",
+    "picture_description": "demo_picture_audio_v1",
+    "semantic_fluency": "demo_fluency_audio_v1",
+}
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Consent(StrictModel):
+    upload_allowed: bool = Field(strict=True)
+    consent_version: Literal["demo_upload_v1"]
+
+
+class SessionCreate(StrictModel):
+    schema_version: Literal["1.0"]
+    client_session_id: Identifier
+    plan_id: Identifier
+    locale: Literal["ko-KR"]
+    consent: Consent
+    expected_task_types: list[TaskType] = Field(min_length=1, max_length=3)
+    scenario: Scenario = "completed"
+
+    @model_validator(mode="after")
+    def unique_tasks(self):
+        if len(set(self.expected_task_types)) != len(self.expected_task_types):
+            raise ValueError("Duplicate task")
+        return self
+
+
+class SessionReceipt(StrictModel):
+    session_id: Identifier
+    client_session_id: Identifier
+
+
+class StepInput(StrictModel):
+    step_id: Identifier
+    phase: Literal["single"]
+    started_elapsed_ms: int = Field(ge=0, strict=True)
+    ended_elapsed_ms: int = Field(ge=0, strict=True)
+    input_status: Literal["completed"]
+
+    @model_validator(mode="after")
+    def ordered_time(self):
+        if self.ended_elapsed_ms < self.started_elapsed_ms:
+            raise ValueError("Invalid elapsed time")
+        return self
+
+
+class AttemptCreate(StrictModel):
+    client_attempt_id: Identifier
+    task_type: TaskType
+    protocol_id: Identifier
+    input_status: Literal["completed"]
+    steps: list[StepInput] = Field(min_length=1, max_length=1)
+
+    @model_validator(mode="after")
+    def supported_protocol(self):
+        if self.protocol_id != PROTOCOLS[self.task_type]:
+            raise ValueError("Unsupported demo protocol")
+        return self
+
+
+class AttemptReceipt(StrictModel):
+    session_id: Identifier
+    attempt_id: Identifier
+    client_attempt_id: Identifier
+
+
+class AssetReceipt(StrictModel):
+    session_id: Identifier
+    attempt_id: Identifier
+    asset_id: Identifier
+    received: dict
+
+
+class AnalysisInput(StrictModel):
+    attempt_id: Identifier
+    task_type: TaskType
+    input_status: Literal["completed"]
+    asset_id: Identifier
+
+
+class AnalysisCreate(StrictModel):
+    schema_version: Literal["1.0"]
+    analysis_mode: Literal["mock"]
+    attempts: list[AnalysisInput] = Field(min_length=1, max_length=3)
+
+
+class AnalysisReceipt(StrictModel):
+    session_id: Identifier
+    analysis_id: Identifier
+    status: Literal["queued"]
+
+
+class TaskResult(BaseModel):
+    attempt_id: str | None
+    client_attempt_id: str | None = None
+    task_type: TaskType
+    status: str
+    scoring_system: str
+    raw_score: float | None
+    max_score: float | None
+    metrics: dict
+    quality_flags: list[str]
+    model_version: str
+
+
+class DomainResult(BaseModel):
+    domain_id: str
+    status: str
+    level: str | None
+    supporting_tasks: list[TaskType]
+    limitations: list[str]
+    mapping_version: str
+
+
+class AnalysisSnapshot(BaseModel):
+    schema_version: Literal["1.0"] = "1.0"
+    session_id: str
+    analysis_id: str
+    analysis_mode: Literal["mock"] = "mock"
+    status: Literal["queued", "processing", "succeeded", "partial", "failed", "cancelled"]
+    protocol_id: str
+    expected_task_types: list[TaskType]
+    task_results: list[TaskResult] = Field(default_factory=list)
+    domains: list[DomainResult] = Field(default_factory=list)
+    guideline_status: Literal["pending", "succeeded", "failed"] = "pending"
+    guideline: dict | None = None
+    guideline_error_code: str | None = None
+    result_revision: str | None = None
+    recommendations: list[dict] = Field(default_factory=list)
+
+
+class ProgramSummary(StrictModel):
+    id: Identifier
+    domain_ids: list[str]
+    locale: str
+    version: str
+    title: str
+    instructions: str
+    difficulty: str
+    estimated_duration_sec: int | None
+    recommendation_reason: str
+
+
+class Health(StrictModel):
+    status: Literal["ok"]
+    api_version: Literal["1.0"]
+    analysis_mode: Literal["mock"]
+    guideline_mode: Literal["mock", "openai"] = "mock"

@@ -1,6 +1,6 @@
 # 4단계 — FastAPI Mock HTTP 연결
 
-현재 다음 개발 범위입니다. [Progress](../Progress.md)와 [3단계 수동 체크리스트](../docs/05_DECISIONS_AND_CHECKS.md)를 먼저 확인합니다. 사용자 확인이 없으면 미확인으로 유지합니다. 이 파일 작성은 서버 구현 완료가 아닙니다.
+현재는 구현된 4단계의 재현/보완용입니다. 기존 backend/app·OpenAPI·adapter를 재사용하고 누락만 수정합니다. 채팅에서 추가한 5개 demo runtime·통합 결과·연속 프로그램·선택적 OpenAI 설명을 유지합니다. [Progress](../Progress.md)와 [최신 수동 체크리스트](../docs/05_DECISIONS_AND_CHECKS.md)를 우선하며 실제 선별 모델/기기 확인은 완료로 가정하지 않습니다.
 
 ```text
 말랑뇌 Flutter 프로젝트에 docs/04_ROADMAP.md의 4단계만 구현해줘. 코드 수정과 가능한 검증까지 완료해줘.
@@ -11,11 +11,11 @@
 
 서버가 있으면 API 문서와 비교하고 없으면 backend/에 최소 FastAPI Mock 서버를 만들어줘. 문서는 제안이며 이미 구현된 서버나 확정 음성 형식을 가정하지 마. Python/패키지 환경은 확인한 공식 문서와 재현 가능한 의존성 설정을 사용하고 비밀키나 실제 모델은 추가하지 마.
 
-docs/06_MODULE_INTEGRATION.md의 확장성 점검도 읽어줘. 현재 mock 전용 serializer/파서, 보존되지 않는 추천/버전 필드와 프로그램 화면의 직접 Mock 생성 지점을 확인하고 이번 HTTP 범위에 필요한 타입·주입·계약만 보완해줘. 이후 모델/LLM/퀴즈 실행 구현으로 범위를 넓히지 마.
+docs/06_MODULE_INTEGRATION.md와 현재 typed serializer/파서·추천/버전 보존·Repository 주입을 재사용해줘. HTTP 보완을 이유로 기존 OpenAI 설명과 프로그램 실행을 제거하거나 중복 구현하지 마. 실제 선별 모델로 범위를 넓히지 마.
 
 2. 기존 입력 흐름 유지
 
-현재 프로젝트·ChangeNotifier·Navigator와 기본 CDT→그림 설명→SFT 계획을 유지해줘. 실제 stroke/PNG·미리보기, 녹음/재생/제출·타이머·재녹음·권한/lifecycle, 결과·가이드라인·목록 흐름을 보존해줘. 이미 지원하는 collector를 복제하거나 placeholder로 되돌리지 마. TMT-B/지연 회상은 계속 미지원이며 확장 계획을 자동 완료하지 마.
+현재 ChangeNotifier·Navigator, 학습 준비→CDT→그림 설명→SFT→TMT-B 준비→회상 준비의 demo runtime과 결과·가이드라인 통합→연속 프로그램 흐름을 유지해줘. 실제 입력 3종과 수집/재시도/lifecycle을 보존하고 placeholder adapter로 미평가 2종을 구분해줘. 기본 3종 계획과 구조용 미지원 계획의 차단도 테스트에서 유지해줘. 실제 TMT-B/회상 입력은 이번 범위 밖이야.
 
 submit/getStatus/cancel에 HTTP adapter를 연결해줘. ANALYSIS_MODE와 API_BASE_URL 설정을 추가하고 잘못된 값은 명시적인 오류로 처리해줘. 로컬 Mock 선택과 HTTP 연결 선택, 서버 응답의 분석 출처를 구분해줘. HTTP 연결이 실제 모델 분석을 뜻하지 않으며 서버 fixture 결과도 analysis_mode/provenance와 '데모 결과 · 실제 분석 아님'을 유지해줘. 현재 파서 지원과 설정 이름의 의미를 문서화하고 네트워크 실패를 로컬 Mock 성공으로 대체하지 마.
 

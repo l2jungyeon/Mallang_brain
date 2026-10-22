@@ -46,6 +46,9 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(finder);
   await tester.tap(finder);
   await tester.pumpAndSettle();
+  if (text == '데모 검사 시작' && find.text('학습 단계 확인').evaluate().isNotEmpty) {
+    await tapText(tester, '학습 단계 확인');
+  }
 }
 
 Future<void> recordAndSubmit(WidgetTester tester) async {
@@ -68,14 +71,17 @@ Future<void> completeFlow(
       moduleFactory: (s) =>
           module ??
           MockScreeningModule(
-            scenario: s,
+            scenario: scenario == null
+                ? s
+                : scenario.startsWith('오류')
+                ? MockScenario.error
+                : MockScenario.partial,
             delay: Duration.zero,
             bundle: FixtureBundle(),
           ),
     ),
   );
   await tapText(tester, '검사 시작');
-  if (scenario != null) await tapText(tester, scenario);
   await tapText(tester, '데모 검사 시작');
   expect(find.text('시계 그리기 (CDT)'), findsOneWidget);
   await drawOnCanvas(tester);
@@ -124,10 +130,12 @@ void main() {
     expect(find.text('일화 기억 (지연 회상) · 미평가'), findsOneWidget);
     expect(find.text('처리속도 · 미평가'), findsOneWidget);
     expect(find.text('주의 · 미평가'), findsOneWidget);
-    await tapText(tester, '가이드라인 보기');
     expect(find.text('가이드라인'), findsOneWidget);
-    await tapText(tester, '프로그램 목록 보기');
-    expect(find.text('위치와 도형 찾기'), findsOneWidget);
+    expect(find.text('가이드라인 보기'), findsNothing);
+    await tapText(tester, '인지 건강 프로그램 시작!');
+    expect(find.text('시작!'), findsOneWidget);
+    expect(find.text('인지 프로그램 목록'), findsNothing);
+    await tapText(tester, '돌아가기');
     await tapText(tester, '홈으로');
     await tapText(tester, '검사 시작');
     await tapText(tester, '데모 검사 시작');
@@ -147,7 +155,6 @@ void main() {
     expect(find.text('의미 유창성 (SFT) · 평가 불가 · 데이터 부족'), findsOneWidget);
     await tapText(tester, '부분 결과 다시 확인');
     expect(find.text('일부 결과만 제공됩니다'), findsOneWidget);
-    await tapText(tester, '가이드라인 보기');
     expect(
       find.text('예시 가이드라인을 불러오지 못했습니다. 검사별 상태와 영역별 결과는 유지됩니다.'),
       findsOneWidget,
@@ -184,8 +191,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await completeFlow(tester);
-    await tapText(tester, '가이드라인 보기');
-    await tapText(tester, '프로그램 목록 보기');
+    await tapText(tester, '인지 건강 프로그램 시작!');
+    await tapText(tester, '돌아가기');
     await tapText(tester, '홈으로');
     expect(tester.takeException(), isNull);
   });
@@ -200,7 +207,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('새 검사 시작'), findsOneWidget);
     await tapText(tester, '새 검사 시작');
-    expect(find.text('시계 그리기 (CDT)'), findsOneWidget);
+    expect(find.text('학습 단계 확인'), findsOneWidget);
   });
   testWidgets(
     'canvas survives rebuild, cancel cannot submit and redraw resets once',
@@ -253,7 +260,7 @@ void main() {
           .drawing;
       expect(fresh.attemptId, isNot(drawing.attemptId));
       expect(fresh.strokes, isEmpty);
-      expect(find.text('1 / 3 · Demo protocol'), findsOneWidget);
+      expect(find.text('2 / 6 · Demo protocol'), findsOneWidget);
       expect(submit().onPressed, isNull);
     },
   );

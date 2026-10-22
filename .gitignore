@@ -2,6 +2,12 @@
 *.class
 *.log
 *.pyc
+backend/.venv/
+backend/.pytest_cache/
+backend/__pycache__/
+.env
+.env.*
+!.env.example
 *.swp
 .DS_Store
 .atom/

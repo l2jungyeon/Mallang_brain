@@ -1,13 +1,13 @@
 # 7단계 — TMT-B·지연 회상 실제 입력
 
-2.5단계의 5개 검사/6개 실행 단계 구조를 실제 입력으로 확장합니다. 임상 protocol 확정 여부와 입력·분석 capability를 각각 확인합니다.
+현재 앱은 5개 검사/6개 demo 단계로 보이지만 TMT-B와 학습/회상은 준비 화면입니다. 기존 구조용 차단 계획과 명시적인 placeholder runtime을 구분하고, 이번 단계에서 실제 입력으로 교체합니다. 임상 protocol과 입력·분석 capability는 별도로 확인합니다.
 
 ```text
 docs/04_ROADMAP.md의 7단계 준비 상태를 확인하고 TMT-B·지연 회상 범위를 구현해줘. 루트 AGENTS.md, README.md, docs/01_REQUIREMENTS.md, docs/02_ARCHITECTURE.md, docs/03_API_CONTRACT.md, docs/04_ROADMAP.md, docs/05_DECISIONS_AND_CHECKS.md, Progress.md와 실제 plan/step/phase·ScreeningExecution·DelayProtocol/Timing·capability·controller/domain·입력·분석 adapter·fixture/파서·테스트·SDK/의존성을 읽어줘.
 
 팀 확정 TMT-B/회상 protocol이 있으면 사용하고 없으면 명확히 표시한 demo protocol로만 구현해줘. 단어·학습 횟수·지연 시간/허용 범위·배열·채점/임상 기준을 임의로 확정하지 마. 기존 구조를 재사용하고 controller를 복제하지 마. CDT·실제 음성·분석·결과·프로그램 흐름을 유지해줘.
 
-docs/06_MODULE_INTEGRATION.md의 입력·분석 모드별 capability와 모델/설명/활동 성적 분리 원칙을 확인해줘. 현재 CDT 외 화면을 AudioInputView로 처리하는 분기도 새 task/phase 화면 선택으로 갱신해줘. enum이나 capability만 켜서 확장 입력을 지원한다고 가정하지 마.
+docs/06_MODULE_INTEGRATION.md의 모드별 capability와 모델/설명/활동 성적 분리를 확인해줘. app.dart의 CDT·AudioInputView·PlaceholderScreeningInput 분기와 PlaceholderScreeningModule을 확인하고 준비 단계를 실제 collector/phase 화면으로 교체해줘. HTTP는 현재 3종만 업로드하므로 서버/계약/fixture/파서를 함께 확장해야 해. enum이나 capability만 켜거나 기존 adapter가 수집된 새 입력까지 버리게 두지 마. 통합 결과·OpenAI 설명·연속 프로그램은 유지해줘.
 
 기본 3개/확장 5개 검사 계획을 설정으로 선택하게 해줘. 실행 단계 수는 검사 수와 다르며 진행률·완료는 steps 기준이야. 지연 회상은 학습→중간 과제→회상 순서로 구성하고 학습/회상 데이터를 하나의 attempt/input/result로 묶어줘. session/step/phase/attempt/protocol/asset 일치를 유지해줘.
 

@@ -1,8 +1,50 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
-현재 수동 확인은 아래 **3단계 항목**을 사용한다. 1·2·2.5단계의 placeholder 안내와 기기 조회는 당시 기록이며 지금 사용할 확인 절차가 아니다. 검증 완료 상태는 [Progress](../Progress.md), 작업 요청은 [전용 프롬프트 안내](../prompts/02_NEXT_STEPS.md)를 따른다. 자동 검증 목록의 API/프로그램 항목은 후속 요구이며 아직 수행하지 않았다.
+## OpenAI 연결 확인 — 실제 호출/기기 미확인
+
+자동 검증: 서버 40개, Flutter 기본 75개·HTTP 포함 81개 통과, format/analyze 성공. OpenAI provider는 합성 HTTP 응답으로 검증했고 실제 키/모델이 없어 유료 요청은 실행하지 않았다. 공식 [Structured Outputs 문서](https://developers.openai.com/api/docs/guides/structured-outputs)의 Responses text.format/json_schema를 사용한다. schema/ID/금지 표현 검사는 임상 또는 모든 의미적 오류의 검증을 대체하지 않는다.
+
+1. backend README대로 서버 환경변수 3개를 설정하고 재시작한다. 앱은 별도 터미널에서 HTTP 모드로 완전히 재실행한다. 키는 Flutter나 채팅에 넣지 않는다.
+2. health의 guideline_mode=openai를 확인하고 검사를 마친다. 검사 결과가 먼저 보이고 생성 상태가 갱신돼야 한다.
+3. 성공 시 OpenAI 생성 가이드라인/입력 Mock 표기, 전체→영역→검사 설명, TMT-B/회상 미평가와 기존 프로그램 시작을 확인한다.
+4. 키 누락/401/요청 제한/timeout 때도 검사 결과는 남고 가이드라인만 실패해야 한다. 재시도로 같은 job의 설명만 갱신하며 최초 포함 3회 제한이 적용된다.
+5. 생성 중 중단/새 세션/서버 재시작 시 이전 결과가 섞이지 않는지 확인한다. 사용자 수동 항목은 실제 피드백 전까지 미확인이다.
+
+## 최신 통합 흐름 수동 확인 — 미확인
+
+1. 최신 앱을 완전히 재실행하고 검사를 마친다. 같은 결과 화면에서 검사 상태·미평가 영역·가이드라인/실패 안내를 읽을 수 있어야 한다.
+2. 인지 건강 프로그램 시작!→시작!을 누르면 세부 영역 목록을 고르지 않고 13개 활동이 이어진다. 홈의 인지 건강 프로그램도 기본 회차로 이어진다.
+3. 모양/색/유추/지식/기억/반응/집중 과제에 응답하고 다음 활동→오늘 활동 완료를 확인한다. 기억 단어 가리기·반응 조기 탭/시간초과도 확인한다.
+4. 뒤로가기에서 계속/중단, background 중단, 새 회차 초기화, 큰 글씨·스크롤을 확인한다. 결과가 인지 총점이나 실제 개인 추천처럼 표시되면 안 된다.
+5. HTTP 카탈로그 통신 실패는 오류/재시도로 남아야 한다. 원본 입력/회상문/응답을 로그나 서버에 보관하지 않는다.
+
+5개 흐름 분석 오류 수정 자동 검증: format/analyze와 HTTP 포함 Flutter 70개 테스트 통과. 사용자 수동 확인은 미확인이다. 앱을 종료하고 최신 소스로 재실행한 뒤 학습 준비→CDT→그림 설명 녹음→SFT 녹음→TMT-B 준비→회상 준비→5종 결과를 확인한다. TMT-B·회상은 미평가, 전체는 일부 결과이며 가이드라인/프로그램 목록으로 이동할 수 있어야 한다. HTTP 모드는 FastAPI 서버 실행이 필요하고 통신 오류를 로컬 성공으로 바꾸지 않는다.
+
+## 4단계 구현·확인 — 2026-10-16
+
+FastAPI/UploadFile/Form/TestClient는 [공식 multipart 문서](https://fastapi.tiangolo.com/tutorial/request-forms-and-files/)와 [테스트 문서](https://fastapi.tiangolo.com/tutorial/testing/), 기존 Dio 5.11.1의 multipart/취소는 [공식 패키지](https://pub.dev/packages/dio)와 설치 소스를 확인했다. Android 예외는 [network security config](https://developer.android.com/privacy-and-security/security-config)를 기준으로 debug의 loopback/10.0.2.2에만 적용했다.
+
+서버는 Python 3.14.8 전용 venv/잠금 패키지, 메모리 job·idempotency와 검증 후 원본 미보관 방식이다. DB·실제 모델/LLM·로그인·퀴즈 실행·배포 정책은 후속이다. HTTP와 실제 분석은 별개이며 모든 결과는 Mock이다. 실행·테스트·제한은 [backend 안내](../backend/README.md), 일정은 [07 문서](07_DEVELOPMENT_SCHEDULE.md)를 따른다.
+
+### 4단계 사용자 수동 확인 — 미확인
+
+1. 서버를 PC 127.0.0.1:8000으로 실행하고 health를 확인한다. 기존 Android AVD를 켜고 HTTP dart-define을 지정해 앱을 완전히 재시작한다.
+2. 홈 HTTP 표시, 전송 동의 전 시작 비활성화, 로컬 Mock에서는 전송이 없는지 확인한다. 개발 서버에는 본인의 비식별 데모 입력만 보낸다.
+3. CDT 그리기·PNG 미리보기와 그림 설명/SFT 녹음·재생·재녹음·제출을 확인한다. 실제 마이크/기기 품질은 fake나 APK 빌드로 증명되지 않는다.
+4. 정상 결과의 데모 배너와 미평가 영역, partial 유지, 첫 조회 오류 뒤 동일 job 재시도를 확인한다. 서버/연결 오류가 로컬 Mock 성공으로 바뀌지 않아야 한다.
+5. 서버 메모리가 유지될 때는 기존 job으로 재조회한다. 서버 재시작으로 ID가 사라지면 새 검사를 시작한다. 실패 화면의 새 검사 시작도 확인한다.
+6. 업로드/대기 중 뒤로가기·background·새 세션에서 중단·늦은 응답 차단과 세션 파일 정리를 확인한다. 임시 파일 확인은 아래 3단계 방법을 따른다.
+7. 서버 카탈로그 로딩 실패/재시도와 연속 프로그램 시작→활동→완료를 확인한다. 현재 사용자 경로에는 영역별 목록/상세 선택이 없다.
+8. 확인 날짜·기기/버전·통과/실패/미확인 항목만 기록한다. 원본 음성/그림/전사·비밀키는 로그/Git에 붙이지 않는다.
+
+자동 검증은 PC loopback 합성 입력과 API 35 AVD의 health 200을 포함한다. AVD는 headless/no-audio로 통신만 확인했으며 앱 설치/사용자 화면/실제 녹음 검증은 하지 않았다. 잠금 Starlette TestClient/httpx deprecation 및 기존 Android SDK XML/native-access 경고는 성공한 테스트/빌드와 구분해 기록한다.
+
+
+현재 수동 확인은 문서 상단의 **OpenAI·통합 흐름 항목**을 우선하고 HTTP·3단계 수집 항목을 보조로 사용한다. 초기 placeholder·시나리오 선택·분리된 목록 절차는 당시 이력이다. 검증 결과와 미실행 항목은 [Progress](../Progress.md)를 따르며 문서 수정만으로 앱 검증이나 사용자 확인을 완료 처리하지 않는다.
 
 ## 세 모듈 연결 결정 — 2026-10-15
+
+이하 내용은 해당 날짜의 구현 전 점검 이력이다. 현재 OpenAI/연속 활동 상태와 미확인 항목은 문서 상단과 Progress를 우선한다.
 
 코드 점검과 후속 설계는 [06_MODULE_INTEGRATION.md](06_MODULE_INTEGRATION.md)에 기록했다. 검사 계획/분석 주입 경계는 재사용하고 실제 모드 파서·추천/버전 보존·프로그램 repository 주입·typed 콘텐츠/가이드라인을 해당 단계에서 보완한다. 모델/영역/추천과 LLM 설명을 분리하고 LLM 실패는 guideline=null + 기존 정적 안내로 처리하며 검사 결과는 유지한다.
 

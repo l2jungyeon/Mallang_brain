@@ -125,13 +125,21 @@ class TaskResult {
     this.attemptId,
     this.status,
     this.rawScore,
-    this.maxScore,
-  );
+    this.maxScore, {
+    this.clientAttemptId,
+    this.scoringSystem,
+    this.modelVersion,
+    this.metrics = const {},
+    this.qualityFlags = const [],
+  });
   final ScreeningTaskType type;
   final String? attemptId;
   final TaskStatus status;
   final num? rawScore;
   final num? maxScore;
+  final String? clientAttemptId, scoringSystem, modelVersion;
+  final Map<String, dynamic> metrics;
+  final List<String> qualityFlags;
 }
 
 const domainIds = [
@@ -144,11 +152,40 @@ const domainIds = [
   'attention',
 ];
 
+bool isKnownDomain(String id) => domainIds.contains(id);
+
 class DomainResult {
-  const DomainResult(this.id, this.status, this.level);
+  const DomainResult(
+    this.id,
+    this.status,
+    this.level, {
+    this.supportingTasks = const [],
+    this.limitations = const [],
+    this.mappingVersion,
+  });
   final String id;
   final DomainStatus status;
   final String? level;
+  final List<ScreeningTaskType> supportingTasks;
+  final List<String> limitations;
+  final String? mappingVersion;
+}
+
+class ProgramRecommendation {
+  const ProgramRecommendation(this.programId, this.domainIds, this.reason);
+  final String programId, reason;
+  final List<String> domainIds;
+  factory ProgramRecommendation.fromJson(Map<String, dynamic> json) {
+    final domains = (json['domain_ids'] as List).cast<String>();
+    if (domains.any((id) => !isKnownDomain(id))) {
+      throw const FormatException('Unsupported recommendation domain');
+    }
+    return ProgramRecommendation(
+      json['program_id'] as String,
+      List.unmodifiable(domains),
+      json['reason'] as String,
+    );
+  }
 }
 
 class ScreeningResult {
@@ -159,6 +196,11 @@ class ScreeningResult {
     required this.domains,
     required this.guidelineStatus,
     required this.guideline,
+    this.sessionId,
+    this.protocolId,
+    this.recommendations = const [],
+    this.guidelineErrorCode,
+    this.resultRevision,
   });
   final String analysisId;
   final JobStatus status;
@@ -166,6 +208,9 @@ class ScreeningResult {
   final List<DomainResult> domains;
   final String guidelineStatus;
   final Map<String, dynamic>? guideline;
+  final String? sessionId, protocolId;
+  final String? guidelineErrorCode, resultRevision;
+  final List<ProgramRecommendation> recommendations;
   factory ScreeningResult.fromJson(
     Map<String, dynamic> json, {
     Iterable<ScreeningTaskType>? expectedTasks,
@@ -182,6 +227,13 @@ class ScreeningResult {
         parseEnum(TaskStatus.values, t['status']),
         t['raw_score'] as num?,
         t['max_score'] as num?,
+        clientAttemptId: t['client_attempt_id'] as String?,
+        scoringSystem: t['scoring_system'] as String?,
+        modelVersion: t['model_version'] as String?,
+        metrics: Map.unmodifiable(t['metrics'] as Map<String, dynamic>? ?? {}),
+        qualityFlags: List.unmodifiable(
+          (t['quality_flags'] as List? ?? []).cast<String>(),
+        ),
       );
     }).toList();
     if (tasks.map((t) => t.type).toSet().length != tasks.length) {
@@ -225,6 +277,11 @@ class ScreeningResult {
         d['domain_id'] as String,
         state,
         state == DomainStatus.evaluated ? d['level'] as String? : null,
+        supportingTasks: List.unmodifiable(supports),
+        limitations: List.unmodifiable(
+          (d['limitations'] as List? ?? []).cast<String>(),
+        ),
+        mappingVersion: d['mapping_version'] as String?,
       );
     }).toList();
     if (domains.map((d) => d.id).toSet().length != domains.length) {
@@ -239,6 +296,54 @@ class ScreeningResult {
     if (!['succeeded', 'failed', 'pending'].contains(guidelineStatus)) {
       throw const FormatException('Unsupported guideline status');
     }
+    final guideline = json['guideline'] as Map<String, dynamic>?;
+    if (guidelineStatus == 'succeeded') {
+      if (guideline == null ||
+          guideline['overall_summary'] is! String ||
+          guideline['domain_guidance'] is! List ||
+          guideline['limitations'] is! List ||
+          guideline['next_steps'] is! List ||
+          !['mock', 'llm'].contains(guideline['provenance'])) {
+        throw const FormatException('Invalid demo guideline');
+      }
+      for (final row in guideline['domain_guidance'] as List) {
+        if (row is! Map ||
+            !domainIds.contains(row['domain_id']) ||
+            row['text'] is! String) {
+          throw const FormatException('Invalid domain guidance');
+        }
+      }
+      for (final value in [
+        ...guideline['limitations'] as List,
+        ...guideline['next_steps'] as List,
+      ]) {
+        if (value is! String) {
+          throw const FormatException('Invalid guideline text');
+        }
+      }
+      if (guideline['provenance'] == 'llm') {
+        if (guideline['provider'] != 'openai' ||
+            guideline['model'] is! String ||
+            (guideline['model'] as String).isEmpty ||
+            guideline['input_analysis_mode'] != 'mock' ||
+            guideline['analysis_id'] != json['analysis_id'] ||
+            guideline['result_revision'] != json['result_revision'] ||
+            guideline['result_revision'] is! String ||
+            !RegExp(r'^[a-f0-9]{64}$')
+                .hasMatch(guideline['result_revision'] as String) ||
+            guideline['prompt_version'] != 'mock_guideline_ko_v1' ||
+            guideline['schema_version'] != '1.0' ||
+            guideline['task_notes'] is! List) {
+          throw const FormatException('Invalid LLM guideline provenance');
+        }
+        for (final row in guideline['task_notes'] as List) {
+          if (row is! Map || row['text'] is! String) {
+            throw const FormatException('Invalid task note');
+          }
+          ScreeningTaskType.parse(row['task_type']);
+        }
+      }
+    }
     return ScreeningResult(
       analysisId: json['analysis_id'] as String,
       status:
@@ -249,7 +354,16 @@ class ScreeningResult {
       tasks: List.unmodifiable(tasks),
       domains: List.unmodifiable(domains),
       guidelineStatus: guidelineStatus,
-      guideline: json['guideline'] as Map<String, dynamic>?,
+      guideline: guideline,
+      sessionId: json['session_id'] as String?,
+      guidelineErrorCode: json['guideline_error_code'] as String?,
+      resultRevision: json['result_revision'] as String?,
+      protocolId: json['protocol_id'] as String?,
+      recommendations: List.unmodifiable(
+        (json['recommendations'] as List? ?? []).map(
+          (row) => ProgramRecommendation.fromJson(row as Map<String, dynamic>),
+        ),
+      ),
     );
   }
 }

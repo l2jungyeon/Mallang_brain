@@ -22,11 +22,13 @@ class ScreeningPlan {
     required this.id,
     required this.steps,
     this.demoOnly = false,
+    this.allowPlaceholderSteps = false,
     this.delayProtocol = const DelayProtocol(),
   });
   final String id;
   final List<ScreeningStep> steps;
   final bool demoOnly;
+  final bool allowPlaceholderSteps;
   final DelayProtocol delayProtocol;
   Set<ScreeningTaskType> get taskTypes => steps.map((s) => s.taskType).toSet();
   int get taskCount => taskTypes.length;
@@ -99,10 +101,21 @@ ScreeningPlanValidation validateScreeningPlan(ScreeningPlan plan) {
     final capability = screeningCapabilities.firstWhere(
       (c) => c.taskType == step.taskType,
     );
-    if (!capability.phases.contains(step.phase)) {
+    final placeholderAllowed =
+        plan.demoOnly &&
+        plan.allowPlaceholderSteps &&
+        ((step.taskType == ScreeningTaskType.trailMakingB &&
+                step.phase == ScreeningPhase.single) ||
+            (step.taskType == ScreeningTaskType.delayedRecall &&
+                {
+                  ScreeningPhase.learning,
+                  ScreeningPhase.recall,
+                }.contains(step.phase)));
+    if (!capability.phases.contains(step.phase) && !placeholderAllowed) {
       errors.add('${step.taskType.id} ${step.phase.name} 입력 미구현');
     }
-    if (!capability.inputReady || !capability.analysisReady) {
+    if ((!capability.inputReady || !capability.analysisReady) &&
+        !placeholderAllowed) {
       errors.add('${step.taskType.id} capability 미지원');
     }
     if (step.phase == ScreeningPhase.recall && step.requires.isEmpty) {
@@ -366,6 +379,13 @@ const fiveTaskStructurePlan = ScreeningPlan(
       requires: ['delayed_recall_learning'],
     ),
   ],
+);
+
+final fiveTaskRuntimePlan = ScreeningPlan(
+  id: 'demo_five_tasks_runtime_v1',
+  demoOnly: true,
+  allowPlaceholderSteps: true,
+  steps: fiveTaskStructurePlan.steps,
 );
 
 abstract class MonotonicClock {

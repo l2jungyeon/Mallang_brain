@@ -1,6 +1,28 @@
 # 02. Flutter 구조와 데이터 모델
 
-2026-10-14 루트 코드 대조 기준입니다. 2·2.5·3단계의 날짜별 절은 실제 구현 경계이고, backend/API·모델·확장 입력 관련 후속 내용은 제안입니다. 현재 상태는 [Progress](../Progress.md), 다음 작업은 [4단계 프롬프트](../prompts/04_MOCK_HTTP.md)를 따릅니다.
+## Mock 분석과 OpenAI 설명 분리
+
+backend/app/guidelines.py의 설정/Responses provider/서비스/출력 검증을 분리했다. 분석 job의 불변 snapshot으로 검사·영역 상태만 allowlist하여 보내고 원본·식별자·점수·자유 텍스트는 제외한다. 서버가 result_revision과 LLM 출처·모델·프롬프트/스키마 버전을 붙인다. LLM은 분석 상태/추천/점수를 변경하지 않는다.
+
+서버는 job별 asyncio 생성 작업 하나를 보관하고 terminal 결과와 guideline pending을 먼저 반환한다. 별도 retry endpoint는 같은 revision·Idempotency-Key를 사용하고 자동 생성 포함 최대 3회다. 취소·TTL·삭제·shutdown 시 로컬 작업을 취소한다. 외부 요청이 이미 수신된 경우 원격 취소/과금 취소는 보장하지 않는다.
+
+선택적 GuidelineRetryModule을 ApiScreeningModule과 placeholder adapter가 제공한다. ScreeningController는 SessionStage.result를 유지한 채 가이드라인을 별도 조회하고 세션 generation/revision으로 늦은 응답을 막는다. UI는 고정 Mock 설명과 OpenAI가 Mock을 설명한 경우를 구분한다. 기본 GUIDELINE_MODE=mock은 기존 경로를 유지한다. 아래 LLM 미구현 절은 과거 기록이다.
+
+## 최신 결과·프로그램 통합 흐름
+
+ScreeningFlow의 결과 아래 GuidelineContent를 직접 배치한다. 별도 가이드라인/영역별 활동 목록 라우트는 제거하고 홈과 결과 모두 ProgramJourneyScreen으로 연결한다. ProgramRepository의 로컬/HTTP 카탈로그는 그대로 주입하며 오류는 재시도로 표시한다.
+
+program_content.dart는 제공 demo/quiz.js를 참고한 자체 한국어 13개 ActivityItem(선택·기억·반응)과 출처/버전을 분리한다. ProgramJourneyPlan.compose는 카탈로그가 지원하는 영역의 콘텐츠를 묶고 승인 recommendation의 카탈로그 ID·영역 교집합→evaluated/demo_practice_suggested→기본 순서로 구성한다. 미평가를 정상·저하로 바꾸거나 임상 기준으로 난이도를 조절하지 않는다.
+
+ProgramJourneyController는 ready→active→feedback→다음 활동/완료와 interrupted를 관리한다. 새 회차마다 새 attemptId를 만들고 항목 ID로 중복·늦은 입력을 막는다. 주입형 monotonic clock으로 응답 시간을 기록하고 반응 과제의 대기/신호/시간초과를 계산한다. 화면의 단일 timer는 종료·background·dispose에 정리한다. 응답은 메모리만 사용하고 screening 입력/결과나 서버 점수에 합치지 않는다. renderer는 3개 지원 종류만 다루며 준비할 콘텐츠가 없으면 시작을 차단한다.
+
+이하 날짜별 절은 단계 당시 구현/설계 이력입니다. 현재 코드 경계는 위 OpenAI·통합 흐름과 아래 HTTP 절, 상태·검증은 [Progress](../Progress.md)를 우선합니다. 과거의 서버/LLM/활동 미구현 표현을 현재 상태로 간주하지 않습니다.
+
+## 4단계 실제 HTTP 경계 — 2026-10-16
+
+AppConfig(ANALYSIS_MODE=mock|http, API_BASE_URL origin)로 연결 방식을 선택한다. HTTP의 분석 출처도 mock이며 파서는 실제 모드를 아직 수용하지 않는다. ApiClient는 timeout/취소·같은 생성 키 재전송·원문 없는 오류 처리를 담당한다. ApiScreeningModule은 입력 파일 snapshot·서버 session/attempt/asset ID 매핑·job 조회/취소를 구현한다. SessionRequestLifecycle.releaseSession으로 업로드가 settle된 뒤 세션 파일을 삭제한다.
+
+ProgramRepository는 typed ProgramSummary 목록/상세와 로컬/API 구현을 주입한다. 결과 타입은 버전·limitations·추천을 보존한다. 사용자 프로그램 경로는 카탈로그로 연속 회차를 구성하고, OpenAI 생성/조회/재시도는 위 독립 설명 경계로 처리한다. 서버는 backend/app과 OpenAPI를 사용하고 원본은 검증 후 보관하지 않는다. 실행·제한은 [서버 안내](../backend/README.md)를 따른다. 아래 10-15 점검은 구현 전 이력이다.
 
 ## 세 모듈 확장성 점검 — 2026-10-15
 
@@ -165,9 +187,9 @@ controller에 현재 attempt와 session generation token을 보관한다. submit
 
 ## 8. 개발 설정
 
-이 절의 설정과 HTTP 접근은 4단계 제안이며 현재 앱에는 ANALYSIS_MODE/API_BASE_URL이나 HTTP adapter가 없다. 설정의 연결 방식과 응답의 실제/Mock 분석 출처는 별도로 정의해야 한다.
+4단계의 AppConfig/HTTP adapter는 구현했다. ANALYSIS_MODE=mock|http는 연결 방식이고 HTTP 결과도 mock 출처다. API_BASE_URL은 origin이다. 실제 모델 모드/비밀키·배포 정책은 후속이다.
 
-선택적 설정 예: `ANALYSIS_MODE=mock|real`, `API_BASE_URL`, `DEMO_PROTOCOL_ID`. 초기 기본값은 mock이고 real 전환은 명시적이어야 한다. 잘못된 설정을 silent mock으로 바꾸지 않는다.
+선택적 설정 예: `ANALYSIS_MODE=mock|http`, `API_BASE_URL`, `DEMO_PROTOCOL_ID`. 기본값은 mock이고 http 전환은 명시적이다. 잘못된 설정을 silent mock으로 바꾸지 않는다.
 
 Android emulator에서 호스트 서버 접근 주소 예는 `http://10.0.2.2:8000`이다. PC의 localhost와 emulator의 localhost는 다르다. 실기기는 접근 가능한 PC LAN 주소나 HTTPS endpoint를 사용한다. INTERNET 권한과 개발 HTTP 허용은 해당 단계에서 확인하며 개발 예외를 release에 그대로 적용하지 않는다. 서버 비밀키는 dart-define으로도 넣지 않는다.
 
