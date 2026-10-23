@@ -44,6 +44,7 @@ class FixtureBundle extends CachingAssetBundle {
 Future<void> tapText(WidgetTester tester, String text) async {
   final finder = find.text(text);
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
   if (text == '데모 검사 시작' && find.text('학습 단계 확인').evaluate().isNotEmpty) {

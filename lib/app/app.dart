@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../features/programs/program_repository.dart';
 import '../features/programs/program_journey_screen.dart';
+import '../features/programs/preview/quiz_preview_screen.dart';
 
 import '../features/screening/data/mock_screening_module.dart';
 import '../features/screening/data/placeholder_screening_module.dart';
@@ -167,6 +169,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         child: const Text('인지 건강 프로그램'),
       ),
+      if (kDebugMode)
+        TextButton.icon(
+          onPressed: _opening ? null : () => _open(const QuizPreviewGallery()),
+          icon: const Icon(Icons.science_outlined),
+          label: const Text('퀴즈 GUI 미리보기 (개발용)'),
+        ),
     ],
   );
 }

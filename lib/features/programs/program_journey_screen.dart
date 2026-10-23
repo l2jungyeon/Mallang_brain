@@ -1,11 +1,14 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../screening/domain/models.dart';
 import '../screening/domain/screening_plan.dart';
-import 'program_content.dart';
-import 'program_journey.dart';
+import 'adaptive_content.dart';
+import 'adaptive_program.dart';
+import 'adaptive_session.dart';
+import 'preview/quiz_preview_controller.dart';
+import 'preview/quiz_preview_screen.dart';
+import 'preview/quiz_preview_trials.dart';
 import 'program_repository.dart';
 
 class ProgramJourneyScreen extends StatefulWidget {
@@ -14,146 +17,143 @@ class ProgramJourneyScreen extends StatefulWidget {
     this.repository,
     this.result,
     this.clock,
+    this.history,
+    this.content = const LocalProgramContentRepository(),
+    this.policy = const ProgramPolicy(),
   });
   final ProgramRepository? repository;
   final ScreeningResult? result;
   final MonotonicClock? clock;
+  final ProgramHistoryRepository? history;
+  final ProgramContentRepository content;
+  final ProgramPolicy policy;
   @override
   State<ProgramJourneyScreen> createState() => _ProgramJourneyScreenState();
 }
 
-class _ProgramJourneyScreenState extends State<ProgramJourneyScreen>
-    with WidgetsBindingObserver {
-  Future<ProgramJourneyPlan>? _plan;
-  late ProgramRepository _repository;
-  ProgramJourneyController? _controller;
-  final _recall = TextEditingController();
-  Timer? _timer;
-  bool _asking = false;
-
+class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
+  Future<AdaptiveProgramPlan>? _plan;
+  late ProgramRepository repository;
+  late final ProgramHistoryRepository history;
+  AdaptiveProgramSession? session;
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    history = widget.history ?? MemoryProgramHistoryRepository.shared;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _repository =
+    repository =
         widget.repository ??
         MockProgramRepository(DefaultAssetBundle.of(context));
-    _plan ??= _load();
+    _plan ??= load();
   }
 
-  Future<ProgramJourneyPlan> _load() async =>
-      ProgramJourneyPlan.compose(await _repository.load(), widget.result);
-
-  void _start(ProgramJourneyPlan plan) {
-    if (_controller?.stage == JourneyStage.active ||
-        _controller?.stage == JourneyStage.feedback) {
-      return;
-    }
-    _controller ??= ProgramJourneyController(plan, clock: widget.clock)
-      ..addListener(_changed);
-    _recall.clear();
-    _controller!.start();
-    _timer?.cancel();
-    _timer = Timer.periodic(
-      const Duration(milliseconds: 50),
-      (_) => _controller?.tick(),
-    );
+  Future<AdaptiveProgramPlan> load() async => AdaptiveProgramPlan.compose(
+    await repository.load(),
+    widget.result,
+    history,
+    policy: widget.policy,
+    activities: widget.content.supported,
+  );
+  void changed() {
+    if (mounted) setState(() {});
   }
 
-  void _changed() {
-    if (!mounted) return;
-    if (_controller!.stage == JourneyStage.interrupted ||
-        _controller!.stage == JourneyStage.completed) {
-      _timer?.cancel();
-    }
+  void start(AdaptiveProgramPlan plan) {
+    if (session != null) return;
+    session = AdaptiveProgramSession(
+      plan,
+      history,
+      content: widget.content,
+      clock: widget.clock,
+      policy: widget.policy,
+    )..addListener(changed);
     setState(() {});
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
-      _controller?.interrupt();
-      _recall.clear();
-    }
+  void newRound() {
+    session?.removeListener(changed);
+    session?.dispose();
+    setState(() {
+      session = null;
+      _plan = load();
+    });
   }
 
-  Future<void> _leave() async {
-    if (_asking) return;
-    final active =
-        _controller?.stage == JourneyStage.active ||
-        _controller?.stage == JourneyStage.feedback;
-    if (active) {
-      _asking = true;
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('활동을 중단할까요?'),
-          content: const Text('현재 회차를 종료합니다. 다시 시작하면 새로운 회차로 진행합니다.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('계속 활동'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('활동 중단'),
-            ),
-          ],
-        ),
-      );
-      _asking = false;
-      if (leave != true || !mounted) return;
-      _controller?.interrupt();
-    }
-    if (mounted) Navigator.pop(context);
-  }
-
+  bool valid(AdaptiveProgramSession s, String key) =>
+      mounted &&
+      identical(session, s) &&
+      !s.completed &&
+      key == '${s.id}:${s.index}:${s.attempt}';
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
-    _controller?.removeListener(_changed);
-    _controller?.dispose();
-    _recall.dispose();
+    session?.removeListener(changed);
+    session?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _leave();
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('인지 건강 프로그램'),
-        leading: IconButton(
-          onPressed: _leave,
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '활동 나가기',
+  Widget build(BuildContext context) {
+    final s = session;
+    if (s != null && !s.completed) {
+      final b = s.block;
+      final key = '${s.id}:${s.index}:${s.attempt}';
+      return QuizPreviewScreen(
+        key: ValueKey(key),
+        spec: b.activity.spec,
+        training: true,
+        clock: s.clock,
+        suppliedTrials: s.trials,
+        position:
+            '활동 ${s.index + 1} / ${s.plan.blocks.length} · ${widget.result == null ? '다양한 영역 연습' : '데모 결과 기반 구성'}',
+        protocol: const PreviewProtocol(
+          learningMs: 3500,
+          gapMs: 750,
+          delayMs: 1500,
+          responseMs: 12000,
+          attentionDisplayMs: 2000,
+          limitGeneralResponses: false,
         ),
-      ),
+        nextTrial: (i) => s.makeTrial(i),
+        onObservation: (r) {
+          if (valid(s, key)) s.observe(r);
+        },
+        onLearningTrialCompleted: (trial) {
+          if (valid(s, key)) s.learnedTrial(trial);
+        },
+        onResponsePresented: () {
+          if (valid(s, key)) s.responsePresented();
+        },
+        onFinished: (_) {
+          if (valid(s, key)) s.finishBlock();
+        },
+        onRestart: () {
+          if (valid(s, key)) s.restartBlock();
+        },
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('인지 건강 프로그램')),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: FutureBuilder<ProgramJourneyPlan>(
+          children: [
+            if (s != null)
+              ...summary(s)
+            else
+              FutureBuilder<AdaptiveProgramPlan>(
                 future: _plan,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return Column(
                       children: [
-                        const Text('프로그램을 준비하지 못했습니다. 지원하는 활동과 연결 상태를 확인해주세요.'),
+                        const Text('프로그램을 준비하지 못했습니다. 연결 상태와 지원 활동을 확인해주세요.'),
                         OutlinedButton(
                           onPressed: () => setState(() {
-                            _plan = _load();
+                            _plan = load();
                           }),
                           child: const Text('다시 불러오기'),
                         ),
@@ -161,178 +161,161 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen>
                     );
                   }
                   if (!snapshot.hasData) {
-                    return const CircularProgressIndicator();
+                    return const Center(child: CircularProgressIndicator());
                   }
-                  final plan = snapshot.data!;
-                  final c = _controller;
+                  final p = snapshot.data!;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text('자체 한국어 데모 활동 · 임상 검사나 치료가 아닙니다.'),
-                      const SizedBox(height: 20),
-                      if (c == null) ...[
-                        const Text('오늘의 인지 활동', style: TextStyle(fontSize: 28)),
-                        Text(
-                          '${plan.items.length}개의 짧은 활동을 차례로 함께 진행합니다. 종류를 따로 선택할 필요가 없습니다.',
+                      const Text('오늘의 인지 활동', style: TextStyle(fontSize: 28)),
+                      Text(
+                        '예상 약 ${(p.expectedSeconds / 60).round()}분 · 실제 진행 시간에 맞춰 편하게 풀어보세요.',
+                      ),
+                      const Text('쉬운 문제부터 시작합니다. 활동별 오답률에 따라 난이도가 자동으로 조절됩니다.'),
+                      if (widget.result != null) const Text('데모 결과 · 실제 분석 아님'),
+                      Text(
+                        p.focusDomains.isEmpty
+                            ? '여러 영역을 골고루 연습하도록 구성했습니다.'
+                            : '${p.focusDomains.map(domainName).join('·')} 활동을 더 포함하고 다른 영역도 함께 연습합니다.',
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => start(p),
+                        child: const Text('시작!'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('돌아가기'),
+                      ),
+                      ExpansionTile(
+                        title: const Text('오늘의 활동 구성'),
+                        children: [
+                          for (final b in p.blocks)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                '${b.activity.spec.title}${b.phase == ProgramBlockPhase.learning
+                                    ? ' · 학습'
+                                    : b.phase == ProgramBlockPhase.recall
+                                    ? ' · 회상'
+                                    : ''}',
+                              ),
+                              subtitle: Text(
+                                '${domainName(b.activity.domain)} · ${b.activity.skills.map(skillName).join('·')}',
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (kDebugMode) ...[
+                        const Divider(),
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const QuizPreviewGallery(),
+                            ),
+                          ),
+                          child: const Text('20유형 중 선택해서 테스트'),
                         ),
-                        Text(
-                          widget.result == null ? '기본 순서로 다양한 활동을 경험합니다.' : '데모 결과의 추천을 참고해 활동 순서를 구성했습니다. 개인의 실제 인지 능력을 평가한 추천은 아닙니다.',
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const QuizPreviewTour(),
+                            ),
+                          ),
+                          child: const Text('전체 20유형 연속 테스트'),
                         ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: () => _start(plan),
-                          child: const Text('시작!'),
-                        ),
-                      ] else if (c.stage == JourneyStage.completed) ...[
-                        const Text('오늘 활동 완료', style: TextStyle(fontSize: 28)),
-                        Text('${c.responses.length}개 활동에 응답했습니다.'),
-                        const Text(
-                          '활동 기록은 선별검사 점수에 합산하지 않습니다. 서로 다른 활동의 정답률과 시간을 하나의 인지 점수로 계산하지 않습니다.',
-                        ),
-                        FilledButton(
-                          onPressed: () => _start(plan),
-                          child: const Text('새 회차 시작'),
-                        ),
-                      ] else if (c.stage == JourneyStage.interrupted) ...[
-                        const Text('활동이 중단되었습니다. 이번 회차는 완료로 처리하지 않습니다.'),
-                        FilledButton(
-                          onPressed: () => _start(plan),
-                          child: const Text('처음부터 다시'),
-                        ),
-                      ] else ...[
-                        LinearProgressIndicator(value: c.progress),
-                        Text('활동 ${c.index + 1} / ${plan.items.length}'),
-                        const SizedBox(height: 20),
-                        ..._activity(c),
                       ],
-                      const SizedBox(height: 24),
-                      TextButton(onPressed: _leave, child: const Text('돌아가기')),
                     ],
                   );
                 },
               ),
-            ),
-          ),
+          ],
         ),
       ),
-    ),
-  );
-
-  List<Widget> _activity(ProgramJourneyController c) {
-    final item = c.current;
-    final id = item.id;
-    if (c.stage == JourneyStage.feedback) {
-      final response = c.responses.last;
-      return [
-        Text(
-          response.correct == true ? '잘했어요!' : '응답을 기록했습니다.',
-          style: const TextStyle(fontSize: 26),
-        ),
-        if (item.kind == ActivityKind.choice)
-          Text('정답: ${item.choices[item.answer]}'),
-        if (item.kind == ActivityKind.memory)
-          Text(
-            '떠올린 단어: ${response.recalledCount} / ${activityMemoryWords.length}개',
-          ),
-        if (item.kind == ActivityKind.reaction)
-          Text(
-            response.timedOut
-                ? '이번에는 반응 시간이 기록되지 않았습니다.'
-                : '반응 시간: ${response.reactionMs} ms · 기기와 화면 갱신의 영향을 받습니다.',
-          ),
-        FilledButton(
-          onPressed: () {
-            _recall.clear();
-            c.next(id);
-          },
-          child: Text(c.index == c.plan.items.length - 1 ? '활동 마치기' : '다음 활동'),
-        ),
-      ];
-    }
-    return [
-      Text(item.prompt, style: const TextStyle(fontSize: 24)),
-      const SizedBox(height: 20),
-      if (item.kind == ActivityKind.choice) ...[
-        if (item.stimulus.isNotEmpty)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              item.stimulus,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 36,
-                fontFamily: item.grid ? 'monospace' : null,
-                color: item.inkColor == null ? null : Color(item.inkColor!),
-              ),
-            ),
-          ),
-        for (var i = 0; i < item.choices.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: OutlinedButton(
-              onPressed: () => c.choose(id, i),
-              child: Text(
-                item.choices[i],
-                style: TextStyle(
-                  fontSize: item.grid ? 28 : 20,
-                  fontFamily: item.grid ? 'monospace' : null,
-                ),
-              ),
-            ),
-          ),
-      ],
-      if (item.kind == ActivityKind.memory &&
-          c.memoryPhase == MemoryPhase.learning) ...[
-        const Text('단어를 살펴본 뒤 준비되면 가려주세요. 시간 제한이 없는 데모 학습입니다.'),
-        Text(
-          activityMemoryWords.join(' · '),
-          style: const TextStyle(fontSize: 28),
-        ),
-        FilledButton(
-          onPressed: () => c.beginRecall(id),
-          child: const Text('단어 가리기'),
-        ),
-      ],
-      if (item.kind == ActivityKind.memory &&
-          c.memoryPhase == MemoryPhase.recall) ...[
-        TextField(
-          controller: _recall,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: '기억한 단어',
-            hintText: '공백이나 쉼표로 구분하세요',
-          ),
-        ),
-        FilledButton(
-          onPressed: () {
-            c.recall(id, _recall.text);
-            _recall.clear();
-          },
-          child: const Text('회상 완료'),
-        ),
-      ],
-      if (item.kind == ActivityKind.reaction) ...[
-        const Text('데모 설정: 시작 후 대기, 초록 원 표시 후 10초 이내 반응. 임상 기준이 아닙니다.'),
-        if (c.earlyTaps > 0) const Text('초록 원이 보이기 전에 눌렀어요. 다시 시작해주세요.'),
-        if (c.reactionPhase == ReactionPhase.ready)
-          FilledButton(
-            onPressed: () => c.startReaction(id),
-            child: const Text('준비 시작'),
-          )
-        else ...[
-          Text(
-            c.reactionPhase == ReactionPhase.signal ? '●' : '기다려주세요',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 48,
-              color: c.reactionPhase == ReactionPhase.signal
-                  ? const Color(0xff17833a)
-                  : null,
-            ),
-          ),
-          FilledButton(onPressed: () => c.react(id), child: const Text('반응')),
-        ],
-      ],
-    ];
+    );
   }
+
+  List<Widget> summary(AdaptiveProgramSession s) => [
+    const Text('오늘 활동 완료', style: TextStyle(fontSize: 28)),
+    const Text('오늘 수행한 활동과 다음 시작 수준을 확인하세요.'),
+    for (final kind in s.initialLevels.keys)
+      Builder(
+        builder: (context) {
+          final activity = programActivities.firstWhere((a) => a.kind == kind);
+          final records = s.records
+              .where((r) => r.kind == kind && !r.observation.practice)
+              .toList();
+          int count(PreviewResponseStatus status) =>
+              records.where((r) => r.observation.status == status).length;
+          final answered = records
+              .where(
+                (r) => r.observation.status == PreviewResponseStatus.answered,
+              )
+              .toList();
+          return ExpansionTile(
+            title: Text(activity.spec.title),
+            subtitle: Text(
+              '시작 수준 ${s.initialLevels[kind]! + 1} → 다음 수준 ${history.level(kind) + 1}',
+            ),
+            children: [
+              Text(
+                '응답 ${answered.length} · 정답 ${answered.where((r) => r.success == true).length} · 오답 ${answered.where((r) => r.success == false).length}',
+              ),
+              Text(
+                '모름 ${count(PreviewResponseStatus.unknown)} · 건너뜀 ${count(PreviewResponseStatus.skipped)} · 시간 경과 ${count(PreviewResponseStatus.timedOut)} · 중단 ${count(PreviewResponseStatus.interrupted)}',
+              ),
+              for (final r in records) PreviewResultCard(r.observation),
+            ],
+          );
+        },
+      ),
+    for (final m in s.memories.values)
+      if (m.actualDelayMs != null)
+        Text('학습 후 회상까지 실제 간격: ${(m.actualDelayMs! / 1000).round()}초'),
+    const Text('다음 회차에도 여러 활동을 섞고 유형별 자동 난이도를 이어갑니다.'),
+    FilledButton(onPressed: newRound, child: const Text('새 회차 시작')),
+    TextButton(
+      onPressed: () => Navigator.pop(context),
+      child: const Text('돌아가기'),
+    ),
+  ];
 }
+
+String domainName(String id) =>
+    const {
+      'visuospatial': '시공간',
+      'executive_function': '계획·집행',
+      'language': '언어',
+      'semantic_memory': '의미기억',
+      'episodic_memory': '일화기억',
+      'processing_speed': '처리속도',
+      'attention': '주의',
+    }[id] ??
+    id;
+
+String skillName(String id) =>
+    const {
+      'rotation': '도형 회전',
+      'spatial_memory': '공간 기억',
+      'sequence_memory': '순서 기억',
+      'planning': '계획',
+      'inhibition': '반응 조절',
+      'rule_switching': '규칙 전환',
+      'interference_control': '집중',
+      'semantic_relation': '의미 관계',
+      'word_recognition': '단어 찾기',
+      'semantic_retrieval': '지식 찾기',
+      'delayed_recall': '기억 떠올리기',
+      'associative_memory': '짝 기억',
+      'recognition': '단어 기억',
+      'semantic_association': '연관 단어',
+      'response_initiation': '반응',
+      'response_selection': '반응 선택',
+      'symbol_matching': '기호 대응',
+      'sustained_attention': '주의 유지',
+      'target_detection': '표적 찾기',
+      'spatial_attention': '공간 주의',
+    }[id] ??
+    id;

@@ -7,6 +7,10 @@ import 'package:mallang_brain/features/programs/program_content.dart';
 import 'package:mallang_brain/features/programs/program_journey.dart';
 import 'package:mallang_brain/features/programs/program_journey_screen.dart';
 import 'package:mallang_brain/features/programs/program_repository.dart';
+import 'package:mallang_brain/features/programs/adaptive_content.dart';
+import 'package:mallang_brain/features/programs/adaptive_program.dart';
+import 'package:mallang_brain/features/programs/preview/quiz_preview_content.dart';
+import 'package:mallang_brain/features/programs/preview/quiz_preview_trials.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
@@ -36,7 +40,70 @@ class _Repository implements ProgramRepository {
       catalogue().firstWhere((p) => p.id == id);
 }
 
+class _OneType implements ProgramContentRepository {
+  @override
+  List<ProgramActivity> get supported => [
+    programActivities.firstWhere((a) => a.kind == PreviewKind.analogy),
+  ];
+  @override
+  PreviewTrial create(
+    ProgramActivity activity,
+    int level,
+    int seed, {
+    bool practice = false,
+    ProgramBlockPhase phase = ProgramBlockPhase.activity,
+    List<String>? learnedWords,
+  }) => PreviewTrial(
+    id: 'question_$seed',
+    level: level,
+    practice: practice,
+    condition: '생활 관계',
+    text: '연필은 쓰기, 가위는?',
+    choices: const ['자르기', '듣기'],
+    answer: 0,
+  );
+}
+
 void main() {
+  test('different evaluated demo domains reorder the same activity set', () {
+    List<String> composeFor(String? priority) {
+      final json = jsonDecode(
+        File('assets/mock/screening_completed.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      json['recommendations'] = <dynamic>[];
+      for (final row in json['domains'] as List) {
+        row['level'] = row['domain_id'] == priority
+            ? 'demo_practice_suggested'
+            : 'demo_example';
+      }
+      return ProgramJourneyPlan.compose(
+        catalogue(),
+        ScreeningResult.fromJson(json),
+      ).items.map((item) => item.id).toList();
+    }
+
+    final baseline = composeFor(null);
+    for (final domain in [
+      'visuospatial',
+      'executive_function',
+      'language',
+      'semantic_memory',
+    ]) {
+      final ids = composeFor(domain);
+      expect(
+        activityItems.firstWhere((item) => item.id == ids.first).domain,
+        domain,
+      );
+      expect(ids.toSet(), baseline.toSet());
+      expect(ids.length, 13);
+    }
+    // A level label on an unassessed domain must not promote it.
+    for (final domain in ['episodic_memory', 'processing_speed', 'attention']) {
+      expect(composeFor(domain), baseline);
+    }
+    expect(composeFor('language'), isNot(composeFor('visuospatial')));
+  });
+
   test('composer covers all seven domains, prioritizes approved recommendations, keeps result intact', () {
     final result = ScreeningResult.fromJson(
       jsonDecode(
@@ -167,7 +234,7 @@ void main() {
   });
 
   testWidgets(
-    'start once flows through all activities to completion, no domain selection, supports restart',
+    'activities start without practice or manual controls; summary and next round retain automatic level',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2.0;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -175,39 +242,33 @@ void main() {
       final clock = _Clock();
       await tester.pumpWidget(
         MaterialApp(
-          home: ProgramJourneyScreen(repository: repository, clock: clock),
+          home: ProgramJourneyScreen(
+            repository: repository,
+            clock: clock,
+            content: _OneType(),
+            history: MemoryProgramHistoryRepository(),
+            policy: const ProgramPolicy(targetSeconds: 100, minimumTypes: 1),
+          ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('인지 프로그램 목록'), findsNothing);
       await _tap(tester, '시작!');
-      for (final item in activityItems) {
-        expect(find.text(item.prompt), findsOneWidget);
-        if (item.kind == ActivityKind.choice) {
-          await _tap(tester, item.choices[item.answer]);
-        } else if (item.kind == ActivityKind.memory) {
-          await _tap(tester, '단어 가리기');
-          expect(find.text(activityMemoryWords.join(' · ')), findsNothing);
-          await tester.enterText(find.byType(TextField), '사과 기차');
-          await _tap(tester, '회상 완료');
-        } else {
-          await _tap(tester, '준비 시작');
-          clock.now += 1600;
-          await tester.pump(const Duration(milliseconds: 60));
-          clock.now += 150;
-          await _tap(tester, '반응');
-        }
-        await _tap(tester, item == activityItems.last ? '활동 마치기' : '다음 활동');
+      expect(find.text('연습 시작'), findsNothing);
+      expect(find.text('더 쉽게'), findsNothing);
+      expect(find.text('조금 더 어렵게'), findsNothing);
+      await _tap(tester, '활동 시작');
+      for (var i = 0; i < 6; i++) {
+        await _tap(tester, '자르기');
+        expect(find.text('더 쉽게'), findsNothing);
+        expect(find.text('조금 더 어렵게'), findsNothing);
+        await _tap(tester, i == 5 ? '활동 결과 보기' : '다음 문제');
       }
+      await _tap(tester, '다음 활동');
       expect(find.text('오늘 활동 완료'), findsOneWidget);
       expect(repository.loads, 1);
       await _tap(tester, '새 회차 시작');
-      expect(find.text('활동 1 / 13'), findsOneWidget);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-      expect(find.text('처음부터 다시'), findsOneWidget);
-      expect(find.text('오늘 활동 완료'), findsNothing);
+      expect(find.text('시작!'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -223,7 +284,15 @@ void main() {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (_) => ProgramJourneyScreen(repository: repository),
+                  builder: (_) => ProgramJourneyScreen(
+                    repository: repository,
+                    content: _OneType(),
+                    history: MemoryProgramHistoryRepository(),
+                    policy: const ProgramPolicy(
+                      targetSeconds: 100,
+                      minimumTypes: 1,
+                    ),
+                  ),
                 ),
               ),
               child: const Text('열기'),
@@ -236,13 +305,16 @@ void main() {
       repository.fail = false;
       await _tap(tester, '다시 불러오기');
       await _tap(tester, '시작!');
+      await _tap(tester, '활동 시작');
       await tester.tap(find.byTooltip('활동 나가기'));
       await tester.pumpAndSettle();
-      await _tap(tester, '계속 활동');
-      expect(find.text('활동 1 / 13'), findsOneWidget);
+      await _tap(tester, '화면으로 돌아가기');
+      expect(find.textContaining('테스트 중단'), findsOneWidget);
+      await _tap(tester, '이 활동 다시 시작');
+      await _tap(tester, '활동 시작');
       await tester.tap(find.byTooltip('활동 나가기'));
       await tester.pumpAndSettle();
-      await _tap(tester, '활동 중단');
+      await _tap(tester, '중단하기');
       expect(find.text('열기'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },

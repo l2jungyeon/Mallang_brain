@@ -1,5 +1,16 @@
 # 02. Flutter 구조와 데이터 모델
 
+## 다영역·적응형 프로그램 — 2026-10-23
+
+- `program_journey_screen.dart`는 홈/결과의 공통 진입점이다. HTTP 카탈로그 실패는 오류·재시도로 유지하고 로컬 성공으로 바꾸지 않는다.
+- `adaptive_program.dart`: 20유형 capability·영역·세부 능력, 검사 근거 매핑, 예상 900초 회차, 오답률 자동 난이도 정책, 수행·시간 이력 repository. 정오 판정된 answered만 오답률 분모로 사용한다. 평가된 영역과 성공한 supporting task만 보강 근거로 사용한다. 미평가는 일반 영역으로 함께 활동한다.
+- `adaptive_content.dart`: `ProgramContentRepository`가 고정 문항과 seeded 생성 문제를 동일한 `PreviewTrial`로 공급한다. id/수준/연습 여부/자극·정답·학습·행렬 크기·기둥 상태·시간 조건과 `ProgramActivity`의 영역/skills/예상 시간/출처/언어/버전을 사용한다. 새 데이터셋은 이 repository 구현으로 연결한다.
+- `adaptive_session.dart`: 고유 회차·block·재시도 ID, 중복 기록 차단, 본 활동의 다음 문제 생성, 선행 학습/회상과 실제 간격. 별도 연습 문제·수동 난이도 API는 제공하지 않는다. 단어 묶음은 회상까지 유지하고 유형별 오답률로 다음 문제의 수준을 독립 관리한다.
+- `preview/`의 controller·renderer를 실제 프로그램에서도 재사용한다. 일반 응답은 자율 시간, 무반응 판정이 있는 주의·억제만 12초 창이다. 표시 post-frame 후 monotonic clock 측정, 고정 하단 응답 패널, background/뒤로가기 중단을 적용한다.
+- `MemoryProgramHistoryRepository.shared`: 앱 실행 중 회차 사이의 난이도·관찰 창·시행 기록·시간 추정을 이어준다. 프로세스 종료 복원/DB 저장은 없다. 원본 입력 문자열·음성·그림·전사문은 프로그램 이력에 저장하지 않고 screening 점수도 수정하지 않는다.
+
+기존 `program_journey.dart`는 이전 13활동의 회귀 참조로 남고 앱 라우트에서는 새 흐름을 사용한다. 아래 이전 단계 설명보다 이 절이 우선한다.
+
 ## Mock 분석과 OpenAI 설명 분리
 
 backend/app/guidelines.py의 설정/Responses provider/서비스/출력 검증을 분리했다. 분석 job의 불변 snapshot으로 검사·영역 상태만 allowlist하여 보내고 원본·식별자·점수·자유 텍스트는 제외한다. 서버가 result_revision과 LLM 출처·모델·프롬프트/스키마 버전을 붙인다. LLM은 분석 상태/추천/점수를 변경하지 않는다.
@@ -8,7 +19,7 @@ backend/app/guidelines.py의 설정/Responses provider/서비스/출력 검증�
 
 선택적 GuidelineRetryModule을 ApiScreeningModule과 placeholder adapter가 제공한다. ScreeningController는 SessionStage.result를 유지한 채 가이드라인을 별도 조회하고 세션 generation/revision으로 늦은 응답을 막는다. UI는 고정 Mock 설명과 OpenAI가 Mock을 설명한 경우를 구분한다. 기본 GUIDELINE_MODE=mock은 기존 경로를 유지한다. 아래 LLM 미구현 절은 과거 기록이다.
 
-## 최신 결과·프로그램 통합 흐름
+## 이전 결과·13활동 통합 흐름 — 현재 실행기는 상단 참고
 
 ScreeningFlow의 결과 아래 GuidelineContent를 직접 배치한다. 별도 가이드라인/영역별 활동 목록 라우트는 제거하고 홈과 결과 모두 ProgramJourneyScreen으로 연결한다. ProgramRepository의 로컬/HTTP 카탈로그는 그대로 주입하며 오류는 재시도로 표시한다.
 
