@@ -6,6 +6,7 @@ import 'adaptive_program.dart';
 import 'program_content.dart';
 import 'preview/quiz_preview_content.dart';
 import 'preview/quiz_preview_trials.dart';
+import 'korean_content_bank.dart';
 
 /// Boundary for a reviewed fixed bank or seeded generator supplied later.
 abstract class ProgramContentRepository {
@@ -133,17 +134,13 @@ class LocalProgramContentRepository implements ProgramContentRepository {
         t = fixed[seed % fixed.length];
         if (level == 0) t = reduceChoices(t, 2);
       case PreviewKind.lexical:
-        const words = [
-          ['눈', '문', '손', '집', '바누덥', '도누멉'],
-          ['사과', '기차', '모자', '우산', '바누덥', '도누멉'],
-        ];
-        final pool = words[level];
+        final pool = koreanLexicalPairs;
         final i = seed % pool.length;
         t = PreviewTrial(
           condition: '단어 찾기',
-          text: pool[i],
+          text: pool[i].word,
           choices: const ['단어', '비단어'],
-          answer: i < 4 ? 0 : 1,
+          answer: pool[i].isWord ? 0 : 1,
         );
       case PreviewKind.freeRecall:
         if (phase == ProgramBlockPhase.recall &&
@@ -153,7 +150,7 @@ class LocalProgramContentRepository implements ProgramContentRepository {
         final words = phase == ProgramBlockPhase.recall
             ? learnedWords!
             : (List<String>.of(
-                activityMemoryWords,
+                koreanRecallWords,
               )..shuffle(random)).take(level + 1).toList();
         t = PreviewTrial(
           condition: phase == ProgramBlockPhase.learning
@@ -164,14 +161,7 @@ class LocalProgramContentRepository implements ProgramContentRepository {
           recallOnly: phase == ProgramBlockPhase.recall,
         );
       case PreviewKind.pairedRecall:
-        const pairs = [
-          ('열쇠', '서랍'),
-          ('우산', '가방'),
-          ('안경', '식탁'),
-          ('모자', '상자'),
-          ('책', '책장'),
-          ('신발', '현관'),
-        ];
+        const pairs = koreanMemoryPairs;
         final start = seed % pairs.length;
         final selected = List.generate(
           level + 1,
@@ -385,7 +375,17 @@ List<PreviewTrial> legacyChoiceTrials(PreviewKind kind) {
         ),
       )
       .toList();
-  return [...fromLegacy, ...buildPreviewTrials(kind, 0)];
+  final bankKind = kind == PreviewKind.analogy ? 'analogy' : 'trivia';
+  final fromBank = koreanItemsOf(bankKind).map(
+    (item) => PreviewTrial(
+      id: item.id,
+      condition: '한국어 ${kind == PreviewKind.analogy ? '관계 유추' : '생활 문항'}',
+      text: item.prompt,
+      choices: item.choices,
+      answer: item.answer,
+    ),
+  );
+  return [...fromLegacy, ...fromBank];
 }
 
 /// Breadth-first legal-move search establishes the actual minimum distance.
