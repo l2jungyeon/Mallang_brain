@@ -10,6 +10,7 @@ import 'preview/quiz_preview_controller.dart';
 import 'preview/quiz_preview_screen.dart';
 import 'preview/quiz_preview_trials.dart';
 import 'program_repository.dart';
+import 'training_catalog.dart';
 
 class ProgramJourneyScreen extends StatefulWidget {
   const ProgramJourneyScreen({
@@ -206,6 +207,10 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
                             ),
                         ],
                       ),
+                      ExpansionTile(
+                        title: const Text('콘텐츠 출처와 이용 조건'),
+                        children: [SelectableText(TrainingCatalog.notice)],
+                      ),
                       if (kDebugMode) ...[
                         const Divider(),
                         TextButton(
@@ -215,7 +220,7 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
                               builder: (_) => const QuizPreviewGallery(),
                             ),
                           ),
-                          child: const Text('20유형 중 선택해서 테스트'),
+                          child: const Text('유형별 화면 테스트'),
                         ),
                         TextButton(
                           onPressed: () => Navigator.push(
@@ -224,7 +229,9 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
                               builder: (_) => const QuizPreviewTour(),
                             ),
                           ),
-                          child: const Text('전체 20유형 연속 테스트'),
+                          child: Text(
+                            '전체 ${programActivities.length}유형 연속 테스트',
+                          ),
                         ),
                       ],
                     ],
@@ -317,5 +324,13 @@ String skillName(String id) =>
       'sustained_attention': '주의 유지',
       'target_detection': '표적 찾기',
       'spatial_attention': '공간 주의',
+      'lexical_retrieval': '이름 떠올리기',
+      'word_picture_matching': '그림과 말 연결',
+      'sentence_comprehension': '문장 이해',
+      'categorization': '분류',
+      'story_memory': '이야기 기억',
+      'construction': '모양 구성',
+      'spatial_planning': '공간 계획',
+      'visual_search': '모양 찾기',
     }[id] ??
     id;

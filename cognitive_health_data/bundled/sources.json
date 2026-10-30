@@ -1,0 +1,200 @@
+{
+  "MP": {
+    "metadata": {
+      "files": [
+        {
+          "id": 34462376,
+          "name": "MultiPic Dataset Pictures.zip",
+          "size": 15534754,
+          "is_link_only": false,
+          "download_url": "https://ndownloader.figshare.com/files/34462376",
+          "supplied_md5": "05d576264782fef90bad2c78467ed846",
+          "computed_md5": "05d576264782fef90bad2c78467ed846",
+          "mimetype": "application/zip"
+        },
+        {
+          "id": 36080381,
+          "name": "Color Variations of MultiPic Dataset Pictures .zip",
+          "size": 31111660,
+          "is_link_only": false,
+          "download_url": "https://ndownloader.figshare.com/files/36080381",
+          "supplied_md5": "0c95411f02f473e442faa5dc44e826ee",
+          "computed_md5": "0c95411f02f473e442faa5dc44e826ee",
+          "mimetype": "application/zip"
+        },
+        {
+          "id": 61770301,
+          "name": "MultiPic Dataset Open Materials.xlsx",
+          "size": 1101960,
+          "is_link_only": false,
+          "download_url": "https://ndownloader.figshare.com/files/61770301",
+          "supplied_md5": "48cc30004e691080b119fa3eed1b1afd",
+          "computed_md5": "48cc30004e691080b119fa3eed1b1afd",
+          "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 61770304,
+          "name": "MultiPic Dataset Open Materials.csv",
+          "size": 1071940,
+          "is_link_only": false,
+          "download_url": "https://ndownloader.figshare.com/files/61770304",
+          "supplied_md5": "0cd0109aaab789b27c6d715419d7fef2",
+          "computed_md5": "0cd0109aaab789b27c6d715419d7fef2",
+          "mimetype": "text/csv"
+        }
+      ],
+      "folder_structure": {},
+      "authors": [
+        {
+          "id": 2807179,
+          "full_name": "Jon Andoni Duñabeitia",
+          "first_name": "Jon Andoni",
+          "last_name": "Duñabeitia",
+          "is_active": true,
+          "url_name": "Jon_Andoni_Du_abeitia",
+          "orcid_id": "0000-0002-3312-8559"
+        }
+      ],
+      "custom_fields": [],
+      "figshare_url": "https://figshare.com/articles/dataset/Untitled_Item/19328939",
+      "download_disabled": false,
+      "description": "<p dir=\"ltr\">Database of name agreement and familiarity for a set of 500 colored pictures of concrete objects in 36 different languages (i.e., American English, Australian English, Basque, Belgium Dutch, Brazilian Portuguese, British English, Cantonese, Catalan, Cypriot Greek, Czech, European Portuguese, Finnish, French, Galician, German, Greek, Hebrew, Hungarian, Italian, Korean, Lebanese Arabic, Malay, Malay English, Mandarin Chinese, Netherlands Dutch, Norwegian, Polish, Quebec French, Rioplatense Spanish, Russian, Serbian, Slovak, Spanish, Turkish, Ukrainian, Welsh).</p>",
+      "funding": null,
+      "funding_list": [],
+      "version": 9,
+      "status": "public",
+      "size": 48820314,
+      "created_date": "2026-02-10T09:16:03Z",
+      "modified_date": "2026-10-27T07:59:23Z",
+      "is_public": true,
+      "is_confidential": false,
+      "is_metadata_record": false,
+      "confidential_reason": "",
+      "metadata_reason": "",
+      "license": {
+        "value": 1,
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "tags": [
+        "MultiPic",
+        "Picture Database",
+        "Multilingual data",
+        "Name agreement",
+        "familiarity",
+        "Psychology and Cognitive Sciences not elsewhere classified",
+        "Cognitive Science not elsewhere classified"
+      ],
+      "keywords": [
+        "MultiPic",
+        "Picture Database",
+        "Multilingual data",
+        "Name agreement",
+        "familiarity",
+        "Psychology and Cognitive Sciences not elsewhere classified",
+        "Cognitive Science not elsewhere classified"
+      ],
+      "categories": [
+        {
+          "id": 30418,
+          "title": "Other psychology not elsewhere classified",
+          "parent_id": 30415,
+          "path": "/30292/30415/30418",
+          "source_id": "529999",
+          "taxonomy_id": 100
+        },
+        {
+          "id": 30391,
+          "title": "Cognitive and computational psychology not elsewhere classified",
+          "parent_id": 30370,
+          "path": "/30292/30370/30391",
+          "source_id": "520499",
+          "taxonomy_id": 100
+        }
+      ],
+      "references": [],
+      "has_linked_file": false,
+      "citation": "Duñabeitia, Jon Andoni (2022). MultiPic: Multilingual Picture Database. figshare. Dataset. https://doi.org/10.6084/m9.figshare.19328939.v9",
+      "related_materials": [],
+      "is_embargoed": false,
+      "embargo_date": null,
+      "embargo_type": "file",
+      "embargo_title": "",
+      "embargo_reason": "",
+      "embargo_options": [],
+      "id": 19328939,
+      "title": "MultiPic: Multilingual Picture Database",
+      "doi": "10.6084/m9.figshare.19328939.v9",
+      "handle": "",
+      "url": "https://api.figshare.com/v2/articles/19328939",
+      "published_date": "2026-02-10T09:16:03Z",
+      "thumb": "",
+      "defined_type": 3,
+      "defined_type_name": "dataset",
+      "group_id": null,
+      "url_private_api": "https://api.figshare.com/v2/account/articles/19328939",
+      "url_public_api": "https://api.figshare.com/v2/articles/19328939",
+      "url_private_html": "https://figshare.com/account/articles/19328939",
+      "url_public_html": "https://figshare.com/articles/dataset/Untitled_Item/19328939",
+      "timeline": {
+        "posted": "2026-02-10T09:16:03",
+        "firstOnline": "2022-03-09"
+      },
+      "resource_title": null,
+      "resource_doi": null
+    },
+    "selected_concepts": 60
+  },
+  "SBC": {
+    "0001": {
+      "id": "0001",
+      "title": "아주 키가 큰 아저씨",
+      "url": "https://www.storybookscanada.ca/stories/ko/0001/",
+      "license": "CC-BY-3.0",
+      "credits": [
+        "Cornelius Gulere",
+        "Catherine Groenewald",
+        "Michelle Kim"
+      ],
+      "sha256": "bb02f5e8c630351419db0e1d793489b4100c542ab926c8e9242abfc3d480d43b"
+    },
+    "0087": {
+      "id": "0087",
+      "title": "나는 책 읽기를 좋아해요!",
+      "url": "https://www.storybookscanada.ca/stories/ko/0087/",
+      "license": "CC-BY-3.0",
+      "credits": [
+        "Letta Machoga",
+        "Wiehan de Jager",
+        "Michelle Kim"
+      ],
+      "sha256": "6a8fb312dca5320b1b929905ff28faba5bcb1b76955c02e9d715bfd8101a104c"
+    },
+    "0294": {
+      "id": "0294",
+      "title": "할머니의 바나나들",
+      "url": "https://www.storybookscanada.ca/stories/ko/0294/",
+      "license": "CC-BY-3.0",
+      "credits": [
+        "Ursula Nafula",
+        "Catherine Groenewald",
+        "Michelle Kim"
+      ],
+      "sha256": "25ea696f6e7ceb73c9bbc2ae1c58aa8e0cf43511721c1f233ab7eb7b436c62cb"
+    }
+  },
+  "APP": {
+    "license": "MIT",
+    "author": "Mallang Brain",
+    "changes": "Original Korean questions and independently written task generators"
+  },
+  "deferred": {
+    "KRD": "bulk download exceeded 80 MB development cap; no entries imported",
+    "KN14": "CC-BY-NC; permission required for commercial use",
+    "KN15": "CC-BY-NC; permission required for commercial use",
+    "CNT": "not needed for first bounded image pack",
+    "KLP": "download/license unconfirmed",
+    "HR": "asset permission unconfirmed",
+    "ARA": "noncommercial conditions; not bundled"
+  }
+}

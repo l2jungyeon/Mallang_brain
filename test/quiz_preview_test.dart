@@ -13,6 +13,10 @@ import 'package:mallang_brain/features/programs/preview/quiz_preview_trials.dart
 import 'package:mallang_brain/features/programs/preview/quiz_preview_visuals.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
+import 'training_test_support.dart';
+
+import 'package:mallang_brain/features/programs/training_catalog.dart';
+
 class FakePreviewClock implements MonotonicClock {
   int now = 0;
   @override
@@ -20,7 +24,7 @@ class FakePreviewClock implements MonotonicClock {
 }
 
 QuizPreviewSpec spec(PreviewKind kind) =>
-    quizPreviewSpecs.firstWhere((s) => s.kind == kind);
+    const QuizPreviewRepository().load().firstWhere((s) => s.kind == kind);
 QuizPreviewController create(PreviewKind kind, FakePreviewClock clock) =>
     QuizPreviewController(spec(kind), clock: clock, random: Random(7));
 void advance(QuizPreviewController c, FakePreviewClock clock, int ms) {
@@ -31,7 +35,10 @@ void advance(QuizPreviewController c, FakePreviewClock clock, int ms) {
 
 void toResponse(QuizPreviewController c, FakePreviewClock clock) {
   for (var i = 0; c.stage != PreviewStage.response && i < 100; i++) {
-    if (c.spec.kind == PreviewKind.matrixRotation &&
+    if (c.stage == PreviewStage.learning && c.trial.manualLearning) {
+      c.acknowledgeFrame(c.revision);
+      c.completeStudy();
+    } else if (c.spec.kind == PreviewKind.matrixRotation &&
         c.stage == PreviewStage.learning) {
       c.acknowledgeFrame(c.revision);
       c.completePatternLearning();
@@ -68,37 +75,39 @@ List<(int, int)> solveTower(List<List<int>> start, List<List<int>> goal) {
 }
 
 void main() {
-  test(
-    'all 21 sources represented, Korean DRM translation retains list structure',
-    () {
-      final data = jsonDecode(
-        File('cognitive_quizzes_7_domains/domain_index.json')
-            .readAsStringSync(),
-      ) as Map;
-      final paths = <String>{
-        for (final d in data['domains'] as List)
-          for (final r in d['resources'] as List) r['path'] as String,
-      };
-      expect(quizPreviewSpecs.length, 20);
-      expect(quizPreviewSpecs.expand((s) => s.sourcePaths).toSet(), paths);
-      final drm = jsonDecode(
-        File(
-          'cognitive_quizzes_7_domains/stimuli/episodic_memory/drm_word_lists.json',
-        ).readAsStringSync(),
-      ) as Map;
+  test('retained references resolve and all registered Korean activities are reachable', () {
+    final data = jsonDecode(
+      File('cognitive_health_data/references/domain_index.json')
+          .readAsStringSync(),
+    ) as Map;
+    final paths = <String>{
+      for (final d in data['domains'] as List)
+        for (final r in d['resources'] as List) r['path'] as String,
+    };
+    final specs = const QuizPreviewRepository().load();
+    expect(specs.map((s) => s.kind).toSet(), PreviewKind.values.toSet());
+    for (final path in specs.expand((s) => s.sourcePaths).toSet()) {
       expect(
-        drmStudyWords.length,
-        ((drm['lists'] as List).first['word_list'] as List).length,
+        FileSystemEntity.typeSync(path),
+        isNot(FileSystemEntityType.notFound),
+        reason: path,
       );
-      expect(drmStudyWords.toSet().length, 15);
-      expect(
-        drmStudyWords.every((word) => RegExp(r'^[가-힣]+$').hasMatch(word)),
-        isTrue,
-      );
-      expect(drmStudyWords, containsAll(['남자', '나라']));
-      expect(drmStudyWords, isNot(contains('시민')));
-    },
-  );
+    }
+    expect(
+      paths.any(
+        (p) =>
+            p.startsWith('sources/analogy_questions') ||
+            p.startsWith('sources/OpenTriviaQA'),
+      ),
+      false,
+    );
+    for (final e in TrainingCatalog.of(PreviewKind.recognition)) {
+      final p = e['stimulus'];
+      final study = p['learning'] as List;
+      expect(study.toSet().length, study.length);
+      expect(study, isNot(contains(p['lure'])));
+    }
+  });
 
   test('PCPT and Vigilance have different original go/no-go rules', () {
     final cpt = buildPreviewTrials(PreviewKind.continuousAttention, 0);
@@ -224,7 +233,9 @@ void main() {
         final count = c.trials.length;
         while (c.stage != PreviewStage.completed) {
           toResponse(c, clock);
-          if (kind == PreviewKind.corsi) {
+          if (completeAddedTraining(c)) {
+            // Self-check, reconstruction, and tile rotation use their own inputs.
+          } else if (kind == PreviewKind.corsi) {
             for (final p in c.expectedSequence) {
               c.tapPosition(p);
             }
@@ -362,8 +373,8 @@ void main() {
       c.choose(0);
       c.next();
       toResponse(c, clock);
-      expect(c.trial.text, '시민');
-      c.choose(0);
+      expect(c.trial.learning, isNot(contains(c.trial.text)));
+      c.choose(1 - c.trial.answer!);
       expect(c.observations.last.correct, isFalse);
       expect(c.observations.last.lureFalseAlarm, isTrue);
     },
@@ -384,7 +395,7 @@ void main() {
     expect(c.observations.single.correct, isNull);
   });
 
-  for (final fixture in quizPreviewSpecs) {
+  for (final fixture in const QuizPreviewRepository().load()) {
     testWidgets(
       '${fixture.kind.name}: automatic stages render at 320px with large text',
       (tester) async {
@@ -425,6 +436,11 @@ void main() {
             await tester.tap(find.text('패턴 기억 완료'));
             await tester.pump();
           }
+          if (find.text('읽었어요 · 이야기 가리기').evaluate().isNotEmpty) {
+            await tester.ensureVisible(find.text('읽었어요 · 이야기 가리기'));
+            await tester.tap(find.text('읽었어요 · 이야기 가리기'));
+            await tester.pump();
+          }
           clock.now += 5000;
           await tester.pump(const Duration(milliseconds: 25));
           expect(tester.takeException(), isNull);
@@ -457,7 +473,10 @@ void main() {
       await tester.ensureVisible(entry);
       await tester.tap(entry);
       await tester.pumpAndSettle();
-      expect(find.text('전체 20유형 연속 테스트'), findsOneWidget);
+      expect(
+        find.text('전체 ${PreviewKind.values.length}유형 연속 테스트'),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.text('관계 유추'),
         300,

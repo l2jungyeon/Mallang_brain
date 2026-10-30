@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../screening/domain/screening_plan.dart';
 import 'quiz_preview_content.dart';
 import 'quiz_preview_trials.dart';
+import '../training_catalog.dart';
 
 enum PreviewStage {
   ready,
@@ -46,6 +47,10 @@ class PreviewObservation {
     this.target = true,
     this.expectedRecall,
     this.usedHelp = false,
+    this.selfChecked = false,
+    this.retentionIntervalMs,
+    this.studyConceptIds = const [],
+    this.probeConceptId,
   });
   final int trial,
       elapsedMs,
@@ -64,6 +69,10 @@ class PreviewObservation {
   final bool practice, target;
   final int? expectedRecall;
   final bool usedHelp;
+  final bool selfChecked;
+  final int? retentionIntervalMs;
+  final List<String> studyConceptIds;
+  final String? probeConceptId;
 }
 
 class QuizPreviewController extends ChangeNotifier {
@@ -102,6 +111,9 @@ class QuizPreviewController extends ChangeNotifier {
   bool peblGoNoGo = false;
   bool usedHelp = false;
   final List<int> taps = [];
+  final Set<int> selectedCells = {};
+  List<int> netTiles = [];
+  int? _studyEndedAt, _responsePresentedAt;
   List<List<int>> pegs = [
     for (final p in towerInitial) [...p],
   ];
@@ -167,7 +179,10 @@ class QuizPreviewController extends ChangeNotifier {
     if (_closed || expectedRevision != revision || presented || !active) return;
     presented = true;
     _phaseStart = clock.elapsedMs;
-    if (stage == PreviewStage.response) onResponsePresented?.call();
+    if (stage == PreviewStage.response) {
+      _responsePresentedAt = clock.elapsedMs;
+      onResponsePresented?.call();
+    }
   }
 
   void start() {
@@ -179,6 +194,10 @@ class QuizPreviewController extends ChangeNotifier {
     _trialStart = clock.elapsedMs;
     learningIndex = 0;
     taps.clear();
+    selectedCells.clear();
+    netTiles = List.of(trial.tiles);
+    if (!trial.recallOnly) _studyEndedAt = null;
+    _responsePresentedAt = null;
     selectedPeg = null;
     pegs = [
       for (final p in trial.initialPegs) [...p],
@@ -205,9 +224,11 @@ class QuizPreviewController extends ChangeNotifier {
     final elapsed = clock.elapsedMs - _phaseStart;
     switch (stage) {
       case PreviewStage.learning:
+        if (trial.manualLearning) return;
         if (spec.kind == PreviewKind.matrixRotation) return;
         if (elapsed >= protocol.learningMs) {
           if (learningIndex + 1 == learningLength) {
+            _studyEndedAt = clock.elapsedMs;
             onLearningCompleted?.call(List.unmodifiable(trial.learning));
             onLearningTrialCompleted?.call(trial);
           }
@@ -281,8 +302,86 @@ class QuizPreviewController extends ChangeNotifier {
       selected: selected,
       commission: !trial.go,
       responseMs: clock.elapsedMs - _phaseStart,
-      lureFalseAlarm: trial.criticalLure && selected == 0,
+      lureFalseAlarm: trial.criticalLure && selected != trial.answer,
     );
+  }
+
+  void completeStudy({int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    if (_closed ||
+        stage != PreviewStage.learning ||
+        !presented ||
+        !trial.manualLearning) {
+      return;
+    }
+    if (learningIndex + 1 < learningLength) {
+      learningIndex++;
+      _phase(PreviewStage.learning);
+      return;
+    }
+    _studyEndedAt = clock.elapsedMs;
+    onLearningCompleted?.call(List.unmodifiable(trial.learning));
+    onLearningTrialCompleted?.call(trial);
+    _phase(PreviewStage.delay);
+  }
+
+  void revealName({int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    if (_closed ||
+        stage != PreviewStage.response ||
+        !presented ||
+        !trial.selfCheck) {
+      return;
+    }
+    _record(responseMs: clock.elapsedMs - _phaseStart);
+  }
+
+  void tapGrid(int cell, {int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    if (_closed ||
+        spec.kind != PreviewKind.gridCopy ||
+        stage != PreviewStage.response ||
+        !presented ||
+        cell < 0 ||
+        cell >= trial.matrixSize * trial.matrixSize) {
+      return;
+    }
+    if (!selectedCells.add(cell)) selectedCells.remove(cell);
+    notifyListeners();
+  }
+
+  void submitGrid({int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    if (_closed ||
+        spec.kind != PreviewKind.gridCopy ||
+        stage != PreviewStage.response ||
+        !presented) {
+      return;
+    }
+    _record(
+      correct: setEquals(selectedCells, trial.referenceCells.toSet()),
+      responseMs: clock.elapsedMs - _phaseStart,
+    );
+  }
+
+  void turnTile(int cell, {int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    if (_closed ||
+        spec.kind != PreviewKind.netPuzzle ||
+        stage != PreviewStage.response ||
+        !presented ||
+        cell < 0 ||
+        cell >= netTiles.length ||
+        trial.fixedTiles.contains(cell)) {
+      return;
+    }
+    netTiles[cell] = rotateNetTile(netTiles[cell]);
+    moves++;
+    if (validNet(netTiles, trial.matrixSize)) {
+      _record(correct: true, responseMs: clock.elapsedMs - _phaseStart);
+    } else {
+      notifyListeners();
+    }
   }
 
   void dismiss(PreviewResponseStatus status) {
@@ -330,6 +429,7 @@ class QuizPreviewController extends ChangeNotifier {
         .trim()
         .split(RegExp(r'[\s,，]+'))
         .where((s) => s.isNotEmpty)
+        .map(TrainingCatalog.canonicalize)
         .toList();
     final unique = tokens.toSet();
     if (spec.kind == PreviewKind.freeRecall) {
@@ -341,7 +441,7 @@ class QuizPreviewController extends ChangeNotifier {
       );
     } else {
       _record(
-        correct: text.trim() == trial.answerText,
+        correct: TrainingCatalog.canonicalize(text) == trial.answerText,
         responseMs: clock.elapsedMs - _phaseStart,
       );
     }
@@ -437,6 +537,13 @@ class QuizPreviewController extends ChangeNotifier {
             ? trial.learning.length
             : null,
         usedHelp: usedHelp,
+        selfChecked: trial.selfCheck,
+        studyConceptIds: List.unmodifiable(trial.studyConceptIds),
+        probeConceptId: trial.probeConceptId,
+        retentionIntervalMs:
+            _studyEndedAt != null && _responsePresentedAt != null
+            ? _responsePresentedAt! - _studyEndedAt!
+            : null,
       ),
     );
     onObservation?.call(_observations.last);

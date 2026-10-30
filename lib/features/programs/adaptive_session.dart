@@ -36,6 +36,7 @@ class AdaptiveProgramSession extends ChangeNotifier {
   final Map<String, int> _learningSeconds = {};
   int index = 0, attempt = 0, _blockStart = 0, _blockLevel = 0;
   bool _closed = false;
+  List<String>? _recognitionStudy;
   late List<PreviewTrial> trials;
   bool get completed => index == plan.blocks.length;
   ProgramBlock get block => plan.blocks[index];
@@ -50,6 +51,7 @@ class AdaptiveProgramSession extends ChangeNotifier {
       throw StateError('Learning required');
     }
     _blockStart = clock.elapsedMs;
+    _recognitionStudy = null;
     _blockLevel = b.phase == ProgramBlockPhase.recall
         ? memories[b.memoryKey]!.level
         : history.level(b.activity.kind);
@@ -72,10 +74,15 @@ class AdaptiveProgramSession extends ChangeNotifier {
       level,
       seed,
       phase: b.phase,
-      learnedWords: b.phase == ProgramBlockPhase.recall
+      learnedWords: b.activity.kind == PreviewKind.recognition && trialIndex > 0
+          ? _recognitionStudy
+          : b.phase == ProgramBlockPhase.recall
           ? memories[b.memoryKey]?.words
           : null,
     );
+    if (b.activity.kind == PreviewKind.recognition && trialIndex == 0) {
+      _recognitionStudy = List.of(t.learning);
+    }
     if (b.activity.kind == PreviewKind.recognition && trialIndex > 0) {
       t = stampTrial(
         t,

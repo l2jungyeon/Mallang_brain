@@ -1,4 +1,5 @@
 import 'quiz_preview_content.dart';
+import '../training_catalog.dart';
 
 /// Short demonstration conditions; durations are not clinical norms.
 class PreviewProtocol {
@@ -47,6 +48,13 @@ class PreviewTrial {
     this.recallOnly = false,
     this.variant = 0,
     this.foreperiodMs,
+    this.imageAsset,
+    this.selfCheck = false,
+    this.manualLearning = false,
+    this.tiles = const [],
+    this.fixedTiles = const [],
+    this.studyConceptIds = const [],
+    this.probeConceptId,
   });
   final String condition, text;
   final List<String> choices, learning;
@@ -62,11 +70,15 @@ class PreviewTrial {
   final List<List<int>> initialPegs;
   final int variant;
   final int? foreperiodMs;
+  final String? imageAsset;
+  final bool selfCheck, manualLearning;
+  final List<int> tiles, fixedTiles;
+  final List<String> studyConceptIds;
+  final String? probeConceptId;
 }
 
 const _same = ['같은 모양', '다른 모양'];
 const _directions = ['왼쪽', '오른쪽'];
-const _yesNo = ['보았어요', '보지 않았어요'];
 const corsiPositions = <(double, double)>[
   (.05, .12),
   (.42, .02),
@@ -88,26 +100,6 @@ const matrixReference = [0, 2, 6, 14, 21];
 List<int> rotateMatrix(List<int> cells) =>
     [for (final i in cells) (i % 5) * 5 + 4 - i ~/ 5]..sort();
 
-// Korean demo translation of the bundled MIT citizen list, in source order.
-// Translation equivalence has not been validated; preserve the source LICENSE.
-const drmStudyWords = [
-  '미합중국',
-  '남자',
-  '사람',
-  '미국인',
-  '나라',
-  '이방인',
-  '국민',
-  '국가',
-  '투표',
-  '애국자',
-  '국기',
-  '유권자',
-  '외국인',
-  '정부',
-  '미국',
-];
-
 List<PreviewTrial> buildPreviewTrials(
   PreviewKind kind,
   int sample, {
@@ -115,6 +107,16 @@ List<PreviewTrial> buildPreviewTrials(
 }) {
   final shift = sample % 2;
   switch (kind) {
+    case PreviewKind.pictureNaming:
+    case PreviewKind.pictureChoice:
+    case PreviewKind.sentenceRoles:
+    case PreviewKind.categoryChoice:
+    case PreviewKind.storyRecall:
+    case PreviewKind.gridCopy:
+    case PreviewKind.netPuzzle:
+    case PreviewKind.ruleSwitch:
+    case PreviewKind.visualSearch:
+      return [TrainingCatalog.create(kind, 0, sample)!];
     case PreviewKind.mentalRotation:
       return [
         for (var i = 0; i < 4; i++)
@@ -309,32 +311,8 @@ List<PreviewTrial> buildPreviewTrials(
       ];
     case PreviewKind.recognition:
       return [
-        const PreviewTrial(
-          condition: '학습 항목',
-          learning: drmStudyWords,
-          text: '남자',
-          choices: _yesNo,
-          answer: 0,
-        ),
-        const PreviewTrial(
-          condition: '미제시 연관 유인어',
-          text: '시민',
-          criticalLure: true,
-          choices: _yesNo,
-          answer: 1,
-        ),
-        const PreviewTrial(
-          condition: '미제시 무관 단어',
-          text: '연필',
-          choices: _yesNo,
-          answer: 1,
-        ),
-        const PreviewTrial(
-          condition: '학습 항목',
-          text: '나라',
-          choices: _yesNo,
-          answer: 0,
-        ),
+        for (var i = 0; i < 4; i++)
+          TrainingCatalog.create(kind, 0, sample * 4 + i)!,
       ];
     case PreviewKind.simpleReaction:
       return [

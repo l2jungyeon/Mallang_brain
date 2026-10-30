@@ -14,6 +14,8 @@ import 'package:mallang_brain/features/programs/program_repository.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
+import 'training_test_support.dart';
+
 class ProgramClock implements MonotonicClock {
   int now = 0;
   @override
@@ -70,7 +72,9 @@ PracticeRecord record(
 void response(QuizPreviewController c, ProgramClock clock) {
   for (var i = 0; i < 200 && c.stage != PreviewStage.response; i++) {
     c.acknowledgeFrame(c.revision);
-    if (c.spec.kind == PreviewKind.matrixRotation &&
+    if (c.stage == PreviewStage.learning && c.trial.manualLearning) {
+      c.completeStudy();
+    } else if (c.spec.kind == PreviewKind.matrixRotation &&
         c.stage == PreviewStage.learning) {
       c.completePatternLearning();
     } else {
@@ -242,7 +246,9 @@ void main() {
         }
         c.acknowledgeFrame(c.revision);
         if (c.stage != PreviewStage.response) {
-          if (a.kind == PreviewKind.matrixRotation &&
+          if (c.stage == PreviewStage.learning && c.trial.manualLearning) {
+            c.completeStudy();
+          } else if (a.kind == PreviewKind.matrixRotation &&
               c.stage == PreviewStage.learning) {
             c.completePatternLearning();
           } else {
@@ -251,7 +257,9 @@ void main() {
           }
           continue;
         }
-        if (a.kind == PreviewKind.freeRecall) {
+        if (completeAddedTraining(c)) {
+          // Interactive new types must meet their real completion conditions.
+        } else if (a.kind == PreviewKind.freeRecall) {
           c.recall(c.trial.learning.join(' '));
         } else if (a.kind == PreviewKind.pairedRecall) {
           c.recall(c.trial.answerText!);
@@ -468,7 +476,7 @@ void main() {
     expect(bank.create(activity(PreviewKind.corsi), 0, 0).sequence.length, 1);
     expect(
       bank.create(activity(PreviewKind.recognition), 0, 0).learning.length,
-      3,
+      1,
     );
     expect(bank.create(activity(PreviewKind.analogy), 0, 0).choices.length, 2);
     expect(

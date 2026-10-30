@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../screening/domain/models.dart';
 import 'preview/quiz_preview_content.dart';
 import 'preview/quiz_preview_controller.dart';
+import 'training_catalog.dart';
 import 'program_repository.dart';
 
 /// Product configuration, not clinical thresholds or a validated prescription.
@@ -60,19 +61,55 @@ class ProgramActivity {
   }.contains(kind);
   bool get deferredMemory => kind == PreviewKind.freeRecall;
   QuizPreviewSpec get spec =>
-      quizPreviewSpecs.firstWhere((s) => s.kind == kind);
-  String get contentVersion => 'ko_practice_v1';
+      [...quizPreviewSpecs, ...trainingSpecs].firstWhere((s) => s.kind == kind);
+  String get contentVersion => 'ko_training_2026_10_v1';
   String get locale => 'ko-KR';
-  String get license => kind == PreviewKind.recognition
-      ? 'MIT source list; Korean demo translation'
-      : 'App-authored content; project LICENSE and per-source notices';
+  String get license {
+    final rows = TrainingCatalog.of(kind);
+    return rows.isEmpty
+        ? 'App-authored; project MIT and retained source notices'
+        : rows.map((e) => e['license']['spdx'] as String).toSet().join(', ');
+  }
+
   List<String> get sourcePaths => spec.sourcePaths;
-  String get provenance => kind == PreviewKind.recognition
-      ? 'MIT source Korean demo translation'
-      : 'Own Korean practice; source-informed rules';
+  String get provenance => TrainingCatalog.of(kind).isEmpty
+      ? 'Own Korean practice; retained nonverbal task rules'
+      : 'Selected local Korean pack; per-item source and license retained';
 }
 
 const programActivities = [
+  ProgramActivity(
+    PreviewKind.pictureNaming,
+    'language',
+    ['lexical_retrieval'],
+    maxLevel: 0,
+    trials: 2,
+  ),
+  ProgramActivity(PreviewKind.pictureChoice, 'language', [
+    'word_picture_matching',
+  ]),
+  ProgramActivity(PreviewKind.sentenceRoles, 'language', [
+    'sentence_comprehension',
+  ], maxLevel: 1),
+  ProgramActivity(PreviewKind.categoryChoice, 'semantic_memory', [
+    'categorization',
+  ]),
+  ProgramActivity(
+    PreviewKind.storyRecall,
+    'episodic_memory',
+    ['story_memory'],
+    maxLevel: 1,
+    trials: 2,
+    estimatedSeconds: 140,
+  ),
+  ProgramActivity(PreviewKind.gridCopy, 'visuospatial', ['construction']),
+  ProgramActivity(PreviewKind.netPuzzle, 'visuospatial', [
+    'spatial_planning',
+  ], trials: 2),
+  ProgramActivity(PreviewKind.ruleSwitch, 'executive_function', [
+    'rule_switching',
+  ]),
+  ProgramActivity(PreviewKind.visualSearch, 'attention', ['visual_search']),
   ProgramActivity(PreviewKind.mentalRotation, 'visuospatial', ['rotation']),
   ProgramActivity(PreviewKind.matrixRotation, 'visuospatial', [
     'spatial_memory',

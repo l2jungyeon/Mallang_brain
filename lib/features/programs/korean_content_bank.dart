@@ -1,5 +1,5 @@
 /// Small, app-authored Korean bank derived from the task shapes in
-/// cognitive_quizzes_7_domains. It is deliberately separate from the
+/// cognitive_health_data/references. It is deliberately separate from the
 /// upstream English rows: no upstream question text is redistributed here.
 /// Each item is reviewed for one answer and can be replaced by a licensed
 /// importer later.

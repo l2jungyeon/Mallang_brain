@@ -1,0 +1,607 @@
+{
+  "design_version": "0.1.0",
+  "research_date": "2026-10-30",
+  "timezone": "Asia/Seoul",
+  "notes": [
+    "이 파일은 가져오기 설계안이며 전체 자극·문항·그림 묶음이 아닙니다.",
+    "원자료 측정값과 앱 추정값은 분리합니다. 원자료의 결측값은 앱 추정치로 덮어쓰지 않습니다.",
+    "KN14 전형성: 1 비전형적~7 전형적. KN15 전형성: 1 전형적~7 비전형적. z점수 역시 원 척도 방향과 범주 내 표준화 의미를 보존합니다.",
+    "difficulty_parameters.basis에는 source_validated_for_population, source_configurable_parameter, developer_proposed 등을 구분합니다. 이 보고서의 입문값은 developer_proposed입니다.",
+    "그림이 달라지면 같은 단어라도 명명 규준은 자동 이식하지 않습니다.",
+    "미응답·중단·인식 실패는 관측된 오답과 구별합니다. 느린 정답은 정답입니다.",
+    "자유 발화의 self-check는 검증된 자동 채점이 아니며 예시에서는 자동 난이도 조절에 사용하지 않습니다.",
+    "라이선스는 코드·그림·텍스트·음성·규준 데이터별로 기록합니다. 출처 전체 라이선스가 미확인이면 null을 유지합니다.",
+    "①~④는 언어·문항 적합성 분류이며 저작권 허가 판정과 별개입니다."
+  ],
+  "content_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Cognitive health training content record, proposed schema v0.1",
+    "type": "object",
+    "required": [
+      "id",
+      "source_id",
+      "activity_type",
+      "domains",
+      "skills",
+      "language",
+      "stimulus",
+      "response_type",
+      "difficulty_parameters",
+      "estimated_duration",
+      "source_url",
+      "license",
+      "attribution",
+      "version",
+      "translation_status",
+      "review_status",
+      "source_measurements",
+      "app_estimates"
+    ],
+    "anyOf": [
+      {
+        "required": [
+          "answer"
+        ]
+      },
+      {
+        "required": [
+          "scoring_rule"
+        ]
+      }
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "source_id": {
+        "type": "string"
+      },
+      "activity_type": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "response_type": {
+        "type": "string"
+      },
+      "source_url": {
+        "type": "string"
+      },
+      "stimulus": {
+        "type": "object"
+      },
+      "difficulty_parameters": {
+        "type": "object"
+      },
+      "license": {
+        "type": "object"
+      },
+      "attribution": {
+        "type": "object"
+      },
+      "version": {
+        "type": "object"
+      },
+      "translation_status": {
+        "type": "object"
+      },
+      "review_status": {
+        "type": "object"
+      },
+      "app_estimates": {
+        "type": "object"
+      },
+      "answer": {
+        "type": "object"
+      },
+      "scoring_rule": {
+        "type": "object"
+      },
+      "checksum": {
+        "type": "object"
+      },
+      "generator": {
+        "type": "object"
+      },
+      "episode": {
+        "type": "object"
+      },
+      "domains": {
+        "type": "object",
+        "required": [
+          "primary",
+          "secondary",
+          "mapping_basis",
+          "mapping_limitations"
+        ],
+        "properties": {
+          "primary": {
+            "enum": [
+              "visuospatial",
+              "executive",
+              "language",
+              "semantic_memory",
+              "episodic_memory",
+              "processing_speed",
+              "attention"
+            ]
+          },
+          "secondary": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "visuospatial",
+                "executive",
+                "language",
+                "semantic_memory",
+                "episodic_memory",
+                "processing_speed",
+                "attention"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "mapping_basis": {
+            "type": "string"
+          },
+          "mapping_limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "estimated_duration": {
+        "type": "object",
+        "required": [
+          "seconds",
+          "basis",
+          "hard_limit"
+        ],
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "basis": {
+            "type": "string"
+          },
+          "hard_limit": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "source_measurements": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "value",
+            "population",
+            "source_item_id",
+            "source_version"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "number",
+                "string",
+                "null"
+              ]
+            },
+            "population": {
+              "type": "string"
+            },
+            "age_group": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source_item_id": {
+              "type": "string"
+            },
+            "source_version": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "content_example": {
+    "id": "train_mp_v9_1_naming_ko_001",
+    "source_id": "MP",
+    "activity_type": "picture_naming",
+    "domains": {
+      "primary": "language",
+      "secondary": [
+        "semantic_memory",
+        "visuospatial"
+      ],
+      "mapping_basis": "개념·어휘 인출이 중심이며 시지각과 의미 접근도 필요",
+      "mapping_limitations": [
+        "하나의 결과로 특정 능력의 결핍을 확정하지 않음"
+      ]
+    },
+    "skills": [
+      "lexical_retrieval",
+      "object_naming"
+    ],
+    "language": "ko-KR",
+    "stimulus": {
+      "source_item_id": "1",
+      "concept_id": "mp_concept_1",
+      "image_asset": "assets/multipic/PICTURE_1.png",
+      "asset_included_in_this_file": false,
+      "instruction": "그림의 이름을 말씀해 주세요.",
+      "usage_scope": "training_only"
+    },
+    "response_type": "spoken_self_check",
+    "answer": {
+      "canonical": "쥐",
+      "accepted_forms": [
+        "쥐"
+      ],
+      "accepted_forms_review": "pending",
+      "normalization": [
+        "NFC",
+        "trim"
+      ]
+    },
+    "difficulty_parameters": {
+      "basis": "developer_proposed",
+      "semantic_cue": false,
+      "response_deadline_ms": null
+    },
+    "estimated_duration": {
+      "seconds": 60,
+      "basis": "developer_budget",
+      "hard_limit": false
+    },
+    "source_url": "https://doi.org/10.6084/m9.figshare.19328939.v9",
+    "license": {
+      "spdx": "CC-BY-4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "commercial_status": "allowed_with_conditions",
+      "components": [
+        "image",
+        "norms"
+      ],
+      "conditions": [
+        "attribution",
+        "license_link",
+        "indicate_changes"
+      ]
+    },
+    "attribution": {
+      "source_title": "MultiPic: Multilingual Picture Database",
+      "creator": "Jon Andoni Duñabeitia and contributors",
+      "changes": "한국어 앱 안내 추가; 그림 변경 없음"
+    },
+    "version": {
+      "source": "9",
+      "content": "0.1.0",
+      "scoring": "self-check-0.1.0"
+    },
+    "checksum": {
+      "source_csv_md5": "0cd0109aaab789b27c6d715419d7fef2"
+    },
+    "translation_status": {
+      "classification": "①",
+      "status": "native_ko_source",
+      "answer_collisions_checked": false
+    },
+    "review_status": {
+      "source_verified": true,
+      "license_verified": true,
+      "korean_review": "pending",
+      "older_adult_pilot": "not_started",
+      "clinical_validity_for_modified_app": "not_established",
+      "release": "blocked_pending_review"
+    },
+    "source_measurements": [
+      {
+        "name": "number_of_responses",
+        "raw_column": "Number of Responses",
+        "value": 78,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_item_id": "1",
+        "source_version": "9"
+      },
+      {
+        "name": "modal_name_agreement",
+        "raw_column": "Modal Response Percentage",
+        "value": 81.33333333,
+        "unit": "percent",
+        "denominator_definition": "valid responses excluding do-not-know and idiosyncratic responses, per source article",
+        "scale_min": 0,
+        "scale_max": 100,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_item_id": "1",
+        "source_version": "9"
+      },
+      {
+        "name": "familiarity",
+        "raw_column": "Familiarity",
+        "raw_value": "65,12",
+        "value": 65.12,
+        "scale_min": 0,
+        "scale_max": 100,
+        "direction": "higher_more_familiar",
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_item_id": "1",
+        "source_version": "9"
+      },
+      {
+        "name": "naming_entropy_H",
+        "raw_column": "H Statistic",
+        "raw_value": "0,69444607",
+        "value": 0.69444607,
+        "direction": "higher_less_name_agreement",
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_item_id": "1",
+        "source_version": "9"
+      }
+    ],
+    "app_estimates": {
+      "difficulty": null,
+      "success_rate": null,
+      "attempt_count": 0,
+      "adaptive_eligible": false,
+      "basis": "not_yet_piloted"
+    }
+  },
+  "attempt_record_example": {
+    "content_id": "train_mp_v9_1_naming_ko_001",
+    "correctness": null,
+    "response_status": "self_reported",
+    "rt_ms": null,
+    "stimulus_onset_monotonic_ms": null,
+    "stimulus_offset_monotonic_ms": null,
+    "response_window_end_monotonic_ms": null,
+    "cue_used": false,
+    "modality": "speech_self_check",
+    "device_timing_flags": [],
+    "excluded_from_adaptation": true,
+    "reason": "unvalidated_free_speech_scoring"
+  },
+  "generator_extension_example": {
+    "template_id": "net_small_training",
+    "template_version": "proposed-0.1",
+    "seed": null,
+    "parameters": {
+      "width": 2,
+      "height": 2,
+      "wrap": false
+    },
+    "solver_version": null,
+    "solution_count": null,
+    "content_hash": null,
+    "validation_status": "not_generated_example_only"
+  },
+  "episode_extension_example": {
+    "episode_id": null,
+    "study_item_ids": [],
+    "study_concept_ids": [],
+    "lure_item_ids": [],
+    "lure_concept_ids": [],
+    "retention_interval_actual_ms": null,
+    "intervening_activity_ids": [],
+    "reexposure_flags": [],
+    "validation_rules": [
+      "study and lure concept sets must be disjoint for old/new recognition",
+      "record actual interval, including interruption flags",
+      "do not mix screening item pool with training item pool"
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "MP",
+      "title": "MultiPic",
+      "source_url": "https://doi.org/10.6084/m9.figshare.19328939.v9",
+      "license": "CC-BY-4.0",
+      "acquisition_status": "downloaded_and_inspected",
+      "verified_scale": {
+        "pictures": 500,
+        "korean_rows": 500
+      },
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "CNT",
+      "title": "Korean Categorical Naming Test",
+      "source_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247118",
+      "license": "CC-BY-4.0",
+      "acquisition_status": "figure_zip_and_appendix_inspected",
+      "verified_scale": {
+        "pictures_in_montage": 60,
+        "healthy_adults": 221
+      },
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "KN14",
+      "title": "Korean elderly noun norms, Sung et al. 2014",
+      "source_url": "https://www.e-csd.org/upload/csd-19-2-213.pdf",
+      "license": "CC-BY-NC-3.0",
+      "acquisition_status": "pdf_inspected",
+      "verified_scale": {
+        "production_categories": 17,
+        "rating_categories": 6,
+        "production_participants": 45,
+        "rating_participants": 78
+      },
+      "commercial_status": "commercial_permission_required",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "KN15",
+      "title": "Korean noun category norms age 55-74, Kim et al. 2015",
+      "source_url": "https://www.e-csd.org/upload/csd-20-4-559.pdf",
+      "license": "CC-BY-NC-3.0",
+      "acquisition_status": "pdf_inspected",
+      "verified_scale": {
+        "categories": 10,
+        "production_participants": 220,
+        "rating_participants": 216,
+        "unique_participants": 401
+      },
+      "commercial_status": "commercial_permission_required",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "KRD",
+      "title": "Korean Basic Dictionary text",
+      "source_url": "https://krdict.korean.go.kr/kor/kboardPolicy/copyRightTermsInfo",
+      "license": "CC-BY-SA-2.0-KR",
+      "acquisition_status": "bulk_zip_header_and_policy_verified",
+      "verified_scale": {
+        "approximate_entries": 50000
+      },
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "SBC",
+      "title": "Storybooks Canada Korean",
+      "source_url": "https://www.storybookscanada.ca/stories/ko/",
+      "license": null,
+      "acquisition_status": "korean_tree_and_sample_pdf_verified",
+      "verified_scale": {
+        "korean_stories": 40
+      },
+      "commercial_status": "per_item_check_required",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "PEBL",
+      "title": "PEBL test battery",
+      "source_url": "https://github.com/stmueller/pebl",
+      "license": "GPL-2.0",
+      "acquisition_status": "repository_tree_and_selected_task_descriptions_inspected",
+      "verified_scale": {
+        "task_count_official_lower_bound": 100
+      },
+      "commercial_status": "allowed_with_copyleft_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "JSP",
+      "title": "jsPsych",
+      "source_url": "https://www.jspsych.org/latest/about/license/",
+      "license": "MIT",
+      "acquisition_status": "official_docs_and_license_verified",
+      "verified_scale": null,
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "STP",
+      "title": "Simon Tatham Portable Puzzle Collection",
+      "source_url": "https://www.chiark.greenend.org.uk/~sgtatham/puzzles/",
+      "license": "MIT",
+      "acquisition_status": "source_archive_and_net_functions_verified",
+      "verified_scale": null,
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "ANA",
+      "title": "relbert analogy_questions, conditional match to user source",
+      "source_url": "https://huggingface.co/datasets/relbert/analogy_questions",
+      "license": "CC-BY-NC-4.0",
+      "acquisition_status": "dataset_card_verified_actual_user_version_unconfirmed",
+      "verified_scale": null,
+      "commercial_status": "commercial_permission_required",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "OTQ",
+      "title": "OpenTriviaQA",
+      "source_url": "https://github.com/uberspot/OpenTriviaQA",
+      "license": "CC-BY-SA-4.0",
+      "acquisition_status": "archive_and_license_verified",
+      "verified_scale": {
+        "category_files": 22,
+        "question_markers_not_unique_valid_items": 49716
+      },
+      "commercial_status": "allowed_with_conditions",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "KLP",
+      "title": "Korean Lexicon Project",
+      "source_url": "https://www.accesson.kr/cogpsych/v.29/4/395/17692",
+      "license": null,
+      "acquisition_status": "paper_verified_current_data_download_unconfirmed",
+      "verified_scale": {
+        "words_paper_count": 30930,
+        "nonwords_paper_count": 30930,
+        "student_participants": 52
+      },
+      "commercial_status": "unconfirmed",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "HR",
+      "title": "Han River picture description",
+      "source_url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1334788/full",
+      "license": null,
+      "acquisition_status": "article_figure_and_data_statement_verified",
+      "verified_scale": {
+        "scene_types": 1
+      },
+      "commercial_status": "unconfirmed_for_app_asset",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    },
+    {
+      "source_id": "ARA",
+      "title": "ARASAAC",
+      "source_url": "https://arasaac.org/terms-of-use",
+      "license": "CC-BY-NC-SA version_per_asset",
+      "acquisition_status": "official_terms_and_download_instructions_verified",
+      "verified_scale": null,
+      "commercial_status": "commercial_permission_required",
+      "checked_at": "2026-10-30",
+      "checked_timezone": "Asia/Seoul"
+    }
+  ]
+}

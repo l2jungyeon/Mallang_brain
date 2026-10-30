@@ -1,0 +1,46 @@
+{
+  "version": "ko_training_2026_10_v1",
+  "training_only": true,
+  "entry_count": 300,
+  "unit_counts": {
+    "fixed_item": 132,
+    "learning_episode": 72,
+    "generator_qa_case": 96
+  },
+  "domain_counts": {
+    "language": 72,
+    "semantic_memory": 60,
+    "episodic_memory": 72,
+    "visuospatial": 24,
+    "executive_function": 24,
+    "attention": 24,
+    "processing_speed": 24
+  },
+  "activity_counts": {
+    "pictureNaming": 24,
+    "pictureChoice": 24,
+    "sentenceRoles": 24,
+    "categoryChoice": 24,
+    "trivia": 24,
+    "analogy": 12,
+    "storyRecall": 24,
+    "pairedRecall": 24,
+    "freeRecall": 12,
+    "recognition": 12,
+    "gridCopy": 12,
+    "netPuzzle": 12,
+    "tower": 12,
+    "ruleSwitch": 12,
+    "visualSearch": 12,
+    "flanker": 12,
+    "digitSymbol": 12,
+    "choiceReaction": 12
+  },
+  "source_works": {
+    "multipic_concepts": 60,
+    "story_works": 3
+  },
+  "screening_pool_policy": "Training IDs are not imported by screening; recheck concept overlap when team screening lists arrive",
+  "validation": "Developer content/solver checks; not Korean elderly norms or clinical validation",
+  "catalog_sha256": "b76ade921a18fdee949f3bbe60d5cce2ba4e0753257ed5b5f59ed3add887503e"
+}

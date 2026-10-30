@@ -1,0 +1,44 @@
+{
+  "domain_code": "processing_speed",
+  "domain_name_ko": "처리 속도",
+  "interpretation": "단순/선택 반응 및 부호 대응",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Simple Reaction Time",
+      "kind": "interactive_task_source",
+      "subtype": "simple_reaction_time",
+      "path": "sources/pebl/battery/srt",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Choice Reaction Time",
+      "kind": "interactive_task_source",
+      "subtype": "choice_reaction_time",
+      "path": "sources/pebl/battery/crt",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Digit Symbol",
+      "kind": "interactive_task_source",
+      "subtype": "symbol_mapping_speed",
+      "path": "sources/pebl/battery/digitsymbol",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "training_pack",
+      "title": "Selected Korean training pack",
+      "path": "cognitive_health_data/bundled/catalog.json",
+      "kind": "curated_content_and_generator_cases",
+      "license": "Per-item CC-BY-4.0 / CC-BY-3.0 / MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "선별 한국어 콘텐츠와 남겨 둔 과제 규칙 참조. 임상 규준과 앱 난이도는 별개다."
+}

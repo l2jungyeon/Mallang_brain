@@ -1,0 +1,44 @@
+{
+  "domain_code": "episodic_memory",
+  "domain_name_ko": "일화 기억",
+  "interpretation": "실험에서 새로 학습한 단어·단어쌍의 회상/재인",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Free Recall",
+      "kind": "interactive_task_source",
+      "subtype": "studied_item_recall",
+      "path": "sources/pebl/battery/freerecall",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Paired Associate Learning",
+      "kind": "interactive_task_source",
+      "subtype": "associative_recall_recognition",
+      "path": "sources/pebl/battery/pairedassociates",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "DRM False Memory",
+      "kind": "interactive_task_source",
+      "subtype": "studied_item_recognition_false_memory",
+      "path": "sources/jspsych-timelines/packages/false-memory",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "training_pack",
+      "title": "Selected Korean training pack",
+      "path": "cognitive_health_data/bundled/catalog.json",
+      "kind": "curated_content_and_generator_cases",
+      "license": "Per-item CC-BY-4.0 / CC-BY-3.0 / MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "선별 한국어 콘텐츠와 남겨 둔 과제 규칙 참조. 임상 규준과 앱 난이도는 별개다."
+}

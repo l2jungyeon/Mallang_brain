@@ -1,0 +1,26 @@
+{
+  "domain_code": "language",
+  "domain_name_ko": "언어 능력",
+  "interpretation": "언어 유추·단어 여부 판단",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Lexical Decision",
+      "kind": "interactive_task_source",
+      "subtype": "lexical_access",
+      "path": "sources/pebl/battery/lexicaldecision",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "training_pack",
+      "title": "Selected Korean training pack",
+      "path": "cognitive_health_data/bundled/catalog.json",
+      "kind": "curated_content_and_generator_cases",
+      "license": "Per-item CC-BY-4.0 / CC-BY-3.0 / MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "선별 한국어 콘텐츠와 남겨 둔 과제 규칙 참조. 임상 규준과 앱 난이도는 별개다."
+}

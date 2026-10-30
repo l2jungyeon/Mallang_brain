@@ -20,6 +20,15 @@ enum PreviewKind {
   continuousAttention,
   vigilance,
   spatialCue,
+  pictureNaming,
+  pictureChoice,
+  sentenceRoles,
+  categoryChoice,
+  storyRecall,
+  gridCopy,
+  netPuzzle,
+  ruleSwitch,
+  visualSearch,
 }
 
 class QuizPreviewSpec {
@@ -34,9 +43,10 @@ class QuizPreviewSpec {
   final String title, domain, instruction;
   final List<String> sourcePaths;
   String get limitation => switch (kind) {
-    PreviewKind.recognition => '한국어 단어 15개를 차례로 익히고, 앞에서 본 단어를 찾아보는 활동입니다.',
+    PreviewKind.recognition =>
+      '관련된 한국어 단어를 익히고, 앞에서 본 단어인지 확인하는 활동입니다. 원본 연상 규준과 동일한 검사가 아닙니다.',
     PreviewKind.analogy ||
-    PreviewKind.trivia => '문항 구조만 반영한 자체 한국어 예제입니다. 원본 문제은행은 미연결입니다.',
+    PreviewKind.trivia => '선별 한국어 콘텐츠와 자체 문항을 사용합니다. 출처·규준과 앱의 난이도는 구분합니다.',
     PreviewKind.lexical => '자체 한국어 단어/비단어 예제이며 어휘 친숙도·난이도는 미보정입니다.',
     PreviewKind.goNoGo =>
       '두 소스의 protocol을 별도 선택합니다. 짧은 demo이며 원본 반복수·시간·정확한 자극 위치와 다를 수 있습니다.',
@@ -45,8 +55,9 @@ class QuizPreviewSpec {
   };
 }
 
-const _pebl = 'sources/pebl/battery/';
-const _js = 'sources/jspsych-timelines/packages/';
+const _pebl = 'cognitive_health_data/references/sources/pebl/battery/';
+const _js =
+    'cognitive_health_data/references/sources/jspsych-timelines/packages/';
 const quizPreviewSpecs = [
   QuizPreviewSpec(
     PreviewKind.mentalRotation,
@@ -110,7 +121,7 @@ const quizPreviewSpecs = [
     '관계 유추',
     '언어',
     '제시된 두 단어의 관계에 맞는 답을 고르세요.',
-    ['sources/analogy_questions/dataset'],
+    ['cognitive_health_data/bundled/catalog.json'],
   ),
   QuizPreviewSpec(
     PreviewKind.lexical,
@@ -124,7 +135,7 @@ const quizPreviewSpecs = [
     '생활 지식',
     '의미기억',
     '질문에 맞는 답을 고르세요. 지식 문제 정답은 기억 능력의 임상 평가가 아닙니다.',
-    ['sources/OpenTriviaQA/categories'],
+    ['cognitive_health_data/bundled/catalog.json'],
   ),
   QuizPreviewSpec(
     PreviewKind.freeRecall,
@@ -144,7 +155,7 @@ const quizPreviewSpecs = [
     PreviewKind.recognition,
     '연관 단어 기억하기',
     '일화기억',
-    '단어 15개를 차례로 기억해 보세요. 다음에 나오는 단어가 앞에서 본 단어인지 선택하세요.',
+    '단어를 차례로 기억해 보세요. 다음 단어가 앞에서 본 단어인지 선택하세요. 이미 학습한 목록은 확인이 끝날 때까지 유지됩니다.',
     ['${_js}false-memory'],
   ),
   QuizPreviewSpec(
@@ -191,7 +202,73 @@ const quizPreviewSpecs = [
   ),
 ];
 
+const trainingSpecs = [
+  QuizPreviewSpec(
+    PreviewKind.pictureNaming,
+    '그림 이름 떠올리기',
+    '언어',
+    '그림의 이름을 말한 뒤 정답을 확인하세요. 발화는 자동 채점하지 않습니다.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.pictureChoice,
+    '그림 이름 고르기',
+    '언어',
+    '그림에 맞는 이름을 고르세요. 자유 이름대기와 다른 선택형 활동입니다.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.sentenceRoles,
+    '문장 속 사람 찾기',
+    '언어',
+    '문장을 읽고 누가 주거나 받았는지 고르세요.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.categoryChoice,
+    '생활 분류',
+    '의미기억',
+    '그림이 생활에서 어느 분류에 속하는지 고르세요.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.storyRecall,
+    '읽은 이야기 기억하기',
+    '일화기억',
+    '짧은 이야기를 읽고 읽었어요를 누르세요. 이야기가 가려진 뒤 질문에 답하세요.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.gridCopy,
+    '보면서 모양 채우기',
+    '시공간',
+    '목표를 보면서 같은 위치를 채우고 확인하세요. 기억 과제가 아닙니다.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.netPuzzle,
+    '선 이어 맞추기',
+    '시공간·계획',
+    '고정되지 않은 타일을 눌러 돌리세요. 모든 칸을 끊김과 고리 없이 연결하면 완료됩니다.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.ruleSwitch,
+    '규칙 바꿔 고르기',
+    '집행기능',
+    '화면에 적힌 현재 규칙으로 답하세요. 모양과 개수 규칙이 번갈아 나옵니다.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+  QuizPreviewSpec(
+    PreviewKind.visualSearch,
+    '목표 모양 찾기',
+    '주의',
+    '여러 모양 속에서 목표가 있는지 찾아 고르세요.',
+    ['cognitive_health_data/bundled/catalog.json'],
+  ),
+];
+
 class QuizPreviewRepository {
   const QuizPreviewRepository();
-  List<QuizPreviewSpec> load() => quizPreviewSpecs;
+  List<QuizPreviewSpec> load() => [...quizPreviewSpecs, ...trainingSpecs];
 }

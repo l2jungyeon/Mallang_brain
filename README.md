@@ -4,7 +4,17 @@
 
 ## 현재 개발 상태
 
-2026-10-23: 검사 결과 기반 다영역·적응형 프로그램을 연결했습니다. 20유형의 실행기를 재사용하고, 여러 영역을 골고루 포함하면서 평가된 보강 영역의 활동을 더 구성합니다. 별도 연습 문제와 수동 난이도 선택 없이 안내→활동→회차 결과로 진행합니다. 난이도는 유형별 오답률로 자동 조절하며 예상 약 15분은 구성 목표입니다. 시간 도달로 강제 종료하지 않습니다. 한국어 ‘연관 단어 기억하기’도 포함합니다. 전체 원문 데이터셋 연결과 이번 수정의 사용자 emulator 확인은 남아 있습니다. [설계·콘텐츠 제약](docs/06_MODULE_INTEGRATION.md), [자동 검증·수동 확인](docs/05_DECISIONS_AND_CHECKS.md).
+2026-10-30 폴더 통합: 인지 건강 프로그램의 데이터·선별 설정·기존 과제 참조·가공 도구·개발용 원본을 [cognitive_health_data/](cognitive_health_data/README.md)에 모았습니다. 앱은 `bundled/`와 `bundled/images/`만 사용하고 개발용 `raw/`는 Git/앱에서 제외합니다. 문항 수·내용·실행 방식은 유지하고 참조 경로를 수정했습니다.
+
+2026-10-30 콘텐츠 구현: 연구 자료를 검토해 **새 카탈로그 300개(고정 132·학습 세트 72·생성 검증 사례 96)**를 앱에 연결했습니다. MultiPic의 한국어 명명 자료·그림 60개, 이용 조건을 확인한 한국어 이야기 3작품과 자체 문항/생성 규칙을 사용합니다. 9개 새 활동을 추가해 실행기는 총 **29유형**이며 한 회차에 모두 수행하지 않습니다. 기존 영문 전체 은행·중복 생성물 58.8MB를 제거하고 필요한 비언어 규칙 참조·라이선스·자체 한국어 콘텐츠는 유지했습니다. [콘텐츠 구성·출처·실행/기기 확인](cognitive_health_data/README.md).
+
+이번 코드 기준: Python 5개·Flutter 175개 통과(live HTTP 6개 건너뜀), format/analyze 성공, debug APK 빌드와 PNG 60개 포함 확인. 사용자 emulator/한국 고령자 난이도 확인은 **미확인**입니다. 실제 OpenAI 호출은 계속 보류합니다. 아래 날짜별 기록은 이전 상태이며 현재 콘텐츠 범위는 이 절을 우선합니다.
+
+2026-10-30: 남은 작업을 [development_plan/](project_resources/development_plan/README.md)에 통합했습니다. UI 수정, 두 검사 입력, 실제 모델·HTTP, LLM 생성, 새 콘텐츠 300개, 추천·난이도 검증, DB, 통합·배포 순서와 착수 조건을 정리했습니다. 이번 변경은 문서 정리이며 기능 구현·새 검증 완료를 뜻하지 않습니다.
+
+[확정 선택](project_resources/development_plan/00_DECISIONS.md): 300개 앱 번들·파일/도구 관리·검사 후 프로그램 시작·같은 실행 중 최근 결과/수준 재사용·로그인 없음·필요한 새 유형 추가·발표/실기기 시연 목표·실제 OpenAI 호출 보류. 팀 모델/검사 규칙/회상 응답은 미정입니다. 현재 홈의 검사 없는 진입은 이 결정에 맞춰 수정할 항목이며 아직 바꾸지 않았습니다.
+
+2026-10-23: 검사 결과 기반 다영역·적응형 프로그램을 연결했습니다. 20유형의 실행기를 재사용하고, 여러 영역을 골고루 포함하면서 평가된 보강 영역의 활동을 더 구성합니다. 별도 연습 문제와 수동 난이도 선택 없이 안내→활동→회차 결과로 진행합니다. 난이도는 유형별 오답률로 자동 조절하며 예상 약 15분은 구성 목표입니다. 시간 도달로 강제 종료하지 않습니다. 한국어 ‘연관 단어 기억하기’도 포함합니다. 새 자료에서 선별할 콘텐츠 연결과 이번 수정의 사용자 emulator 확인은 남아 있습니다. [설계·콘텐츠 제약](project_resources/docs/06_MODULE_INTEGRATION.md), [자동 검증·수동 확인](project_resources/docs/05_DECISIONS_AND_CHECKS.md).
 
 4단계 HTTP 연결 후 결과·가이드라인을 통합했고, 이전 13개 활동 흐름은 현재 20유형을 사용하는 적응형 회차로 교체했습니다. 서버의 GUIDELINE_MODE=openai 설정으로 고정 Mock 결과를 설명하는 OpenAI 가이드라인도 생성할 수 있습니다. 키·모델 설정과 [서버 실행 안내](backend/README.md)를 확인하세요. 실제 유료 OpenAI 호출·기기 수동 확인은 미확인이며 선별 모델·TMT/회상 실제 입력은 아직 미구현입니다.
 
@@ -26,30 +36,30 @@
 | 순서 | 문서 | 용도 |
 |---|---|---|
 | 1 | [AGENTS.md](AGENTS.md) | 작업 규칙과 변경·검증 기준 |
-| 2 | [제품 요구사항](docs/01_REQUIREMENTS.md) | 목표, 자료 근거, 임상·콘텐츠 제약 |
-| 3 | [검증 체크리스트](docs/05_DECISIONS_AND_CHECKS.md) | 실제 검증 이력과 사용자 확인 순서 |
-| 4 | [아키텍처](docs/02_ARCHITECTURE.md) | 실제 코드 위치, 계획/단계, 입력·분석 경계 |
-| 5 | [API 계약](docs/03_API_CONTRACT.md) | 실제 HTTP/OpenAI 설명 계약과 과거 제안의 구분 |
-| 6 | [로드맵](docs/04_ROADMAP.md) | 단계별 범위·완료 조건·진행 기록 |
-| 7 | [결정·검증 체크리스트](docs/05_DECISIONS_AND_CHECKS.md) | 설계 근거, 팀 협의 사항, 최신 수동 확인 순서 |
-| 8 | [모듈 연결 설계](docs/06_MODULE_INTEGRATION.md) | 스크리닝·퀴즈 데이터셋 프로그램·LLM의 확장성 점검과 후속 연결 책임 |
+| 2 | [제품 요구사항](project_resources/docs/01_REQUIREMENTS.md) | 목표, 자료 근거, 임상·콘텐츠 제약 |
+| 3 | [검증 체크리스트](project_resources/docs/05_DECISIONS_AND_CHECKS.md) | 실제 검증 이력과 사용자 확인 순서 |
+| 4 | [아키텍처](project_resources/docs/02_ARCHITECTURE.md) | 실제 코드 위치, 계획/단계, 입력·분석 경계 |
+| 5 | [API 계약](project_resources/docs/03_API_CONTRACT.md) | 실제 HTTP/OpenAI 설명 계약과 과거 제안의 구분 |
+| 6 | [로드맵](project_resources/docs/04_ROADMAP.md) | 단계별 범위·완료 조건·진행 기록 |
+| 7 | [결정·검증 체크리스트](project_resources/docs/05_DECISIONS_AND_CHECKS.md) | 설계 근거, 팀 협의 사항, 최신 수동 확인 순서 |
+| 8 | [모듈 연결 설계](project_resources/docs/06_MODULE_INTEGRATION.md) | 스크리닝·퀴즈 데이터셋 프로그램·LLM의 확장성 점검과 후속 연결 책임 |
 
-[개발 일정](docs/07_DEVELOPMENT_SCHEDULE.md)과 [FastAPI 실행 안내](backend/README.md)에서 다음 작업·설정·서버 테스트를 확인합니다.
+[종합 개발 계획](project_resources/development_plan/README.md), [일정 안내](project_resources/docs/07_DEVELOPMENT_SCHEDULE.md), [FastAPI 실행 안내](backend/README.md)에서 다음 작업·설정·서버 테스트를 확인합니다.
 
-[UI 디자인 가이드와 적용 계획](docs/08_UI_DESIGN_GUIDE.md)은 참고 이미지 기반의 공통 화면 규칙·현재 차이·화면별 수정 방향·검증 기준을 정리합니다. 디자인 적용은 아직 미착수입니다.
+[UI 디자인 가이드와 적용 계획](project_resources/docs/08_UI_DESIGN_GUIDE.md)은 참고 이미지 기반의 공통 화면 규칙·현재 차이·화면별 수정 방향·검증 기준을 정리합니다. 디자인 적용은 아직 미착수입니다.
 
 실제 기준은 루트 코드와 문서입니다. 입력 확인 방법은 아래 입력 확인 절과 검증 체크리스트를 참고합니다.
-`codex_devkit/` 원본은 구현 상태의 기준으로 사용하지 않습니다. 현재 진행 요약은 [Progress.md](Progress.md), 상세 상태는 루트 로드맵·검증 문서를 따릅니다. Progress는 사용자 요청으로 다시 작성했으며 삭제된 prompts는 재생성하지 않았습니다.
+`codex_devkit/` 원본은 구현 상태의 기준으로 사용하지 않습니다. 현재 진행 요약은 [Progress.md](Progress.md), 상세 상태는 루트 로드맵·검증 문서를 따릅니다. 기존 `prompts/`는 정리하고 작업 범위·선후 관계·완료 조건을 담은 `development_plan/`으로 대체했습니다.
 
-## 다음 작업과 프롬프트
+## 다음 개발 작업
 
 초기 개발 계획은 **1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7**입니다. 이후 채팅 요청으로 통합 결과·가이드라인과 적응형 프로그램을 연결했습니다. 단계 번호가 전체 완료를 뜻하지 않습니다. 정책 수치는 개발용 설정이며 임상 기준이 아닙니다.
 
-다음은 최신 앱 수동 확인과 추가 한국어 콘텐츠 확보입니다. 실제 선별 모델은 팀 자료가 필요하며 TMT-B/회상 검사 입력은 7단계에 남아 있습니다. 자동 검증과 수동 순서는 [최신 체크리스트](docs/05_DECISIONS_AND_CHECKS.md)를 따릅니다.
+지금은 [UI 통일과 검사 선행 조건](project_resources/development_plan/01_UI_REDESIGN.md)을 먼저 진행하고, 팀 모델의 입출력 계약·가이드라인 합성 검증·새 데이터 탐색을 함께 준비합니다. 실제 OpenAI 생성/인증/진단 요청은 보류합니다. [종합 일정](project_resources/development_plan/README.md)에서 바로 가능한 작업과 외부 자료 대기를 구분합니다. 자동 검증과 수동 순서는 [최신 체크리스트](project_resources/docs/05_DECISIONS_AND_CHECKS.md)를 따릅니다.
 
-세 모듈 연결은 [연결 설계](docs/06_MODULE_INTEGRATION.md)를 따릅니다. HTTP adapter·typed 카탈로그·로컬 활동 실행기와 OpenAI 설명 생성/조회/재시도를 연결했습니다. 실제 선별 분석과 활동 기록의 서버 영구 저장은 후속입니다. 활동 성적은 검사 점수와 분리합니다.
+세 모듈 연결은 [연결 설계](project_resources/docs/06_MODULE_INTEGRATION.md)를 따릅니다. HTTP adapter·typed 카탈로그·로컬 활동 실행기와 OpenAI 설명 생성/조회/재시도를 연결했습니다. 실제 선별 분석과 콘텐츠 DB는 후속입니다. **DB는 문제·정답·정적 난이도·출처/버전만 관리하며 개인 검사/활동 기록과 익명 수행 통계는 저장하지 않습니다.** 개인별 난이도·결과는 앱 실행 중에만 유지하고 프로세스 종료 후 초기화합니다. 활동 성적은 검사 점수와 분리합니다.
 
-[cognitive_quizzes_7_domains](cognitive_quizzes_7_domains/README_ko.md)를 참고한 20유형과 기존 한국어 유추·지식 문항/기억 단어를 공통 콘텐츠 경계로 사용합니다. 원문 59,388행 전체 연결은 아닙니다. 단순 반응은 지원 수준 하나, 고정 문항이 적은 유형은 낮은 상한을 두었습니다. 출처·변형·추가 자료는 [연결 설계](docs/06_MODULE_INTEGRATION.md)를 따릅니다.
+[cognitive_health_data/references](cognitive_health_data/references/README_ko.md)는 필요한 기존 과제 규칙·라이선스만 남긴 참조 폴더입니다. 새 [선별 카탈로그](cognitive_health_data/bundled/manifest.json)는 기존 한국어 문항/생성 실행기와 공통 경계를 사용합니다. 원문 59,388행 전체 번역은 하지 않습니다. 한국어기초사전 등 반입하지 못한 후보와 추가 검수 제약은 [콘텐츠 안내](cognitive_health_data/README.md)에 구분했습니다. 현재 콘텐츠가 적은 유형의 수준 상한은 지원 범위대로 유지합니다.
 
 ## 현재 기술 구성
 
@@ -91,7 +101,7 @@ CDT는 320×320 논리 canvas, 640×640 PNG와 stroke snapshot을 같은 attempt
 
 제출 전 음성 파일은 collector, 제출 후에는 세션이 소유합니다. 앱 전용 cache를 사용하며 재녹음·취소·세션 종료·새 세션에서 정리합니다. 강제 종료 잔여 파일은 다음 오디오 초기화 때 정리하므로 즉시 삭제를 보장하지 않습니다. 프로세스 종료 후 세션을 복원하지 않습니다. 실제 입력을 로그나 Git에 넣지 않습니다.
 
-수동 확인은 [검증 문서](docs/05_DECISIONS_AND_CHECKS.md)의 OpenAI·통합 흐름 항목을 우선하고, 아래 과거 입력 체크리스트는 참고합니다. 실제 수집과 **데모 결과 · 실제 분석 아님**을 구분하며 미수행 영역은 미평가로 남깁니다. CDT 미리보기 버튼은 현재 코드에 남아 있으며 제거 완료로 기록하지 않습니다.
+수동 확인은 [검증 문서](project_resources/docs/05_DECISIONS_AND_CHECKS.md)의 OpenAI·통합 흐름 항목을 우선하고, 아래 과거 입력 체크리스트는 참고합니다. 실제 수집과 **데모 결과 · 실제 분석 아님**을 구분하며 미수행 영역은 미평가로 남깁니다. CDT 미리보기 버튼은 현재 코드에 남아 있으며 제거 완료로 기록하지 않습니다.
 
 ## 실제 코드 위치
 

@@ -1,5 +1,0 @@
-[{
-  "source": "uberspot/OpenTriviaQA",
-  "path": "util/trivia.db",
-  "reason": "Cached SQLite utility database is not needed for the native category quiz files. Downloaded archive bytes did not match the Git tree blob; omitted from deliverable. Native category files are fully preserved and verified."
-}]

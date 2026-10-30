@@ -1,0 +1,3007 @@
+[
+  {
+    "concept_id": "MP:69",
+    "source_item_id": "69",
+    "name": "바나나",
+    "category": "과일",
+    "accepted_names": [
+      "바나나"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_69.png",
+    "sha256": "ac3a907b69780a23446c86c3dc39e187734c56341d5c14b614974c6788e3144e",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "69"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "69"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "84,08",
+        "value": 84.08,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "69"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "69"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:125",
+    "source_item_id": "125",
+    "name": "키위",
+    "category": "과일",
+    "accepted_names": [
+      "키위"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_125.png",
+    "sha256": "396189f7830d5ec69e14bb7128be699f08e02881ff78a62b3296ca287d73d10b",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "125"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "125"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,12",
+        "value": 82.12,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "125"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "125"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:129",
+    "source_item_id": "129",
+    "name": "레몬",
+    "category": "과일",
+    "accepted_names": [
+      "레몬"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_129.png",
+    "sha256": "337338091101128e448f6bf389c83b8e09e2ac983fcf01cce57078c1f07f1c79",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "129"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "129"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "76,78",
+        "value": 76.78,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "129"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "129"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:381",
+    "source_item_id": "381",
+    "name": "딸기",
+    "category": "과일",
+    "accepted_names": [
+      "딸기"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_381.png",
+    "sha256": "9d1c645c369298888a52a130b3ae0700d1a5e8e5fe8d0335403521550799a3c7",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "381"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "381"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "86,41",
+        "value": 86.41,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "381"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "381"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:442",
+    "source_item_id": "442",
+    "name": "파인애플",
+    "category": "과일",
+    "accepted_names": [
+      "파인애플"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_442.png",
+    "sha256": "e073e931750d58eca5ff3da204a7554190ffca5bc59b47f526a442c14a460f3a",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "442"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "442"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "79,54",
+        "value": 79.54,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "442"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "442"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:552",
+    "source_item_id": "552",
+    "name": "사과",
+    "category": "과일",
+    "accepted_names": [
+      "사과"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_552.png",
+    "sha256": "6230a690625c2e31ee91fe03e91360aee4c4bf4303aed4609760450492913146",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "552"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "552"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "86,19",
+        "value": 86.19,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "552"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "552"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:560",
+    "source_item_id": "560",
+    "name": "수박",
+    "category": "과일",
+    "accepted_names": [
+      "수박"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_560.png",
+    "sha256": "88e1da8b30d4a6d1fa6a7d70bf1898f4fd5d9b7aa28ae31a1486021a3547b9ef",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "560"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "560"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,19",
+        "value": 83.19,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "560"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "560"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:697",
+    "source_item_id": "697",
+    "name": "복숭아",
+    "category": "과일",
+    "accepted_names": [
+      "복숭아"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_697.png",
+    "sha256": "14c7ba8ec5d5892ac8d3af38ec18ee065d6d4db032df29d7a234467233d28273",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "697"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "72,05882353",
+        "value": 72.05882353,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "697"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "70,97",
+        "value": 70.97,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "697"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,20878677",
+        "value": 1.20878677,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "697"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:26",
+    "source_item_id": "26",
+    "name": "양파",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "양파"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_26.png",
+    "sha256": "9708481fd1b234f25df16aa558c6f33e5a628fbe4fa3c34d42f3119a1ee2310d",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "26"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "93,24324324",
+        "value": 93.24324324,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "26"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "73,24",
+        "value": 73.24,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "26"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,422384784",
+        "value": 0.422384784,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "26"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:177",
+    "source_item_id": "177",
+    "name": "버섯",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "버섯"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_177.png",
+    "sha256": "f0427bb0a8f9d93e525c905e19511afdc79d4af9a1e05e03b80ce3b9014d46d6",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "177"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "87,17948718",
+        "value": 87.17948718,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "177"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "74,18",
+        "value": 74.18,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "177"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,552495114",
+        "value": 0.552495114,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "177"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:249",
+    "source_item_id": "249",
+    "name": "감자",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "감자"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_249.png",
+    "sha256": "b28d01cb182655b1f80250e9054a3fd9227ed95e382c6c7d4aa0ab34cea66966",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "249"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "97,14285714",
+        "value": 97.14285714,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "249"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "76,69",
+        "value": 76.69,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "249"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,187176257",
+        "value": 0.187176257,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "249"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:285",
+    "source_item_id": "285",
+    "name": "당근",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "당근"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_285.png",
+    "sha256": "72a8575aff855f322b968502d116752764c41f8d93609df5c71bef5fee8ec899",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "285"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "285"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "79,14",
+        "value": 79.14,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "285"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "285"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:326",
+    "source_item_id": "326",
+    "name": "토마토",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "토마토"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_326.png",
+    "sha256": "6d1ee7a7abf5fcd1e4329912a18ddac0e516549c3d31fdacb8cb0cac19881f2f",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "326"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "96,15384615",
+        "value": 96.15384615,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "326"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "84,42",
+        "value": 84.42,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "326"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,235193382",
+        "value": 0.235193382,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "326"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:551",
+    "source_item_id": "551",
+    "name": "호박",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "호박"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_551.png",
+    "sha256": "e0b09114ab28cca91b1fcfd02d6a2e2ab86ef18819489f695e1c4064be686fc3",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "551"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "97,36842105",
+        "value": 97.36842105,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "551"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "73,78",
+        "value": 73.78,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "551"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,175565026",
+        "value": 0.175565026,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "551"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:559",
+    "source_item_id": "559",
+    "name": "오이",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "오이"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_559.png",
+    "sha256": "cf59cb2f18efc9c8c80024938b08a51ea2edbfead439753ee46a823e96eb8f22",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "559"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "559"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "78,68",
+        "value": 78.68,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "559"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "559"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:592",
+    "source_item_id": "592",
+    "name": "상추",
+    "category": "요리용 채소",
+    "accepted_names": [
+      "상추"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_592.png",
+    "sha256": "d12d19bda9830cc3fe7bd57d7d502698ae6e86713817d4f5c8359e7fd42c9056",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "592"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "41,66666667",
+        "value": 41.66666667,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "592"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "70,31",
+        "value": 70.31,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "592"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,687487346",
+        "value": 1.687487346,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "592"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:15",
+    "source_item_id": "15",
+    "name": "사자",
+    "category": "동물",
+    "accepted_names": [
+      "사자"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_15.png",
+    "sha256": "b0550ebb701e5c14c6201bd53707e8aea1e10ab22727d613ddfde0fb7baab045",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "15"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "94,87179487",
+        "value": 94.87179487,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "15"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "73,96",
+        "value": 73.96,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "15"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,291818257",
+        "value": 0.291818257,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "15"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:98",
+    "source_item_id": "98",
+    "name": "호랑이",
+    "category": "동물",
+    "accepted_names": [
+      "호랑이"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_98.png",
+    "sha256": "bf2add58db38da4ef680f75818c9f68100c4aa3ab4a1dcd80c6b6807a21c32f4",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "98"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "98"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "74,86",
+        "value": 74.86,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "98"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "98"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:117",
+    "source_item_id": "117",
+    "name": "말",
+    "category": "동물",
+    "accepted_names": [
+      "말"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_117.png",
+    "sha256": "accecae14fb9faa30c3381e4877b76cedb1f877655abb6877b4ed7a8066a38c9",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "117"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "68,49315068",
+        "value": 68.49315068,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "117"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "65,09",
+        "value": 65.09,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "117"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,163750145",
+        "value": 1.163750145,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "117"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:236",
+    "source_item_id": "236",
+    "name": "기린",
+    "category": "동물",
+    "accepted_names": [
+      "기린"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_236.png",
+    "sha256": "aa5baed1e1d076c42193c4d106c4e51f87e16c85f349511eb6b7330c95c55c6e",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "236"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "236"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "75,36",
+        "value": 75.36,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "236"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "236"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:271",
+    "source_item_id": "271",
+    "name": "토끼",
+    "category": "동물",
+    "accepted_names": [
+      "토끼"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_271.png",
+    "sha256": "28a0da4355516e188ee4c2c3b29b00f9a18764d9f46cad76b185eda182c7134a",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "271"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "271"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "74,62",
+        "value": 74.62,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "271"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "271"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:319",
+    "source_item_id": "319",
+    "name": "젖소",
+    "category": "동물",
+    "accepted_names": [
+      "젖소",
+      "소"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_319.png",
+    "sha256": "88e114515a3bd4cf43040ea27fc56538387db284864f2dfa0f735c39f80bdce1",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "319"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "82,66666667",
+        "value": 82.66666667,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "319"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "73,10",
+        "value": 73.1,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "319"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,819625407",
+        "value": 0.819625407,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "319"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:446",
+    "source_item_id": "446",
+    "name": "돼지",
+    "category": "동물",
+    "accepted_names": [
+      "돼지"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_446.png",
+    "sha256": "753a78e30a895dbea8ec7bb16e4adb205f02a42dbce8a080824f225250c18d9a",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "446"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "96,1038961",
+        "value": 96.1038961,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "446"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "80,51",
+        "value": 80.51,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "446"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,237508144",
+        "value": 0.237508144,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "446"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:579",
+    "source_item_id": "579",
+    "name": "코끼리",
+    "category": "동물",
+    "accepted_names": [
+      "코끼리"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_579.png",
+    "sha256": "019e00536209a96883db8730614f8a408e39e8de5c7e915cc9f087582c6670f0",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "579"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "579"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "75,41",
+        "value": 75.41,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "579"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "579"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:606",
+    "source_item_id": "606",
+    "name": "고양이",
+    "category": "동물",
+    "accepted_names": [
+      "고양이"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_606.png",
+    "sha256": "da9bdc60e9f95f668aac0a213f90d88a17205e2988cd112947cea79d383c93c9",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "606"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "606"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "85,50",
+        "value": 85.5,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "606"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "606"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:707",
+    "source_item_id": "707",
+    "name": "개",
+    "category": "동물",
+    "accepted_names": [
+      "개"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_707.png",
+    "sha256": "4121974e5ce2708fdddfef88d4a91460e82a6947a81a33017d54a4ad0e791904",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "707"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "48,71794872",
+        "value": 48.71794872,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "707"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,28",
+        "value": 82.28,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "707"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,503991465",
+        "value": 1.503991465,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "707"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:636",
+    "source_item_id": "636",
+    "name": "양",
+    "category": "동물",
+    "accepted_names": [
+      "양"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_636.png",
+    "sha256": "7b180d7567e2b6033d38bc6d40a04cc69a60e7f686a35611d3f4c394df3d86f8",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "636"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "93,58974359",
+        "value": 93.58974359,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "636"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "70,65",
+        "value": 70.65,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "636"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,405760164",
+        "value": 0.405760164,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "636"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:637",
+    "source_item_id": "637",
+    "name": "곰",
+    "category": "동물",
+    "accepted_names": [
+      "곰"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_637.png",
+    "sha256": "9d991eb7671e11b09e125b0120658e29168fc741d11be0edb52fa2edf8352304",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "637"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "87,01298701",
+        "value": 87.01298701,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "637"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "69,91",
+        "value": 69.91,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "637"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,557081908",
+        "value": 0.557081908,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "637"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:43",
+    "source_item_id": "43",
+    "name": "빗",
+    "category": "생활 도구",
+    "accepted_names": [
+      "빗"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_43.png",
+    "sha256": "13fcca74c0944c83a2d81097fd4140d2f993b6f6c15aa231d7acc14a552b822d",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "43"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "85,33333333",
+        "value": 85.33333333,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "43"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "77,86",
+        "value": 77.86,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "43"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,740132231",
+        "value": 0.740132231,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "43"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:78",
+    "source_item_id": "78",
+    "name": "열쇠",
+    "category": "생활 도구",
+    "accepted_names": [
+      "열쇠"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_78.png",
+    "sha256": "9550b0791455e2f0f22038be91ddadfb555a78d8c926dd6c758edc22b591028c",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "78"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "83,33333333",
+        "value": 83.33333333,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "78"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "80,32",
+        "value": 80.32,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "78"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,650022422",
+        "value": 0.650022422,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "78"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:108",
+    "source_item_id": "108",
+    "name": "달력",
+    "category": "생활 도구",
+    "accepted_names": [
+      "달력"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_108.png",
+    "sha256": "9c7e0915828671ae73034b888943dcf3a783fae86d3b73a1baf297b58017f832",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "108"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "108"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "77,09",
+        "value": 77.09,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "108"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "108"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:122",
+    "source_item_id": "122",
+    "name": "의자",
+    "category": "생활 도구",
+    "accepted_names": [
+      "의자"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_122.png",
+    "sha256": "c6a66a7311c59b33768f08914444fb3a97d17056471b501fcbeaf42cc1e60300",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "122"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "122"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,06",
+        "value": 83.06,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "122"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "122"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:142",
+    "source_item_id": "142",
+    "name": "컵",
+    "category": "생활 도구",
+    "accepted_names": [
+      "컵",
+      "유리컵"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_142.png",
+    "sha256": "32fed440bcbc6651b70efc654520d8654bf3ad617068ea3080046505ea0fd80c",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "142"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "47,2972973",
+        "value": 47.2972973,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "142"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "81,77",
+        "value": 81.77,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "142"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,941121144",
+        "value": 1.941121144,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "142"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:216",
+    "source_item_id": "216",
+    "name": "망치",
+    "category": "생활 도구",
+    "accepted_names": [
+      "망치"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_216.png",
+    "sha256": "df7c76f09a98f021bd8d37dcdde02b0de1c924b41d6cd764ec83da417e9e8712",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "216"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "92",
+        "value": 92.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "216"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "69,44",
+        "value": 69.44,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "216"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,475642857",
+        "value": 0.475642857,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "216"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:392",
+    "source_item_id": "392",
+    "name": "주전자",
+    "category": "생활 도구",
+    "accepted_names": [
+      "주전자"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_392.png",
+    "sha256": "127aa3f33b238139b050c92933564ab92b3bd5de6550e90602af5fe7ea189b06",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "392"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "84,93150685",
+        "value": 84.93150685,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "392"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "69,26",
+        "value": 69.26,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "392"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,84352885",
+        "value": 0.84352885,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "392"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:452",
+    "source_item_id": "452",
+    "name": "시계",
+    "category": "생활 도구",
+    "accepted_names": [
+      "시계"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_452.png",
+    "sha256": "9637a51dda91d481d2807524facfc53aadd604dd52a7be912a389b9357a0031d",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "452"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "50,64935065",
+        "value": 50.64935065,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "452"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "79,49",
+        "value": 79.49,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "452"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,999878332",
+        "value": 0.999878332,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "452"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:453",
+    "source_item_id": "453",
+    "name": "가위",
+    "category": "생활 도구",
+    "accepted_names": [
+      "가위"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_453.png",
+    "sha256": "03719dd969af0ca0eaa3dd7cfb5e4147f98486632bfdc77b8142e2090ba5dcc4",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "453"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "453"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,01",
+        "value": 83.01,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "453"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "453"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:505",
+    "source_item_id": "505",
+    "name": "책",
+    "category": "생활 도구",
+    "accepted_names": [
+      "책"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_505.png",
+    "sha256": "7a7af5d0e645525043f9f33866bada873c86882a0a945976a22b2ba7a824fe23",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "505"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "505"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,35",
+        "value": 82.35,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "505"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "505"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:564",
+    "source_item_id": "564",
+    "name": "숟가락",
+    "category": "생활 도구",
+    "accepted_names": [
+      "숟가락"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_564.png",
+    "sha256": "8ab49a99ed1344159d754ad04a549153ea3eadb654685421212e8b21ad35b0da",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "564"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "83,33333333",
+        "value": 83.33333333,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "564"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,62",
+        "value": 83.62,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "564"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,815976997",
+        "value": 0.815976997,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "564"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:654",
+    "source_item_id": "654",
+    "name": "연필",
+    "category": "생활 도구",
+    "accepted_names": [
+      "연필"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_654.png",
+    "sha256": "aef69007ba2e1d6c2fde9930c3a5c937e6a928b76fc5e2e17e964f3d7c35e5f0",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "654"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "654"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,51",
+        "value": 83.51,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "654"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "654"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:199",
+    "source_item_id": "199",
+    "name": "치마",
+    "category": "옷",
+    "accepted_names": [
+      "치마"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_199.png",
+    "sha256": "c2f28c87401f3ebf4c40a399930842332eb2d4146812a05168912decca1ecc04",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "199"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "199"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "65,56",
+        "value": 65.56,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "199"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "199"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:353",
+    "source_item_id": "353",
+    "name": "티셔츠",
+    "category": "옷",
+    "accepted_names": [
+      "티셔츠",
+      "반소매티"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_353.png",
+    "sha256": "158f7f70e833d606147b246f6314fd4197e0ff5dc715b54061546d37243a1e8a",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "353"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "57,53424658",
+        "value": 57.53424658,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "353"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,96",
+        "value": 83.96,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "353"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,9949487",
+        "value": 1.9949487,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "353"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:416",
+    "source_item_id": "416",
+    "name": "양말",
+    "category": "옷",
+    "accepted_names": [
+      "양말"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_416.png",
+    "sha256": "f4f8c73a5c199b0fd0dbda17f954fc026eba9f3fa500ad2321d257be48bbf7e9",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "416"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "95,94594595",
+        "value": 95.94594595,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "416"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "76,12",
+        "value": 76.12,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "416"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,244765082",
+        "value": 0.244765082,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "416"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:431",
+    "source_item_id": "431",
+    "name": "장갑",
+    "category": "옷",
+    "accepted_names": [
+      "장갑"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_431.png",
+    "sha256": "815b6b85d98fc1bbf3da414b535cccd5c63f1761a2895b0c56fc35fb44feb3a2",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "431"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "53,94736842",
+        "value": 53.94736842,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "431"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "74,59",
+        "value": 74.59,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "431"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,14102438",
+        "value": 1.14102438,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "431"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:628",
+    "source_item_id": "628",
+    "name": "목도리",
+    "category": "옷",
+    "accepted_names": [
+      "목도리"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_628.png",
+    "sha256": "a3e5d83590b56794fcaad18e4e65ed0f982d3b34a274267be33f4207e5214f72",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "628"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "69,73684211",
+        "value": 69.73684211,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "628"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "74,68",
+        "value": 74.68,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "628"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,176715961",
+        "value": 1.176715961,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "628"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:644",
+    "source_item_id": "644",
+    "name": "코트",
+    "category": "옷",
+    "accepted_names": [
+      "코트"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_644.png",
+    "sha256": "d0ebbaa634756f5a37392c404a5ce2e1bfb7d24b14d91f4889b806848a1d9b35",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "644"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "87,5",
+        "value": 87.5,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "644"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "71,77",
+        "value": 71.77,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "644"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,723004506",
+        "value": 0.723004506,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "644"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:690",
+    "source_item_id": "690",
+    "name": "모자",
+    "category": "옷",
+    "accepted_names": [
+      "모자"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_690.png",
+    "sha256": "0acba74b4ba6aa15c4e57ffcc38a8c25e5fffba9d673e16295b329335247fc94",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "690"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "66,66666667",
+        "value": 66.66666667,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "690"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "72,22",
+        "value": 72.22,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "690"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,094749456",
+        "value": 1.094749456,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "690"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:718",
+    "source_item_id": "718",
+    "name": "바지",
+    "category": "옷",
+    "accepted_names": [
+      "바지"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_718.png",
+    "sha256": "c2371c59223206cc80de7fdbf913721002466781db70ea72abc1b968455a45fb",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "718"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "97,36842105",
+        "value": 97.36842105,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "718"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,51",
+        "value": 82.51,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "718"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,175565026",
+        "value": 0.175565026,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "718"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:23",
+    "source_item_id": "23",
+    "name": "자전거",
+    "category": "탈것",
+    "accepted_names": [
+      "자전거"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_23.png",
+    "sha256": "549831da1ddb32c9ba81b00d7db2de34c82b9722eca158544912a00cbaeb9f89",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "23"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "23"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "81,22",
+        "value": 81.22,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "23"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "23"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:226",
+    "source_item_id": "226",
+    "name": "기차",
+    "category": "탈것",
+    "accepted_names": [
+      "기차"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_226.png",
+    "sha256": "cef52884ac91d5c997962adaae8fcc6763bc30b71ba76516614bf2841cb5702e",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "226"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "69,33333333",
+        "value": 69.33333333,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "226"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "77,62",
+        "value": 77.62,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "226"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,325341015",
+        "value": 1.325341015,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "226"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:273",
+    "source_item_id": "273",
+    "name": "버스",
+    "category": "탈것",
+    "accepted_names": [
+      "버스"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_273.png",
+    "sha256": "f5f410f5bc50750c1a06d449fb3f1cac621fc26cca3441d99cea070353c26554",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "273"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "92",
+        "value": 92.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "273"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "76,67",
+        "value": 76.67,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "273"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,40217919",
+        "value": 0.40217919,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "273"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:297",
+    "source_item_id": "297",
+    "name": "비행기",
+    "category": "탈것",
+    "accepted_names": [
+      "비행기",
+      "항공기"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_297.png",
+    "sha256": "d2b49f2515d49514d68a2acca1f9fd6be840a70a3c77099c1920f5309a63acbb",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "297"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "97,4025974",
+        "value": 97.4025974,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "297"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,31",
+        "value": 82.31,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "297"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,173781323",
+        "value": 0.173781323,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "297"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:358",
+    "source_item_id": "358",
+    "name": "자동차",
+    "category": "탈것",
+    "accepted_names": [
+      "자동차",
+      "승용차"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_358.png",
+    "sha256": "49307f44e1f1a0851c91e4698a62d9f5577f7ef259e03441607a8afc4014096d",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "358"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "63,15789474",
+        "value": 63.15789474,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "358"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "82,78",
+        "value": 82.78,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "358"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,425338541",
+        "value": 1.425338541,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "358"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:535",
+    "source_item_id": "535",
+    "name": "트럭",
+    "category": "탈것",
+    "accepted_names": [
+      "트럭"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_535.png",
+    "sha256": "327f52f14021beba610766146733bf93d165d7248fbd2c334aa9d6ccb379fbad",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "535"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "76",
+        "value": 76.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "535"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "68,40",
+        "value": 68.4,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "535"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,064347562",
+        "value": 1.064347562,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "535"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:90",
+    "source_item_id": "90",
+    "name": "달",
+    "category": "자연물",
+    "accepted_names": [
+      "달"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_90.png",
+    "sha256": "8830d152c62e3deaee00ad724a0b3571c9a2dee8841e285de5fd80596a835849",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "90"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "53,84615385",
+        "value": 53.84615385,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "90"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "77,85",
+        "value": 77.85,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "90"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,995727452",
+        "value": 0.995727452,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "90"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:407",
+    "source_item_id": "407",
+    "name": "산",
+    "category": "자연물",
+    "accepted_names": [
+      "산"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_407.png",
+    "sha256": "8cc7ec8e4dfb8182e19a288b99d3d23df4fbef8636db6da6ddec9a6193f04516",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "407"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "71,62162162",
+        "value": 71.62162162,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "407"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "72,71",
+        "value": 72.71,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "407"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "1,550790615",
+        "value": 1.550790615,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "407"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:447",
+    "source_item_id": "447",
+    "name": "별",
+    "category": "자연물",
+    "accepted_names": [
+      "별"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_447.png",
+    "sha256": "7e6acbe7e64ea5e9d46162adcd27f0b594a57f8d5451d1af0e35d70b6068a1af",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "447"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "94,87179487",
+        "value": 94.87179487,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "447"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "81,83",
+        "value": 81.83,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "447"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,343100308",
+        "value": 0.343100308,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "447"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:488",
+    "source_item_id": "488",
+    "name": "태양",
+    "category": "자연물",
+    "accepted_names": [
+      "태양"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_488.png",
+    "sha256": "598331d999d5d0ef3fa5cd693df5237117c0f3b7bce09c6b9940b7cf710c25dc",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "488"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "51,28205128",
+        "value": 51.28205128,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "488"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,96",
+        "value": 83.96,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "488"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0,999525689",
+        "value": 0.999525689,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "488"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:599",
+    "source_item_id": "599",
+    "name": "구름",
+    "category": "자연물",
+    "accepted_names": [
+      "구름"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_599.png",
+    "sha256": "1627776c32cf17bf634996318abb3473b6ae81c162bd7666b94958245816b614",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "599"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "599"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "77,03",
+        "value": 77.03,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "599"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "599"
+      }
+    ]
+  },
+  {
+    "concept_id": "MP:693",
+    "source_item_id": "693",
+    "name": "나무",
+    "category": "자연물",
+    "accepted_names": [
+      "나무"
+    ],
+    "category_basis": "app_authored_not_source_norm",
+    "image_asset": "cognitive_health_data/bundled/images/MP_693.png",
+    "sha256": "b3729d34793deca69e18b8723c16bdbc69067a8b9e8017fb7ce70da91eca93d5",
+    "source_measurements": [
+      {
+        "raw_column": "Number of Responses",
+        "raw_value": "78",
+        "value": 78.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "693"
+      },
+      {
+        "raw_column": "Modal Response Percentage",
+        "raw_value": "100",
+        "value": 100.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "693"
+      },
+      {
+        "raw_column": "Familiarity",
+        "raw_value": "83,97",
+        "value": 83.97,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "693"
+      },
+      {
+        "raw_column": "H Statistic",
+        "raw_value": "0",
+        "value": 0.0,
+        "population": "Korean respondents",
+        "age_group": "unconfirmed",
+        "source_version": "9",
+        "source_item_id": "693"
+      }
+    ]
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "domain_code": "attention",
+  "domain_name_ko": "주의집중력",
+  "interpretation": "지속적 주의·선택적 주의·주의 방향 전환",
+  "mapping_basis": "Development content mapping inferred from original task descriptions and code; not validated clinical domain labels.",
+  "resources": [
+    {
+      "source": "pebl",
+      "title": "Continuous Performance Task",
+      "kind": "interactive_task_source",
+      "subtype": "sustained_attention",
+      "path": "sources/pebl/battery/pcpt",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "pebl",
+      "title": "Vigilance",
+      "kind": "interactive_task_source",
+      "subtype": "sustained_attention",
+      "path": "sources/pebl/battery/vigilance",
+      "license": "GPL-2.0 baseline; preserve COPYING and any asset-specific conditions",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Arrow Flanker",
+      "kind": "interactive_task_source",
+      "subtype": "selective_attention",
+      "path": "sources/jspsych-timelines/packages/arrow-flanker",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Spatial Cueing",
+      "kind": "interactive_task_source",
+      "subtype": "spatial_attention",
+      "path": "sources/jspsych-timelines/packages/spatial-cueing",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "jspsych-timelines",
+      "title": "Go/No-Go",
+      "kind": "interactive_task_source",
+      "subtype": "attention_inhibition",
+      "path": "sources/jspsych-timelines/packages/go-nogo",
+      "license": "MIT",
+      "fixed_question_count": null
+    },
+    {
+      "source": "training_pack",
+      "title": "Selected Korean training pack",
+      "path": "cognitive_health_data/bundled/catalog.json",
+      "kind": "curated_content_and_generator_cases",
+      "license": "Per-item CC-BY-4.0 / CC-BY-3.0 / MIT",
+      "fixed_question_count": null
+    }
+  ],
+  "notes": "선별 한국어 콘텐츠와 남겨 둔 과제 규칙 참조. 임상 규준과 앱 난이도는 별개다."
+}

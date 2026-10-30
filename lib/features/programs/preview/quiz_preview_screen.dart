@@ -7,18 +7,22 @@ import '../../screening/domain/screening_plan.dart';
 import 'quiz_preview_content.dart';
 import 'quiz_preview_controller.dart';
 import 'quiz_preview_trials.dart';
+import 'training_visuals.dart';
 import 'quiz_preview_visuals.dart';
+import '../training_catalog.dart';
 
 class QuizPreviewGallery extends StatelessWidget {
   const QuizPreviewGallery({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('20유형 퀴즈 테스트')),
+    appBar: AppBar(
+      title: Text('${const QuizPreviewRepository().load().length}유형 퀴즈 테스트'),
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('원본 수행 규칙을 반영한 짧은 데모 · 원본 전체 데이터셋 미연결'),
+          const Text('선별 한국어 콘텐츠·자체 생성 과제 · 규준 검사 아님'),
           const Text(
             '정답/수행 기록을 볼 수 있지만 인지 상태를 평가하지 않습니다. '
             '다양한 인지 활동을 한국어로 체험해 보세요. 유형별 안내에 따라 진행합니다.',
@@ -29,7 +33,9 @@ class QuizPreviewGallery extends StatelessWidget {
               context,
               MaterialPageRoute<void>(builder: (_) => const QuizPreviewTour()),
             ),
-            child: const Text('전체 20유형 연속 테스트'),
+            child: Text(
+              '전체 ${const QuizPreviewRepository().load().length}유형 연속 테스트',
+            ),
           ),
           for (final spec in const QuizPreviewRepository().load())
             Card(
@@ -58,13 +64,14 @@ class QuizPreviewTour extends StatefulWidget {
 }
 
 class _QuizPreviewTourState extends State<QuizPreviewTour> {
+  final specs = const QuizPreviewRepository().load();
   int index = 0;
   final List<(String, List<PreviewObservation>)> results = [];
   @override
   Widget build(BuildContext context) {
-    if (index == quizPreviewSpecs.length) {
+    if (index == specs.length) {
       return Scaffold(
-        appBar: AppBar(title: const Text('20유형 테스트 결과')),
+        appBar: AppBar(title: Text('${specs.length}유형 테스트 결과')),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -90,13 +97,10 @@ class _QuizPreviewTourState extends State<QuizPreviewTour> {
     }
     return QuizPreviewScreen(
       key: ValueKey(index),
-      spec: quizPreviewSpecs[index],
-      position: '유형 ${index + 1} / 20',
+      spec: specs[index],
+      position: '유형 ${index + 1} / ${specs.length}',
       onFinished: (records) => setState(() {
-        results.add((
-          quizPreviewSpecs[index].title,
-          List.unmodifiable(records),
-        ));
+        results.add((specs[index].title, List.unmodifiable(records)));
         index++;
       }),
     );
@@ -384,7 +388,11 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
                       else if (c.timed)
                         ...choiceButtons()
                       else
-                        const Text('자극이 자동으로 진행됩니다. 보고 기억하세요.'),
+                        Text(
+                          c.trial.manualLearning
+                              ? '읽기를 마치면 이야기 가리기를 눌러 주세요.'
+                              : '자극이 자동으로 진행됩니다. 보고 기억하세요.',
+                        ),
                       if (c.notice.isNotEmpty) Text(c.notice),
                     ],
                     if (c.stage == PreviewStage.feedback) ...[
@@ -480,7 +488,7 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
                         children: [
                           Text(widget.spec.sourcePaths.join('\n')),
                           if (widget.spec.kind == PreviewKind.recognition)
-                            Text(drmStimulusLicense),
+                            Text(TrainingCatalog.notice),
                         ],
                       ),
                     if (!widget.training)
@@ -497,7 +505,7 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
                           ),
                           Text('원본 참조: ${widget.spec.sourcePaths.join(', ')}'),
                           if (widget.spec.kind == PreviewKind.recognition)
-                            Text(drmStimulusLicense),
+                            Text(TrainingCatalog.notice),
                         ],
                       ),
                   ],
@@ -690,6 +698,26 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
     ),
   ];
   List<Widget> responses() {
+    final revision = c.revision;
+    if (c.trial.selfCheck) {
+      return [
+        FilledButton(
+          onPressed: () => c.revealName(expectedRevision: revision),
+          child: const Text('정답 보기'),
+        ),
+      ];
+    }
+    if (widget.spec.kind == PreviewKind.gridCopy) {
+      return [
+        FilledButton(
+          onPressed: () => c.submitGrid(expectedRevision: revision),
+          child: const Text('모양 확인'),
+        ),
+      ];
+    }
+    if (widget.spec.kind == PreviewKind.netPuzzle) {
+      return [Text('타일 회전 ${c.moves}회 · 모두 연결하면 자동 완료')];
+    }
     switch (widget.spec.kind) {
       case PreviewKind.corsi:
         return [Text('입력 ${c.taps.length} / ${c.expectedSequence.length}')];
@@ -757,6 +785,22 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
       return bigText('+');
     }
     if (c.isLearning) {
+      if (t.manualLearning) {
+        final revision = c.revision;
+        return Column(
+          children: [
+            Text(
+              t.learning[c.learningIndex],
+              style: const TextStyle(fontSize: 22),
+            ),
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: () => c.completeStudy(expectedRevision: revision),
+              child: const Text('읽었어요 · 이야기 가리기'),
+            ),
+          ],
+        );
+      }
       if (k == PreviewKind.corsi) {
         return PreviewCorsi(
           highlight: t.sequence[c.learningIndex],
@@ -770,6 +814,8 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
       return bigText(t.learning[c.learningIndex]);
     }
     if (c.targetHidden) return bigText('+');
+    final curatedVisual = trainingVisual(c);
+    if (curatedVisual != null) return curatedVisual;
     switch (k) {
       case PreviewKind.mentalRotation:
         return Wrap(
@@ -919,7 +965,9 @@ class PreviewResultCard extends StatelessWidget {
                     _ => '',
                   }
                 : record.correct == null
-                ? '회상 개수 기록'
+                ? record.selfChecked
+                      ? '자기 확인 · 자동 채점 안 함'
+                      : '회상 개수 기록'
                 : record.correct!
                 ? '정답 / 규칙 충족'
                 : '오답 / 누락',
@@ -935,6 +983,8 @@ class PreviewResultCard extends StatelessWidget {
             ),
           if (record.lureFalseAlarm)
             const Text('미제시 연관 유인어를 보았다고 응답함 · 개인 기억 상태 판정 아님'),
+          if (record.retentionIntervalMs != null)
+            Text('학습 종료 후 응답 시작까지 ${record.retentionIntervalMs} ms'),
           if (record.moves > 0)
             Text('이동 ${record.moves}회 · 용량 위반 ${record.illegalMoves}회'),
           Text(

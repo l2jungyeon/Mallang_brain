@@ -1,0 +1,49 @@
+﻿{
+    "date":  "2026-10-30",
+    "status":  "executed",
+    "replacement":  "assets/training/manifest.json",
+    "reason":  "Unused full English banks, obsolete generated shards and metadata/tools removed after replacement content and regression checks.",
+    "removed":  [
+                    {
+                        "Relative":  "cognitive_quizzes_7_domains\\sources\\analogy_questions",
+                        "Files":  21,
+                        "Bytes":  7350503
+                    },
+                    {
+                        "Relative":  "cognitive_quizzes_7_domains\\sources\\OpenTriviaQA",
+                        "Files":  30,
+                        "Bytes":  23263301
+                    },
+                    {
+                        "Relative":  "cognitive_quizzes_7_domains\\reports",
+                        "Files":  9,
+                        "Bytes":  2486404
+                    },
+                    {
+                        "Relative":  "cognitive_quizzes_7_domains\\tools",
+                        "Files":  7,
+                        "Bytes":  19935
+                    },
+                    {
+                        "Relative":  "cognitive_quizzes_7_domains\\stimuli",
+                        "Files":  1,
+                        "Bytes":  4196
+                    },
+                    {
+                        "Relative":  "assets\\datasets",
+                        "Files":  149,
+                        "Bytes":  25668167
+                    },
+                    {
+                        "Relative":  "tools\\build_question_bank.py",
+                        "Files":  1,
+                        "Bytes":  8394
+                    }
+                ],
+    "retained":  [
+                     "cognitive_quizzes_7_domains/sources/pebl",
+                     "cognitive_quizzes_7_domains/sources/jspsych-timelines",
+                     "cognitive_quizzes_7_domains/demo",
+                     "assets/training"
+                 ]
+}

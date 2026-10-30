@@ -1,5 +1,7 @@
 # FastAPI 개발 서버 · Mock 분석과 OpenAI 가이드라인
 
+2026-10-30 사용자 선택 8C로 **실제 OpenAI 요청은 보류**한다. 아래 실호출·인증·네트워크 진단 명령은 재개 후 참고이며 지금 실행하지 않는다. 현재 검증/시연은 `GUIDELINE_MODE=mock`과 합성 provider를 사용한다. 코드 구현과 실제 생성 성공은 구분한다. 선택 1A에 따라 문항은 앱 번들로 공급하고, 일반 사용자 로그인·개인 기록 DB·관리자 웹·외부 운영 배포는 현재 개발 범위에 넣지 않는다. [확정표](../project_resources/development_plan/00_DECISIONS.md).
+
 HTTP/multipart로 입력 형식을 검증하고 fixture 결과를 반환한다. analysis_mode는 항상 mock이다. 선택적으로 OpenAI API가 이 Mock 상태를 설명하는 가이드라인을 생성한다. 실제 선별 모델·ASR·DB·로그인은 없다. 퀴즈 실행은 Flutter에서 별도 회차로 진행한다.
 
 ## OpenAI 가이드라인 연결

@@ -1,4 +1,4 @@
-/// Own Korean demo adapted from cognitive_quizzes_7_domains/demo/quiz.js.
+/// Own Korean demo adapted from cognitive_health_data/references/demo/quiz.js.
 /// Original English datasets are not bundled. These are practice items only.
 enum ActivityKind { choice, memory, reaction }
 
@@ -23,7 +23,7 @@ class ActivityItem {
 }
 
 const activityContentVersion = 'ko_demo_journey_v1';
-const activitySource = 'cognitive_quizzes_7_domains/demo/quiz.js';
+const activitySource = 'cognitive_health_data/references/demo/quiz.js';
 const activityMemoryWords = ['사과', '기차', '우산', '바다', '연필', '토끼'];
 
 const activityItems = [

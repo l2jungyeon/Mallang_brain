@@ -7,6 +7,7 @@ import 'program_content.dart';
 import 'preview/quiz_preview_content.dart';
 import 'preview/quiz_preview_trials.dart';
 import 'korean_content_bank.dart';
+import 'training_catalog.dart';
 
 /// Boundary for a reviewed fixed bank or seeded generator supplied later.
 abstract class ProgramContentRepository {
@@ -39,9 +40,35 @@ class LocalProgramContentRepository implements ProgramContentRepository {
     }
     final level = requestedLevel.clamp(0, a.maxLevel);
     final random = Random(seed);
+    final curated = TrainingCatalog.create(
+      a.kind,
+      level,
+      seed,
+      learningOnly: phase == ProgramBlockPhase.learning,
+      recallOnly: phase == ProgramBlockPhase.recall,
+      learnedWords: learnedWords,
+    );
+    if (curated != null) {
+      return stampTrial(
+        curated,
+        id: curated.id,
+        level: level,
+        practice: practice,
+      );
+    }
     final base = buildPreviewTrials(a.kind, seed);
     var t = base[seed % base.length];
     switch (a.kind) {
+      case PreviewKind.pictureNaming:
+      case PreviewKind.pictureChoice:
+      case PreviewKind.sentenceRoles:
+      case PreviewKind.categoryChoice:
+      case PreviewKind.storyRecall:
+      case PreviewKind.gridCopy:
+      case PreviewKind.netPuzzle:
+      case PreviewKind.ruleSwitch:
+      case PreviewKind.visualSearch:
+        throw StateError('Missing curated activity content');
       case PreviewKind.mentalRotation:
         t = PreviewTrial(
           condition: '회전과 거울상',
@@ -175,23 +202,7 @@ class LocalProgramContentRepository implements ProgramContentRepository {
           answerText: probe.$2,
         );
       case PreviewKind.recognition:
-        // One learned list for every probe in a block; no silent replacement.
-        final count = [3, 6, 9][level];
-        final words = [
-          '남자',
-          '나라',
-          '사람',
-          ...drmStudyWords.where((w) => !['남자', '나라', '사람'].contains(w)),
-        ].take(count).toList();
-        final index = seed % 4;
-        t = PreviewTrial(
-          condition: index == 1 ? '연관 단어 확인' : '기억한 단어 확인',
-          learning: words,
-          text: ['남자', '시민', '연필', '나라'][index],
-          criticalLure: index == 1,
-          choices: const ['보았어요', '보지 않았어요'],
-          answer: index == 0 || index == 3 ? 0 : 1,
-        );
+        throw StateError('Curated Korean recognition data unavailable');
       case PreviewKind.simpleReaction:
         t = const PreviewTrial(
           condition: '원이 나오면 반응',
@@ -346,6 +357,13 @@ PreviewTrial stampTrial(
   recallOnly: recallOnly ?? t.recallOnly,
   variant: variant ?? t.variant,
   foreperiodMs: foreperiodMs ?? t.foreperiodMs,
+  imageAsset: t.imageAsset,
+  selfCheck: t.selfCheck,
+  manualLearning: t.manualLearning,
+  tiles: t.tiles,
+  fixedTiles: t.fixedTiles,
+  studyConceptIds: t.studyConceptIds,
+  probeConceptId: t.probeConceptId,
 );
 
 PreviewTrial reduceChoices(PreviewTrial t, int count) {

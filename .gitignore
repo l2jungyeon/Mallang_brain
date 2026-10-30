@@ -37,6 +37,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/cognitive_health_data/raw/
 /coverage/
 
 # Symbolication related
