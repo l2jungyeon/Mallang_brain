@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/design.dart';
+
 import '../data/cdt_png_exporter.dart';
 import '../domain/cdt_input.dart';
 import 'cdt_drawing_controller.dart';
@@ -36,9 +38,15 @@ class CdtInputView extends StatelessWidget {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(drawing.protocol.instruction),
-        const SizedBox(height: 16),
-        const Text('실제 그림 입력 · 분석은 데모입니다. 흰 영역에 손가락으로 그려주세요.'),
+        SectionCard(
+          title: '시계를 그려주세요',
+          tinted: true,
+          icon: Icons.draw_outlined,
+          children: [
+            Text(drawing.protocol.instruction),
+            const Text('실제 그림 입력 · 분석은 데모입니다. 흰 영역에 손가락으로 그려주세요.'),
+          ],
+        ),
         const SizedBox(height: 16),
         Center(
           child: ConstrainedBox(
@@ -49,7 +57,8 @@ class CdtInputView extends StatelessWidget {
                   drawing.protocol.logicalHeight,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black),
+                  color: Colors.white,
+                  border: Border.all(color: AppColors.muted),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(1),
@@ -109,9 +118,9 @@ class CdtInputView extends StatelessWidget {
         if (drawing.strokes.any((s) => s.status == CdtStrokeStatus.cancelled))
           const Text('취소된 획은 완성 그림에 포함되지 않습니다. 필요하면 다시 그려주세요.'),
         if (exportFailed)
-          const Text(
+          const StatusBadge(
             'PNG 생성에 실패했습니다. 그림은 유지됩니다. 다시 제출해주세요.',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            icon: Icons.error_outline,
           ),
         const SizedBox(height: 16),
         FilledButton(
@@ -147,7 +156,7 @@ class CdtPreviewScreen extends StatelessWidget {
   final CdtCapture capture;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('수집한 그림 확인')),
+    appBar: appPageBar(context, '수집한 그림 확인'),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

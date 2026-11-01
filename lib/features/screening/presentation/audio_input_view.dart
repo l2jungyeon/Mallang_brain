@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design.dart';
+
 import 'audio_capture_controller.dart';
 
 class AudioInputView extends StatelessWidget {
@@ -21,63 +23,97 @@ class AudioInputView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (picture) ...[
-            const Text('자체 데모 자극 · 원본 임상 검사 아님'),
+            const StatusBadge(
+              '자체 데모 자극 · 원본 임상 검사 아님',
+              icon: Icons.image_outlined,
+            ),
+            const SizedBox(height: 16),
             const DemoParkScene(),
-            const Text('그림에 보이는 장면을 자유롭게 설명해주세요. 끝나면 녹음 정지를 누르세요.'),
-            Text('자극: ${protocol.stimulusId} · 버전 1 · ko-KR'),
+            const SizedBox(height: 16),
+            const SectionCard(
+              tinted: true,
+              title: '그림을 보고 이야기해요',
+              children: [Text('그림에 보이는 장면을 자유롭게 설명해주세요. 끝나면 녹음 정지를 누르세요.')],
+            ),
             Text('개발용 최대 녹음 ${protocol.maximumMs ~/ 1000}초 · 임상 기준 아님'),
           ] else ...[
-            Text('데모 범주: ${protocol.categoryLabel}'),
-            const Text('범주에 속하는 단어를 떠올려 말해주세요. 단어 수나 점수는 계산하지 않습니다.'),
+            SectionCard(
+              tinted: true,
+              icon: Icons.chat_outlined,
+              title: '데모 범주: ${protocol.categoryLabel}',
+              children: const [
+                Text('범주에 속하는 단어를 떠올려 말해주세요. 단어 수나 점수는 계산하지 않습니다.'),
+              ],
+            ),
             Text(
               'Demo protocol · 제한 ${protocol.maximumMs ~/ 1000}초 · 임상 규준 아님',
             ),
           ],
           const SizedBox(height: 16),
-          const Text('실제 음성 녹음 · 분석은 고정된 Mock입니다.'),
-          Text(
-            audioStageText(controller.stage),
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          SectionCard(
+            icon: controller.stage == AudioStage.recording
+                ? Icons.mic
+                : Icons.mic_none,
+            children: [
+              const Text('실제 음성 녹음 · 분석은 고정된 Mock입니다.'),
+              StatusBadge(
+                audioStageText(controller.stage),
+                icon: controller.stage == AudioStage.recording
+                    ? Icons.fiber_manual_record
+                    : Icons.info_outline,
+              ),
+              Text('남은 시간: ${(controller.remainingMs / 1000).ceil()}초'),
+              FilledButton.icon(
+                onPressed: controller.stage == AudioStage.recording
+                    ? controller.stop
+                    : controller.canStart
+                    ? controller.start
+                    : null,
+                icon: Icon(
+                  controller.stage == AudioStage.recording
+                      ? Icons.stop_circle_outlined
+                      : Icons.mic_none,
+                ),
+                label: Text(
+                  controller.stage == AudioStage.recording ? '녹음 정지' : '녹음 시작',
+                ),
+              ),
+              if (controller.stage == AudioStage.permanentlyDenied)
+                OutlinedButton(
+                  onPressed: controller.openPermissionSettings,
+                  child: const Text('앱 설정 열기'),
+                ),
+              if (controller.stage == AudioStage.captured) ...[
+                OutlinedButton(
+                  onPressed: controller.canSubmit
+                      ? controller.togglePlayback
+                      : null,
+                  child: Text(controller.playing ? '재생 정지' : '녹음 확인'),
+                ),
+                FilledButton(
+                  onPressed: controller.canSubmit ? onSubmit : null,
+                  child: const Text('녹음 제출'),
+                ),
+              ],
+              if (controller.playbackFailed)
+                const Text('재생에 실패했습니다. 기기 음량을 확인하거나 재녹음해주세요.'),
+              if (controller.canRestart)
+                OutlinedButton(onPressed: onRestart, child: const Text('재녹음')),
+              if (controller.cleanupFailed)
+                const Text('일부 임시 파일 정리를 마치지 못했습니다. 다음 앱 실행 시 다시 정리합니다.'),
+            ],
           ),
-          if (controller.stage == AudioStage.recording)
-            Text('남은 시간: ${(controller.remainingMs / 1000).ceil()}초'),
-          if (controller.canStart)
-            FilledButton(
-              onPressed: controller.start,
-              child: const Text('녹음 시작'),
-            ),
-          if (controller.stage == AudioStage.recording)
-            FilledButton(
-              onPressed: controller.stop,
-              child: const Text('녹음 정지'),
-            ),
-          if (controller.stage == AudioStage.permanentlyDenied)
-            OutlinedButton(
-              onPressed: controller.openPermissionSettings,
-              child: const Text('앱 설정 열기'),
-            ),
-          if (controller.stage == AudioStage.captured) ...[
-            Text(
-              '파일 확인: WAV · ${controller.capture!.file.facts.sampleRateHz} Hz · ${controller.capture!.file.facts.channels}채널 · ${controller.capture!.file.facts.durationMs} ms · ${controller.capture!.file.byteLength} bytes',
-            ),
-            OutlinedButton(
-              onPressed: controller.canSubmit
-                  ? controller.togglePlayback
-                  : null,
-              child: Text(controller.playing ? '재생 정지' : '녹음 확인'),
-            ),
-            FilledButton(
-              onPressed: controller.canSubmit ? onSubmit : null,
-              child: const Text('녹음 제출'),
-            ),
-          ],
-          if (controller.playbackFailed)
-            const Text('재생에 실패했습니다. 기기 음량을 확인하거나 재녹음해주세요.'),
-          if (controller.canRestart)
-            OutlinedButton(onPressed: onRestart, child: const Text('재녹음')),
-          if (controller.cleanupFailed)
-            const Text('일부 임시 파일 정리를 마치지 못했습니다. 다음 앱 실행 시 다시 정리합니다.'),
-          Text('Protocol: ${protocol.id} · 제출 전 재생으로 입력을 확인할 수 있습니다.'),
+          ExpansionTile(
+            title: const Text('입력 정보와 데모 설정'),
+            children: [
+              if (picture) Text('자극: ${protocol.stimulusId} · 버전 1 · ko-KR'),
+              if (controller.capture != null)
+                Text(
+                  '파일 확인: WAV · ${controller.capture!.file.facts.sampleRateHz} Hz · ${controller.capture!.file.facts.channels}채널 · ${controller.capture!.file.facts.durationMs} ms · ${controller.capture!.file.byteLength} bytes',
+                ),
+              Text('Protocol: ${protocol.id} · 제출 전 재생으로 입력을 확인할 수 있습니다.'),
+            ],
+          ),
         ],
       );
     },

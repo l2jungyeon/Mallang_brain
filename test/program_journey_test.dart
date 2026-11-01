@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mallang_brain/app/design.dart';
 import 'package:mallang_brain/features/programs/program_content.dart';
 import 'package:mallang_brain/features/programs/program_journey.dart';
 import 'package:mallang_brain/features/programs/program_journey_screen.dart';
@@ -242,6 +243,7 @@ void main() {
       final clock = _Clock();
       await tester.pumpWidget(
         MaterialApp(
+          theme: buildAppTheme(),
           home: ProgramJourneyScreen(
             repository: repository,
             clock: clock,

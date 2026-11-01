@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/design.dart';
+
 import '../../screening/domain/screening_plan.dart';
 import 'quiz_preview_content.dart';
 import 'quiz_preview_controller.dart';
@@ -15,8 +17,9 @@ class QuizPreviewGallery extends StatelessWidget {
   const QuizPreviewGallery({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text('${const QuizPreviewRepository().load().length}유형 퀴즈 테스트'),
+    appBar: appPageBar(
+      context,
+      '${const QuizPreviewRepository().load().length}유형 퀴즈 테스트',
     ),
     body: SafeArea(
       child: ListView(
@@ -71,7 +74,7 @@ class _QuizPreviewTourState extends State<QuizPreviewTour> {
   Widget build(BuildContext context) {
     if (index == specs.length) {
       return Scaffold(
-        appBar: AppBar(title: Text('${specs.length}유형 테스트 결과')),
+        appBar: appPageBar(context, '${specs.length}유형 테스트 결과'),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -287,8 +290,9 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
         if (!didPop) leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.spec.title),
+        appBar: appPageBar(
+          context,
+          widget.spec.title,
           leading: IconButton(
             onPressed: leave,
             tooltip: widget.training ? '활동 나가기' : '테스트 나가기',
@@ -305,19 +309,31 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.position != null) Text(widget.position!),
+                    if (widget.position != null)
+                      StatusBadge(widget.position!, icon: Icons.route_outlined),
+                    if (widget.training) const StatusBadge('데모 결과 · 실제 분석 아님'),
                     if (!widget.training)
                       const Text(
                         '짧은 데모 · 임상 검사/치료 아님 · 기록은 메모리만 사용',
                         style: TextStyle(fontSize: 13),
                       ),
                     const SizedBox(height: 12),
-                    Text(
-                      c.active ? runningRule : widget.spec.instruction,
-                      style: TextStyle(fontSize: c.active ? 16 : 21),
+                    SectionCard(
+                      title: c.active ? '활동 안내' : '이렇게 해보세요',
+                      tinted: true,
+                      children: [
+                        Text(
+                          c.active ? runningRule : widget.spec.instruction,
+                          style: TextStyle(fontSize: c.active ? 18 : 21),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
-                    Text('시행 ${c.index + 1} / ${c.trials.length}'),
+                    StepProgress(
+                      position: c.index + 1,
+                      total: c.trials.length,
+                      label: '시행',
+                    ),
                     Text(switch (c.stage) {
                       PreviewStage.ready => '안내',
                       PreviewStage.learning => '학습 중',
@@ -558,8 +574,9 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
         if (!p) leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.spec.title),
+        appBar: appPageBar(
+          context,
+          widget.spec.title,
           leading: IconButton(
             onPressed: leave,
             tooltip: '활동 나가기',
@@ -582,78 +599,60 @@ class _QuizPreviewScreenState extends State<QuizPreviewScreen>
               )
             : null,
         body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SingleChildScrollView(
+            controller: scroll,
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      widget.position ?? '인지 활동',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    Text(
-                      '활동 · 자동 수준 ${c.trial.level + 1}',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    Text(
-                      runningRule,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    SizedBox(
-                      height: 48,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          switch (c.stage) {
-                            PreviewStage.learning => '보고 기억하세요',
-                            PreviewStage.gap || PreviewStage.delay => '기억해 두세요',
-                            PreviewStage.rest => '잠시 쉬세요',
-                            PreviewStage.fixation => '준비',
-                            PreviewStage.cue => '단서를 보세요',
-                            _ => '생각한 뒤 응답하세요',
-                          },
-                          key: ValueKey('preview_phase_${c.stage.name}'),
-                          style: const TextStyle(fontSize: 16),
-                        ),
+                    const StatusBadge('데모 결과 · 실제 분석 아님'),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: visual(),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    StatusBadge(
+                      widget.position ?? '인지 활동',
+                      icon: Icons.route_outlined,
+                    ),
+                    const SizedBox(height: 12),
+                    SectionCard(
+                      tinted: true,
+                      children: [
+                        Text('활동 · 자동 수준 ${c.trial.level + 1}'),
+                        Text(runningRule),
+                        Text(switch (c.stage) {
+                          PreviewStage.learning => '보고 기억하세요',
+                          PreviewStage.gap || PreviewStage.delay => '기억해 두세요',
+                          PreviewStage.rest => '잠시 쉬세요',
+                          PreviewStage.fixation => '준비',
+                          PreviewStage.cue => '단서를 보세요',
+                          _ => '생각한 뒤 응답하세요',
+                        }, key: ValueKey('preview_phase_${c.stage.name}')),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (!fixedPanel) ...[
+                      if (c.stage == PreviewStage.learning &&
+                          widget.spec.kind == PreviewKind.matrixRotation)
+                        FilledButton(
+                          onPressed: c.completePatternLearning,
+                          child: const Text('패턴 기억 완료'),
+                        ),
+                      if (c.stage == PreviewStage.response) ...responses(),
+                      exits(),
+                    ],
+                    if (c.notice.isNotEmpty) Text(c.notice),
                   ],
                 ),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scroll,
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: visual(),
-                        ),
-                      ),
-                      if (!fixedPanel) ...[
-                        if (c.stage == PreviewStage.learning &&
-                            widget.spec.kind == PreviewKind.matrixRotation)
-                          FilledButton(
-                            onPressed: c.completePatternLearning,
-                            child: const Text('패턴 기억 완료'),
-                          ),
-                        if (c.stage == PreviewStage.response) ...responses(),
-                        exits(),
-                      ],
-                      if (c.notice.isNotEmpty) Text(c.notice),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

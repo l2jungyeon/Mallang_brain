@@ -18,6 +18,9 @@ import '../features/screening/presentation/audio_capture_controller.dart';
 import '../features/screening/presentation/audio_input_view.dart';
 import '../features/screening/data/platform_audio.dart';
 import 'copy.dart';
+import 'app_session.dart';
+import 'design.dart';
+export 'design.dart' show PageLayout;
 import 'app_config.dart';
 import '../core/api_client.dart';
 import '../features/screening/data/api_screening_module.dart';
@@ -45,6 +48,7 @@ class MallangApp extends StatefulWidget {
 }
 
 class _MallangAppState extends State<MallangApp> {
+  final _session = AppSession();
   late final ApiClient? _client;
   late final ProgramRepository _programs;
   @override
@@ -62,6 +66,7 @@ class _MallangAppState extends State<MallangApp> {
 
   @override
   void dispose() {
+    _session.dispose();
     if (widget.apiClient == null) _client?.dio.close(force: true);
     super.dispose();
   }
@@ -69,25 +74,14 @@ class _MallangAppState extends State<MallangApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: '말랑뇌 만들기',
-    builder: (context, child) =>
-        DefaultAssetBundle(bundle: widget.assets ?? rootBundle, child: child!),
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff426b57)),
-      textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 18)),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 56)),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 56),
-          padding: const EdgeInsets.all(16),
-        ),
+    builder: (context, child) => AppSessionScope(
+      session: _session,
+      child: DefaultAssetBundle(
+        bundle: widget.assets ?? rootBundle,
+        child: child!,
       ),
     ),
+    theme: buildAppTheme(),
     home: HomeScreen(
       moduleFactory: widget.moduleFactory,
       cdtExporter: widget.cdtExporter,
@@ -129,54 +123,86 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _opening = false);
   }
 
-  @override
-  Widget build(BuildContext context) => PageLayout(
-    title: '말랑뇌 만들기',
-    children: [
-      const Icon(Icons.spa_outlined, size: 72),
-      const Text(
-        '차근차근, 마음 편하게',
-        style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-      ),
-      const Text('실제 시계 그림·음성 입력 · 분석은 데모 Mock'),
-      Text(
-        widget.config.usesHttp
-            ? 'HTTP 연결 · 서버의 고정 데모 결과 사용'
-            : '로컬 Mock · 서버 전송 없음',
-      ),
-      const Text(serviceNotice),
-      const Text('세션은 메모리에만 유지됩니다. 앱을 종료하면 복원되지 않습니다.'),
-      FilledButton(
-        onPressed: _opening
-            ? null
-            : () => _open(
-                InstructionScreen(
-                  moduleFactory: widget.moduleFactory,
-                  cdtExporter: widget.cdtExporter,
-                  audioFactory: widget.audioFactory,
-                  config: widget.config,
-                  apiClient: widget.apiClient,
-                  programRepository: widget.programRepository,
-                ),
-              ),
-        child: const Text('검사 시작'),
-      ),
-      OutlinedButton(
-        onPressed: _opening
-            ? null
-            : () => _open(
-                ProgramJourneyScreen(repository: widget.programRepository),
-              ),
-        child: const Text('인지 건강 프로그램'),
-      ),
-      if (kDebugMode)
-        TextButton.icon(
-          onPressed: _opening ? null : () => _open(const QuizPreviewGallery()),
-          icon: const Icon(Icons.science_outlined),
-          label: const Text('퀴즈 GUI 미리보기 (개발용)'),
-        ),
-    ],
+  InstructionScreen _instructions() => InstructionScreen(
+    moduleFactory: widget.moduleFactory,
+    cdtExporter: widget.cdtExporter,
+    audioFactory: widget.audioFactory,
+    config: widget.config,
+    apiClient: widget.apiClient,
+    programRepository: widget.programRepository,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppSessionScope.maybeOf(context);
+    final result = session?.latestResult;
+    return PageLayout(
+      title: '말랑뇌 만들기',
+      children: [
+        SectionCard(
+          icon: Icons.spa_outlined,
+          tinted: true,
+          children: [
+            Text(
+              '차근차근, 마음 편하게',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const Text('오늘의 검사부터 다양한 인지 활동까지, 안내에 따라 함께해요.'),
+            const Text('실제 시계 그림·음성 입력 · 분석은 데모 Mock'),
+          ],
+        ),
+        SectionCard(
+          title: '오늘의 검사 안내',
+          children: [
+            const Text('검사 → 결과와 설명 → 인지 건강 프로그램'),
+            const Text(serviceNotice),
+            Text(
+              widget.config.usesHttp
+                  ? 'HTTP 연결 · 서버의 고정 데모 결과 사용'
+                  : '로컬 Mock · 서버 전송 없음',
+            ),
+          ],
+        ),
+        FilledButton(
+          onPressed: _opening ? null : () => _open(_instructions()),
+          child: const Text('검사 시작'),
+        ),
+        OutlinedButton(
+          onPressed: _opening
+              ? null
+              : () => _open(
+                  result == null
+                      ? _instructions()
+                      : ProgramJourneyScreen(
+                          repository: widget.programRepository,
+                          result: result,
+                          history: session!.history,
+                        ),
+                ),
+          child: const Text('인지 건강 프로그램'),
+        ),
+        StatusBadge(
+          result == null
+              ? '프로그램은 검사를 마친 뒤 시작할 수 있습니다.'
+              : '최근 완료한 데모 결과와 활동 수준을 이어갑니다.',
+          icon: result == null ? Icons.lock_outline : Icons.history,
+        ),
+        if (result != null) const StatusBadge(demoBanner),
+        Text(
+          '최근 결과와 활동 수준은 앱 실행 중에만 유지됩니다. 앱을 종료하면 초기화됩니다.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (kDebugMode)
+          TextButton.icon(
+            onPressed: _opening
+                ? null
+                : () => _open(const QuizPreviewGallery()),
+            icon: const Icon(Icons.science_outlined),
+            label: const Text('퀴즈 GUI 미리보기 (개발용)'),
+          ),
+      ],
+    );
+  }
 }
 
 class InstructionScreen extends StatefulWidget {
@@ -200,6 +226,8 @@ class InstructionScreen extends StatefulWidget {
 }
 
 class _InstructionScreenState extends State<InstructionScreen> {
+  ScreeningPlan get plan =>
+      widget.moduleFactory == null ? fiveTaskRuntimePlan : defaultScreeningPlan;
   bool _opening = false;
   bool _uploadAllowed = false;
   Future<void> _start() async {
@@ -220,9 +248,7 @@ class _InstructionScreenState extends State<InstructionScreen> {
           module: widget.moduleFactory == null
               ? PlaceholderScreeningModule(module)
               : module,
-          plan: widget.moduleFactory == null
-              ? fiveTaskRuntimePlan
-              : defaultScreeningPlan,
+          plan: plan,
           cdtExporter: widget.cdtExporter,
           audioFactory: widget.audioFactory,
           programRepository: widget.programRepository,
@@ -236,12 +262,27 @@ class _InstructionScreenState extends State<InstructionScreen> {
   Widget build(BuildContext context) => PageLayout(
     title: '선별검사 안내',
     children: [
-      const Text(
-        '단어 학습 → 시계 그리기 → 그림 설명 → 의미 유창성 → 선 잇기 → 지연 회상',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      SectionCard(
+        title: '이 순서로 진행해요',
+        icon: Icons.route_outlined,
+        children: [
+          Text('${plan.taskCount}개 검사 · ${plan.steps.length}개 진행 단계'),
+          for (var i = 0; i < plan.steps.length; i++)
+            StatusBadge(
+              '${i + 1}. ${plan.steps[i].phase == ScreeningPhase.learning ? '단어 학습' : taskNames[plan.steps[i].taskType]} · ${screeningCapabilities.firstWhere((c) => c.taskType == plan.steps[i].taskType).inputReady ? '실제 입력' : '준비 단계 · 미평가'}',
+              icon: Icons.circle_outlined,
+            ),
+        ],
       ),
-      const Text(
-        '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림과 음성을 직접 수집합니다. 녹음 정지 후 확인·제출해주세요. 마이크 권한이 필요합니다.',
+      SectionCard(
+        title: '시작하기 전에',
+        tinted: true,
+        children: [
+          const Text(
+            '조용하고 편안한 곳에서 안내를 읽어주세요. 시계 그림과 음성을 직접 수집합니다. 녹음 정지 후 확인·제출해주세요. 마이크 권한이 필요합니다.',
+          ),
+          const Text(serviceNotice),
+        ],
       ),
       Text(
         widget.config.usesHttp
@@ -264,10 +305,10 @@ class _InstructionScreenState extends State<InstructionScreen> {
         const Text(
           '서버가 OpenAI 가이드라인을 사용하면 고정 Mock 검사·영역 상태만 전달합니다. 그림·음성·이름은 OpenAI로 보내지 않습니다.',
         ),
-      const Text(
-        '5개 검사 · 6개 진행 단계입니다. 단어 학습·선 잇기·회상은 준비 화면이며 실제 입력을 수집하지 않습니다. 해당 결과는 미평가입니다.',
-      ),
-      const Text(serviceNotice),
+      if (plan.allowPlaceholderSteps)
+        const StatusBadge(
+          '단어 학습·선 잇기·회상은 준비 화면이며 실제 입력을 수집하지 않습니다. 해당 결과는 미평가입니다.',
+        ),
       FilledButton(
         onPressed: _opening || (widget.config.usesHttp && !_uploadAllowed)
             ? null
@@ -299,6 +340,7 @@ class ScreeningFlow extends StatefulWidget {
 class _ScreeningFlowState extends State<ScreeningFlow>
     with WidgetsBindingObserver {
   late final ScreeningController controller;
+  AppSession? _session;
   bool _asking = false;
   @override
   void initState() {
@@ -309,7 +351,21 @@ class _ScreeningFlowState extends State<ScreeningFlow>
       plan: widget.plan,
       cdtExporter: widget.cdtExporter,
       audioFactory: widget.audioFactory,
-    )..start();
+    )..addListener(_rememberResult);
+    controller.start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _session = AppSessionScope.maybeOf(context);
+  }
+
+  void _rememberResult() {
+    final result = controller.result;
+    if (controller.stage == SessionStage.result && result != null) {
+      _session?.rememberResult(result);
+    }
   }
 
   @override
@@ -353,6 +409,7 @@ class _ScreeningFlowState extends State<ScreeningFlow>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    controller.removeListener(_rememberResult);
     controller.dispose();
     super.dispose();
   }
@@ -371,20 +428,22 @@ class _ScreeningFlowState extends State<ScreeningFlow>
         final attemptId = controller.currentAttempt?.id;
         final result = controller.result;
         return PageLayout(
-          title: task == null ? '검사 세션' : taskNames[task]!,
+          title: controller.stage == SessionStage.result
+              ? '검사 결과'
+              : task == null
+              ? '검사 세션'
+              : taskNames[task]!,
           leading: IconButton(
             onPressed: _leave,
             icon: const Icon(Icons.arrow_back),
             tooltip: '검사 나가기',
           ),
           children: [
-            const Text(
-              demoBanner,
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+            const StatusBadge(demoBanner),
             if (task != null) ...[
-              Text(
-                '${controller.taskPosition} / ${controller.stepCount} · Demo protocol',
+              StepProgress(
+                position: controller.taskPosition,
+                total: controller.stepCount,
               ),
               if (task == ScreeningTaskType.clockDrawing)
                 CdtInputView(
@@ -413,22 +472,30 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               OutlinedButton(onPressed: _leave, child: const Text('검사 중단')),
             ],
             if (controller.stage == SessionStage.processing) ...[
-              const Center(child: CircularProgressIndicator()),
-              const Text('데모 분석 대기 중…'),
-              const Text(
-                '고정된 예시 결과를 불러옵니다. 실제 수집한 그림·음성을 모델로 분석하거나 전사하지 않습니다.',
+              const SectionCard(
+                title: '데모 분석 대기 중…',
+                icon: Icons.hourglass_top,
+                children: [
+                  Center(child: CircularProgressIndicator()),
+                  Text('고정된 예시 결과를 불러옵니다. 실제 수집한 그림·음성을 모델로 분석하거나 전사하지 않습니다.'),
+                ],
               ),
               OutlinedButton(onPressed: _leave, child: const Text('분석 취소')),
             ],
-            if (controller.cdtCapture != null) ...[
+            if (controller.cdtCapture != null &&
+                controller.stage != SessionStage.result) ...[
               const Text('그림 수집 완료 · 데모 분석'),
               NavigationButton(
                 label: '수집한 그림 확인',
                 page: CdtPreviewScreen(capture: controller.cdtCapture!),
+                secondary: true,
               ),
             ],
             if (controller.stage == SessionStage.error) ...[
-              const Text('데모 분석을 불러오지 못했습니다. 검사 입력 상태는 유지됩니다.'),
+              const StatusBadge(
+                '데모 분석을 불러오지 못했습니다. 검사 입력 상태는 유지됩니다.',
+                icon: Icons.error_outline,
+              ),
               FilledButton(
                 onPressed: controller.retry,
                 child: const Text('분석 재시도'),
@@ -439,28 +506,50 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               ),
             ],
             if (controller.stage == SessionStage.cancelled) ...[
-              const Text('검사가 중단되었습니다. 배경 전환 시 진행 중인 데모 세션을 종료합니다.'),
+              const StatusBadge(
+                '검사가 중단되었습니다. 배경 전환 시 진행 중인 데모 세션을 종료합니다.',
+                icon: Icons.pause_circle_outline,
+              ),
               FilledButton(
                 onPressed: controller.start,
                 child: const Text('새 검사 시작'),
               ),
             ],
             if (result != null && controller.stage == SessionStage.result) ...[
-              Text(
-                result.status == JobStatus.partial
+              SectionCard(
+                title: result.status == JobStatus.partial
                     ? '일부 결과만 제공됩니다'
                     : '데모 결과 안내',
-                style: const TextStyle(fontSize: 24),
+                icon: Icons.assignment_outlined,
+                tinted: true,
+                children: const [
+                  Text('점수·신뢰도 정보 없음. 개인의 인지 상태를 평가한 결과가 아닙니다.'),
+                ],
               ),
-              const Text('검사별 상태'),
-              for (final taskResult in result.tasks)
-                Text(
-                  '${taskNames[taskResult.type]} · ${taskStatusText(taskResult.status)}',
-                ),
-              const Text('영역별 결과', style: TextStyle(fontSize: 24)),
-              for (final domain in result.domains)
-                Text('${domainNames[domain.id]} · ${domainStatusText(domain)}'),
-              const Text('점수·신뢰도 정보 없음. 개인의 인지 상태를 평가한 결과가 아닙니다.'),
+              SectionCard(
+                title: '검사별 상태',
+                children: [
+                  for (final taskResult in result.tasks)
+                    StatusBadge(
+                      '${taskNames[taskResult.type]} · ${taskStatusText(taskResult.status)}',
+                      icon: taskResult.status == TaskStatus.succeeded
+                          ? Icons.check_circle_outline
+                          : Icons.info_outline,
+                    ),
+                ],
+              ),
+              SectionCard(
+                title: '영역별 결과',
+                children: [
+                  for (final domain in result.domains)
+                    StatusBadge(
+                      '${domainNames[domain.id]} · ${domainStatusText(domain)}',
+                      icon: domain.status == DomainStatus.evaluated
+                          ? Icons.assignment_outlined
+                          : Icons.remove_circle_outline,
+                    ),
+                ],
+              ),
               if (result.status == JobStatus.partial)
                 OutlinedButton(
                   onPressed: controller.retry,
@@ -479,8 +568,15 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                 page: ProgramJourneyScreen(
                   result: result,
                   repository: widget.programRepository,
+                  history: _session?.history,
                 ),
               ),
+              if (controller.cdtCapture != null)
+                NavigationButton(
+                  label: '수집한 그림 확인',
+                  page: CdtPreviewScreen(capture: controller.cdtCapture!),
+                  secondary: true,
+                ),
               OutlinedButton(
                 onPressed: controller.start,
                 child: const Text('새 검사 시작'),
@@ -512,31 +608,26 @@ class PlaceholderScreeningInput extends StatelessWidget {
   final VoidCallback onComplete;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(taskInstructions[task] ?? '이 단계는 입력 protocol을 준비 중입니다.'),
-          const SizedBox(height: 12),
-          Text(
-            phase == ScreeningPhase.learning
-                ? '단어 학습 단계입니다. 실제 단어 입력·채점은 아직 연결하지 않습니다.'
-                : '이 화면은 5개 검사 흐름을 확인하기 위한 placeholder입니다. 실제 임상 입력·분석 결과가 아닙니다.',
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onComplete,
-            child: Text(
-              phase == ScreeningPhase.learning
-                  ? '학습 단계 확인'
-                  : 'placeholder 단계 완료',
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => SectionCard(
+    title: '준비 단계',
+    icon: Icons.construction_outlined,
+    children: [
+      const StatusBadge('미평가 · 실제 입력 없음'),
+      Text(taskInstructions[task] ?? '이 단계는 입력 protocol을 준비 중입니다.'),
+      const SizedBox(height: 12),
+      Text(
+        phase == ScreeningPhase.learning
+            ? '단어 학습 단계입니다. 실제 단어 입력·채점은 아직 연결하지 않습니다.'
+            : '이 화면은 5개 검사 흐름을 확인하기 위한 placeholder입니다. 실제 임상 입력·분석 결과가 아닙니다.',
       ),
-    ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: onComplete,
+        child: Text(
+          phase == ScreeningPhase.learning ? '학습 단계 확인' : 'placeholder 단계 완료',
+        ),
+      ),
+    ],
   );
 }
 
@@ -559,10 +650,10 @@ class GuidelineContent extends StatelessWidget {
         : guidelineFailureMessages.containsKey(result.guidelineErrorCode)
         ? result.guidelineErrorCode
         : 'LLM_UNKNOWN_ERROR';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      title: '가이드라인',
+      icon: Icons.chat_bubble_outline,
       children: [
-        const Text('가이드라인', style: TextStyle(fontSize: 24)),
         if (result.guidelineStatus == 'pending' && !refreshFailed)
           const Text('가이드라인을 생성하고 있습니다…'),
         if (result.guidelineStatus == 'failed' || refreshFailed)
@@ -612,9 +703,15 @@ class GuidelineContent extends StatelessWidget {
 }
 
 class NavigationButton extends StatefulWidget {
-  const NavigationButton({super.key, required this.label, required this.page});
+  const NavigationButton({
+    super.key,
+    required this.label,
+    required this.page,
+    this.secondary = false,
+  });
   final String label;
   final Widget page;
+  final bool secondary;
   @override
   State<NavigationButton> createState() => _NavigationButtonState();
 }
@@ -630,44 +727,13 @@ class _NavigationButtonState extends State<NavigationButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton(
-    onPressed: _opening ? null : _open,
-    child: Text(widget.label),
-  );
-}
-
-class PageLayout extends StatelessWidget {
-  const PageLayout({
-    super.key,
-    required this.title,
-    required this.children,
-    this.leading,
-  });
-  final String title;
-  final List<Widget> children;
-  final Widget? leading;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), leading: leading),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final child in children)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: child,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => widget.secondary
+      ? OutlinedButton(
+          onPressed: _opening ? null : _open,
+          child: Text(widget.label),
+        )
+      : FilledButton(
+          onPressed: _opening ? null : _open,
+          child: Text(widget.label),
+        );
 }

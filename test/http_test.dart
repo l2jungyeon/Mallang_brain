@@ -247,6 +247,7 @@ void main() {
         audioFactory: fakeAudioController,
       ),
     );
+    await tester.ensureVisible(find.text('검사 시작'));
     await tester.tap(find.text('검사 시작'));
     await tester.pumpAndSettle();
     final start = find.widgetWithText(FilledButton, '데모 검사 시작');

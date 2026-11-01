@@ -1,5 +1,19 @@
 # 04. 개발 단계와 완료 조건
 
+## 개발 계획 01 · UI 통일과 검사 선행 — 2026-10-30
+
+- [x] `lib/app/design.dart`의 보라색 공통 테마·카드·버튼·배지·동적 진행을 홈/검사/결과·가이드라인/프로그램·퀴즈/완료 화면에 적용.
+- [x] `lib/app/app_session.dart`와 app 흐름 연결: 프로그램 전 검사 안내, 최근 완료/부분 결과와 유형별 수준 재사용, 새 검사 취소 시 이전 결과 유지, 앱 재실행 시 초기화. 원본 그림·음성은 검사 세션에서 정리.
+- [x] 320×640·글자 2배에서 검사/부분 결과/조작 및 긴 제목 전체 표시, 새 테마로 29유형·반응 패널 위치와 기존 CDT/음성·HTTP 동의·실패/가이드라인/프로그램 회귀 확인.
+- [x] `dart format lib test` 60파일, `flutter analyze` No issues found, `flutter test` **181개 통과·live HTTP 6개 건너뜀**. Flutter 3.47.5 / Dart 3.13.4 기존 SDK 사용.
+- [x] 최종 소스의 `flutter build apk --debug --no-pub` 성공. `build/app/outputs/flutter-apk/app-debug.apk`. 기존 Gradle/JVM native-access 경고가 있었고 빌드는 성공. Android 설정/플러그인 변경 없음.
+- [x] 합성 데이터 기반 [홈](../../build/ui_preview/home.png)·[결과](../../build/ui_preview/result.png)·[프로그램](../../build/ui_preview/program.png) 예시 생성 및 시각 확인. 기기 캡처가 아니며 로컬 한국어 글꼴은 테스트에서만 사용.
+- [ ] 사용자 emulator/실기기 확인: **미확인**. 실제 글꼴·대비·터치·마이크·글자 확대·반응 자극·앱 배경 전환을 확인해야 한다.
+
+구현 파일: `lib/app/{app,app_session,design}.dart`, screening의 CDT/audio view, `program_journey_screen.dart`, `preview/quiz_preview_screen.dart`, `test/ui_redesign_test.dart`와 기존 화면/동의 테스트. 자극색·정답·protocol·반응시간 측정·HTTP/LLM/난이도 정책은 유지했다. 분리 캐릭터 asset은 추가하지 않았고 기존 Material 아이콘을 사용했다. TMT-B/회상 실제 입력·실제 모델·실제 OpenAI는 후속/보류다. [완료 조건과 사용자 확인 순서](../development_plan/01_UI_REDESIGN.md).
+
+이하 같은 날짜의 항목은 이전 콘텐츠/폴더 통합 작업 기록이다. 해당 작업에서 ‘UI 미구현’으로 남긴 기록은 위 최신 구현과 구분한다.
+
 ## 인지 건강 데이터 폴더 통합 — 2026-10-30
 
 - [x] `cognitive_health_data/{bundled,curation,references,tools,raw}`로 데이터/도구를 통합하고 이동 직후 597파일의 바이트 일치 확인.

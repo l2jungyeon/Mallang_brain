@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mallang_brain/app/design.dart';
 import 'package:mallang_brain/app/app.dart';
 import 'package:mallang_brain/features/programs/preview/quiz_preview_content.dart';
 import 'package:mallang_brain/features/programs/preview/quiz_preview_controller.dart';
@@ -406,6 +407,7 @@ void main() {
         final clock = FakePreviewClock();
         await tester.pumpWidget(
           MaterialApp(
+            theme: buildAppTheme(),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: const TextScaler.linear(1.6)),

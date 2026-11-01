@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/design.dart';
+
 import '../screening/domain/models.dart';
 import '../screening/domain/screening_plan.dart';
 import 'adaptive_content.dart';
@@ -136,39 +138,44 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
         },
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('인지 건강 프로그램')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            if (s != null)
-              ...summary(s)
-            else
-              FutureBuilder<AdaptiveProgramPlan>(
-                future: _plan,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Column(
-                      children: [
-                        const Text('프로그램을 준비하지 못했습니다. 연결 상태와 지원 활동을 확인해주세요.'),
-                        OutlinedButton(
-                          onPressed: () => setState(() {
-                            _plan = load();
-                          }),
-                          child: const Text('다시 불러오기'),
-                        ),
-                      ],
-                    );
-                  }
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final p = snapshot.data!;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PageLayout(
+      title: '인지 건강 프로그램',
+      children: [
+        if (s != null)
+          ...summary(s)
+        else
+          FutureBuilder<AdaptiveProgramPlan>(
+            future: _plan,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return SectionCard(
+                  icon: Icons.error_outline,
+                  children: [
+                    const Text('프로그램을 준비하지 못했습니다. 연결 상태와 지원 활동을 확인해주세요.'),
+                    OutlinedButton(
+                      onPressed: () => setState(() {
+                        _plan = load();
+                      }),
+                      child: const Text('다시 불러오기'),
+                    ),
+                  ],
+                );
+              }
+              if (!snapshot.hasData) {
+                return const SectionCard(
+                  title: '활동을 준비하고 있어요',
+                  children: [Center(child: CircularProgressIndicator())],
+                );
+              }
+              final p = snapshot.data!;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionCard(
+                    title: '오늘의 인지 활동',
+                    icon: Icons.spa_outlined,
+                    tinted: true,
                     children: [
-                      const Text('오늘의 인지 활동', style: TextStyle(fontSize: 28)),
                       Text(
                         '예상 약 ${(p.expectedSeconds / 60).round()}분 · 실제 진행 시간에 맞춰 편하게 풀어보세요.',
                       ),
@@ -179,74 +186,84 @@ class _ProgramJourneyScreenState extends State<ProgramJourneyScreen> {
                             ? '여러 영역을 골고루 연습하도록 구성했습니다.'
                             : '${p.focusDomains.map(domainName).join('·')} 활동을 더 포함하고 다른 영역도 함께 연습합니다.',
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: () => start(p),
-                        child: const Text('시작!'),
+                      StatusBadge(
+                        '${p.blocks.length}개 활동 · 하나의 연속 회차',
+                        icon: Icons.route_outlined,
                       ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('돌아가기'),
-                      ),
-                      ExpansionTile(
-                        title: const Text('오늘의 활동 구성'),
-                        children: [
-                          for (final b in p.blocks)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                '${b.activity.spec.title}${b.phase == ProgramBlockPhase.learning
-                                    ? ' · 학습'
-                                    : b.phase == ProgramBlockPhase.recall
-                                    ? ' · 회상'
-                                    : ''}',
-                              ),
-                              subtitle: Text(
-                                '${domainName(b.activity.domain)} · ${b.activity.skills.map(skillName).join('·')}',
-                              ),
-                            ),
-                        ],
-                      ),
-                      ExpansionTile(
-                        title: const Text('콘텐츠 출처와 이용 조건'),
-                        children: [SelectableText(TrainingCatalog.notice)],
-                      ),
-                      if (kDebugMode) ...[
-                        const Divider(),
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const QuizPreviewGallery(),
-                            ),
-                          ),
-                          child: const Text('유형별 화면 테스트'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const QuizPreviewTour(),
-                            ),
-                          ),
-                          child: Text(
-                            '전체 ${programActivities.length}유형 연속 테스트',
-                          ),
-                        ),
-                      ],
                     ],
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => start(p),
+                    child: const Text('시작!'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('돌아가기'),
+                  ),
+                  ExpansionTile(
+                    title: const Text('오늘의 활동 구성'),
+                    children: [
+                      for (final b in p.blocks)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${b.activity.spec.title}${b.phase == ProgramBlockPhase.learning
+                                ? ' · 학습'
+                                : b.phase == ProgramBlockPhase.recall
+                                ? ' · 회상'
+                                : ''}',
+                          ),
+                          subtitle: Text(
+                            '${domainName(b.activity.domain)} · ${b.activity.skills.map(skillName).join('·')}',
+                          ),
+                        ),
+                    ],
+                  ),
+                  ExpansionTile(
+                    title: const Text('콘텐츠 출처와 이용 조건'),
+                    children: [SelectableText(TrainingCatalog.notice)],
+                  ),
+                  if (kDebugMode) ...[
+                    const Divider(),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const QuizPreviewGallery(),
+                        ),
+                      ),
+                      child: const Text('유형별 화면 테스트'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const QuizPreviewTour(),
+                        ),
+                      ),
+                      child: Text('전체 ${programActivities.length}유형 연속 테스트'),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+      ],
     );
   }
 
   List<Widget> summary(AdaptiveProgramSession s) => [
-    const Text('오늘 활동 완료', style: TextStyle(fontSize: 28)),
-    const Text('오늘 수행한 활동과 다음 시작 수준을 확인하세요.'),
+    const SectionCard(
+      title: '오늘 활동 완료',
+      icon: Icons.task_alt,
+      tinted: true,
+      children: [
+        Text('오늘 수행한 활동과 다음 시작 수준을 확인하세요.'),
+        Text('활동 수행 기록이며 선별검사 점수와 별개입니다.'),
+      ],
+    ),
+    if (widget.result != null) const StatusBadge('데모 결과 · 실제 분석 아님'),
     for (final kind in s.initialLevels.keys)
       Builder(
         builder: (context) {

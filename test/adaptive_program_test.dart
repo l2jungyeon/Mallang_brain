@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mallang_brain/app/design.dart';
 import 'package:mallang_brain/features/programs/adaptive_content.dart';
 import 'package:mallang_brain/features/programs/adaptive_program.dart';
 import 'package:mallang_brain/features/programs/adaptive_session.dart';
@@ -774,6 +775,7 @@ void main() {
         final t = const LocalProgramContentRepository().create(a, 0, 0);
         await tester.pumpWidget(
           MaterialApp(
+            theme: buildAppTheme(),
             home: QuizPreviewScreen(
               spec: a.spec,
               training: true,
