@@ -21,6 +21,33 @@ cognitive_health_data/
 
 Flutter의 `pubspec.yaml`에는 **bundled/와 bundled/images/만** 등록한다. `lib/`의 실행기·기존 자체 문항 코드·자동 생성 Dart 공급 파일과 `test/`는 앱 코드/테스트로서 기존 위치를 유지한다. 연구 문서는 `project_resources/research/`에 보존한다.
 
+## 개발자용 웹 검토 — 2026-11-01
+
+Flutter 앱이나 emulator를 실행하지 않고 브라우저에서 전체 내용을 확인할 수 있다. Windows에서 [start_review.cmd](review/start_review.cmd)를 더블클릭하거나 프로젝트 루트 PowerShell에서 실행한다.
+
+```powershell
+backend/.venv/Scripts/python cognitive_health_data/tools/serve_quiz_review.py --open
+```
+
+주소: **http://127.0.0.1:8765/**. 터미널의 Ctrl+C로 종료한다. 포트가 사용 중이면 기존 검토 화면을 확인하거나 `--port 8766 --open`을 사용한다. 이 서버는 Python 표준 라이브러리만 쓰는 읽기 전용 로컬 검토 도구이며 FastAPI/LLM/DB가 필요하지 않다. `index.html`을 파일로 직접 여는 대신 위 실행 파일/명령을 사용한다.
+
+- 인지 영역·활동 유형·고정/학습/생성 구분·검색·검토 상태로 필터링하고 이전/다음 항목을 확인한다.
+- **카탈로그 300개 전체 + 카탈로그 밖의 기존 생성형 11유형**을 구분해 제공한다. 모든 29유형을 열 수 있다. 생성형은 실제 앱 코드에서 추출한 표본이며 가능한 모든 무작위 배치를 유한 문항 목록으로 표현하지 않는다.
+- 실제 그림·질문·보기·정답·출처와 원본 JSON을 확인한다. 기억 자료를 가린 뒤 답하기, 격자 선택, 선 연결 회전, 탑 이동을 시도할 수 있다. 제한시간·원래 앱의 반응시간/녹음·화면 배치를 재현하는 도구는 아니다.
+- 지원 난이도와 예시 seed를 선택한다. 원본 QA 설정이 앱 지원 수준을 넘으면 미지원으로 표시한다. 카탈로그와 앱의 영역 분류가 다른 항목도 표시하며 어느 한쪽으로 조용히 덮어쓰지 않는다.
+- ‘확인 완료/수정 필요’와 메모는 **이 브라우저의 개발자 검토 기록**으로만 저장한다. 문제 원본이나 사용자 수행 기록은 수정/저장하지 않는다. JSON 내려받기/불러오기로 보관·전달할 수 있으며 카탈로그+생성 코드 버전이 다르면 불러오기를 차단한다. 브라우저 데이터 삭제 시 지워질 수 있으므로 필요한 검토는 JSON으로 내려받는다.
+
+`review/app_trials.json`은 웹에서 별도로 퀴즈를 새로 만든 결과가 아니다. `test/export_quiz_review_test.dart`가 앱의 `LocalProgramContentRepository`를 호출해 뽑은 실제 자극이다. 현재 300항목·11기존 유형에 1,404개의 수준/seed 표본이 있으며, 같은 문항의 보기 순서나 수준 변형을 별개 고정 문항 수로 합산하지 않는다. 원본 JSON과 ‘실제 앱 생성 예시 JSON’을 각각 볼 수 있다.
+
+카탈로그나 문제 생성 코드가 바뀌면 오래된 예시를 보여주는 대신 서버 시작을 차단한다. 그때만 다음 명령으로 다시 추출한다. **재추출에는 기존 Flutter SDK가 필요하지만, 일반 웹 조회에는 필요하지 않다.** 앱이나 emulator를 띄우지는 않는다.
+
+```powershell
+backend/.venv/Scripts/python cognitive_health_data/tools/export_quiz_review.py
+backend/.venv/Scripts/python -m unittest discover -s cognitive_health_data/tools -p 'test_*.py'
+```
+
+2026-11-01 검증: 실제 앱 추출 테스트 1개·Python 9개 통과, Chrome에서 300항목+11유형 렌더링/필터/그림/정답/학습/격자/Net/메모/미지원 표시 등 648확인 통과. `dart format lib test` 61파일 변경 0, analyze 성공, 전체 Flutter 181개 통과·7개 건너뜀(live HTTP 6개+일반 실행에서 건너뛰는 추출 전용 1개). `build/quiz_review/quiz-review.png`는 실제 Chrome 캡처다. `/test/browser-smoke.html`에서 브라우저 확인을 재현할 수 있으며 테스트 전 검토 메모는 복원한다. Flutter/Android 앱 변경·APK 빌드·사용자 수동 확인은 이번에 수행하지 않았다. 기존 앱 흐름은 회귀 테스트로 확인했다.
+
 ## 실제 연결 범위
 
 선별 카탈로그는 **300개 콘텐츠·검증 단위**다. 300개의 서로 다른 고정 객관식 문항이라는 뜻은 아니다. 기존 자체 한국어 문제와 비언어 생성 실행기도 재사용한다.

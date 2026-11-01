@@ -1,5 +1,13 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+## 퀴즈 내용 웹 검토 — 2026-11-01
+
+`cognitive_health_data/review/`와 `tools/{export_quiz_review,serve_quiz_review,test_quiz_review}.py`, 추출 전용 `test/export_quiz_review_test.dart`를 추가했다. 앱 코드·콘텐츠·pubspec·Android는 변경하지 않았다. 실제 앱 생성기의 자극을 추출하고 웹 조회만 Python/브라우저로 수행한다. 생성형은 표본임을 표시한다. 소스·카탈로그 SHA/버전을 검사하고 JSON의 LF를 `.gitattributes`로 고정해 Windows 체크아웃 후 checksum 차이를 방지한다.
+
+실제 검증: 추출 테스트 1개(300개 카탈로그 ID 일치·29유형·정답 범위·이미지), Python 9개(콘텐츠·서버 허용 경로·경로 이탈/원본/비밀 파일 차단·POST 미지원·오래된 추출 차단), Chrome 648확인(300개+기존 11유형 렌더링·필터/빈 상태·실제 PNG·정답 가림/확인·학습·격자/Net·영역/지원 수준 표시·로컬 메모) 통과. 브라우저 테스트는 기존 검토 메모를 복원한다. format 61파일 변경 0, analyze 오류 없음, 전체 Flutter **181개 통과·7개 건너뜀**(6 live HTTP+추출 전용 1개). `build/quiz_review_{export,analyze,flutter_test}.log`, `build/quiz_review/browser-smoke.html`, `build/quiz_review/quiz-review.png`에 로컬 산출물 기록.
+
+사용자 브라우저 수동 확인·모바일 기기·실제 반응시간·임상 검증은 미확인이다. APK/실제 HTTP 백엔드/유료 LLM 호출은 이번 작업에서 실행하지 않았다. [실행·메모 보관·재추출](../../cognitive_health_data/README.md)을 참고한다.
+
 ## UI 개편 자동 검증 — 2026-10-30
 
 공통 테마/카드/배지/진행/버튼을 홈·검사·결과/가이드라인·프로그램 실행/완료에 적용했다. 일반 프로그램 진입은 검사를 요구하고, 앱 범위 메모리에 최근 완료/부분 결과와 유형별 수준을 유지한다. 새 검사 중단·홈 복귀로 이를 지우지 않으며 앱 재실행 시 초기화한다. 원본 그림/음성은 기존 검사 세션이 정리한다.

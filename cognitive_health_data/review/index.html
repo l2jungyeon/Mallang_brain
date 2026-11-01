@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>말랑뇌 · 퀴즈 내용 검토</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div><p class="eyebrow">MALLANG BRAIN · DEVELOPER REVIEW</p><h1>퀴즈 내용 검토</h1>
+      <p>실제 앱에서 추출한 질문·그림·정답을 범주별로 확인하세요.</p></div>
+    <div class="stats" id="stats" aria-live="polite">데이터를 읽고 있습니다.</div>
+  </header>
+  <p class="banner">내용 확인용 웹 화면입니다. 제한시간과 자동 난이도는 적용하지 않습니다. 실제 Flutter 화면·반응시간·녹음 검증과는 별개입니다.</p>
+  <div id="error" class="error" hidden role="alert"></div>
+  <div class="layout">
+    <aside class="filters card" aria-label="범주 선택">
+      <h2>범주 선택</h2>
+      <label>검색<input id="search" type="search" placeholder="문제·단어·항목 ID" autocomplete="off"></label>
+      <label>인지 영역<select id="domain"><option value="">모든 영역</option></select></label>
+      <label>활동 유형<select id="kind"><option value="">모든 유형</option></select></label>
+      <label>항목 구분<select id="unit">
+        <option value="">모든 항목</option><option value="fixed_item">고정 문항</option>
+        <option value="learning_episode">학습·회상 세트</option><option value="generator_qa_case">생성 검증 사례</option>
+        <option value="existing_generator">기존 생성형 유형</option>
+      </select></label>
+      <label>검토 상태<select id="review-filter"><option value="">모든 상태</option><option value="unreviewed">미검토</option><option value="passed">확인 완료</option><option value="needs_change">수정 필요</option></select></label>
+      <button id="reset-filters" class="secondary">필터 초기화</button>
+      <p class="muted">영역은 앱 또는 카탈로그 분류가 일치하면 표시합니다. 분류가 다른 항목에는 별도로 표시합니다.</p>
+      <hr><h2>개발자 검토 기록</h2>
+      <p class="muted">메모와 표시만 이 브라우저에 보관합니다. 사용자 검사·활동 기록이 아니며 원본 문제를 수정하지 않습니다.</p>
+      <button id="export-notes" class="secondary">검토 JSON 내려받기</button>
+      <label class="file-label">검토 JSON 불러오기<input id="import-notes" type="file" accept="application/json,.json"></label>
+      <p id="note-message" class="muted" role="status"></p>
+      <details><summary>자료 구성과 출처</summary><p>고정 문항 132개 · 학습 세트 72개 · 생성 검증 사례 96개. 기존 생성형 11유형은 별도 표본입니다. 생성 가능한 모든 변형을 유한 문항 수로 세지 않습니다.</p><pre id="notice"></pre></details>
+    </aside>
+    <section class="catalog card" aria-label="항목 목록">
+      <div class="list-heading"><h2>항목 목록</h2><span id="match-count" role="status"></span></div>
+      <p class="muted">선별 데이터 300개 + 기존 생성형 11유형</p>
+      <div id="item-list" class="item-list"></div>
+    </section>
+    <main id="detail" class="detail card" aria-label="문제 확인"><p>목록에서 항목을 선택하세요.</p></main>
+  </div>
+  <footer>자료·생성 코드가 바뀌면 검토 데이터를 다시 추출해야 합니다. 외부 API 호출 없이 로컬에서 동작합니다.</footer>
+</body>
+</html>
