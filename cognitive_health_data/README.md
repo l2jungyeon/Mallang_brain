@@ -48,6 +48,50 @@ backend/.venv/Scripts/python -m unittest discover -s cognitive_health_data/tools
 
 2026-11-01 검증: 실제 앱 추출 테스트 1개·Python 9개 통과, Chrome에서 300항목+11유형 렌더링/필터/그림/정답/학습/격자/Net/메모/미지원 표시 등 648확인 통과. `dart format lib test` 61파일 변경 0, analyze 성공, 전체 Flutter 181개 통과·7개 건너뜀(live HTTP 6개+일반 실행에서 건너뛰는 추출 전용 1개). `build/quiz_review/quiz-review.png`는 실제 Chrome 캡처다. `/test/browser-smoke.html`에서 브라우저 확인을 재현할 수 있으며 테스트 전 검토 메모는 복원한다. Flutter/Android 앱 변경·APK 빌드·사용자 수동 확인은 이번에 수행하지 않았다. 기존 앱 흐름은 회귀 테스트로 확인했다.
 
+## GitHub Pages로 공유하기
+
+현재 검토 화면은 GitHub Pages의 `/Mallang_brain/` 같은 하위 경로에서도 실행할 수 있다. `.github/workflows/quiz-review-pages.yml`이 검증 후 공개용 파일만 배포한다. Python/FastAPI는 방문자에게 필요하지 않고, 문제 생성이나 유료 API 호출도 수행하지 않는다. 공식 설정 참고: [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+### 처음 공개하는 순서
+
+1. GitHub의 `wldnd7145/Mallang_brain` 저장소 → **Settings → Pages → Build and deployment → Source → GitHub Actions**를 선택한다. GitHub Free는 공개 저장소에서 Pages를 사용할 수 있다. 비공개 저장소는 계정 플랜에 따라 이용 가능 여부가 다르므로 공개 범위를 임의로 변경하지 않는다.
+2. 프로젝트 루트에서 이번 변경 파일을 검토하고 commit/push한다. 기존 `Progress.md` 변경은 아래 staging에 포함하지 않는다.
+
+   ```powershell
+   git add .github/workflows/quiz-review-pages.yml cognitive_health_data/review cognitive_health_data/tools/build_quiz_review_site.py cognitive_health_data/tools/test_quiz_review_site.py cognitive_health_data/README.md README.md project_resources/docs/04_ROADMAP.md project_resources/docs/05_DECISIONS_AND_CHECKS.md
+   git diff --cached --stat
+   git commit -m "feat: 퀴즈 검토 웹페이지 GitHub Pages 배포 지원"
+   git push origin main
+   ```
+
+3. 저장소 **Actions → Publish quiz review**에서 `build`와 `deploy`가 모두 초록색인지 확인한다. 이미 올린 후 Pages를 켰다면 **Run workflow → main → Run workflow**로 다시 실행한다.
+4. **Settings → Pages → Visit site**로 주소를 확인하고 공유한다. 기본 주소는 `https://wldnd7145.github.io/Mallang_brain/`이며, 배포 전에는 접속 성공으로 간주하지 않는다.
+5. 다른 브라우저/기기에서 범주 선택 → 그림 문제 → 정답 보기 → 기억 자료 가리기 → 메모 → 검토 JSON 내려받기/불러오기를 확인한다. 실제 공개 주소와 사용자 수동 확인은 **미확인**이다.
+
+이후 관련 파일을 `main`에 push하면 같은 workflow가 갱신한다. `workflow_dispatch`로 수동 실행할 수도 있다. GitHub Actions 권한/Pages 사용이 조직 설정으로 제한된 저장소에서는 해당 설정을 먼저 확인한다.
+
+### 공개 파일과 기록 범위
+
+`tools/build_quiz_review_site.py`는 `build/quiz_review_site/`에 화면 HTML/JS/CSS, 문제·개념·실제 앱 표본 JSON, PNG 60개, 출처/라이선스, `.nojekyll`만 복사한다. **현재 총 70개 파일**이다. 저장소 전체나 `backend/`, `.env`, `raw/`, 사용자 입력/검토 메모를 배포 artifact에 복사하지 않는다. 문제와 정답은 검토 페이지 방문자에게 공개된다.
+
+검토 메모는 각자의 브라우저에 남는다. 다른 사람과 자동 동기화되지 않으며 JSON 내보내기/불러오기로 전달한다. 로컬 `127.0.0.1`에서 만든 메모도 GitHub Pages로 자동 이전되지 않으므로 필요하면 JSON으로 옮긴다. 앱 사용자 기록/DB를 추가하는 작업은 아니다.
+
+기존 앱 저장소를 비공개로 유지하면서 무료 Pages를 쓰려면 아래 도구로 만든 **`build/quiz_review_site/` 안의 파일들만** 별도 공개 저장소의 루트에 올린 뒤, 그 저장소의 Pages를 **Deploy from a branch → main → /(root)**로 설정할 수 있다. 이 경우 해당 저장소의 Pages 주소를 공유하고 갱신 시 새 공개 파일로 교체한다. 원래 프로젝트 전체를 별도 저장소에 복사할 필요는 없다.
+
+### 로컬에서 배포 파일 확인
+
+```powershell
+backend/.venv/Scripts/python -m unittest discover -s cognitive_health_data/tools -p 'test_*.py'
+backend/.venv/Scripts/python cognitive_health_data/tools/build_quiz_review_site.py
+backend/.venv/Scripts/python -m http.server 8766 --bind 127.0.0.1 --directory build/quiz_review_site
+```
+
+`http://127.0.0.1:8766/`에서 확인하고 Ctrl+C로 종료한다. 서버/빌드 모두 표준 Python만 필요하다. 기존 출력에 관련 없는 파일이 섞이면 빌드가 중단된다. 다른 빈 폴더를 `--output build/quiz_review_site_new`로 지정할 수 있으며 도구가 임의로 폴더를 삭제하지 않는다.
+
+Flutter 콘텐츠/카탈로그와 표본 버전이 다르면 배포도 중단한다. 이때 기존 `export_quiz_review.py`로 표본을 다시 추출·검증하고 `app_trials.json`과 관련 변경을 함께 commit한다. GitHub workflow는 Flutter를 설치하거나 새 문제를 생성하지 않는다.
+
+2026-11-01 실제 확인: Python 13개 통과(기존 9개+정적 배포 검사 4개), 공개 파일 70개 생성, `/Mallang_brain/` 하위 경로의 Chrome 648확인 통과. 첫 Chrome 실행은 실행 환경의 GPU 프로세스 오류로 종료됐고, 격리된 새 headless 프로필과 `--no-sandbox --disable-software-rasterizer`를 사용한 로컬 검증 재실행은 통과했다. 이 브라우저 실행 옵션은 테스트 환경에만 사용하고 배포 파일/사용자 안내에는 적용하지 않는다. GitHub Actions 원격 실행·실제 공개 접속·사용자 수동 확인은 미실행이다. Flutter/Dart·Android 코드/설정 변경이 없어 format/analyze/Flutter test/APK를 이번 작업에서는 재실행하지 않았다.
+
 ## 실제 연결 범위
 
 선별 카탈로그는 **300개 콘텐츠·검증 단위**다. 300개의 서로 다른 고정 객관식 문항이라는 뜻은 아니다. 기존 자체 한국어 문제와 비언어 생성 실행기도 재사용한다.

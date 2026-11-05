@@ -4,6 +4,8 @@
 
 ## 현재 개발 상태
 
+2026-11-01 GitHub Pages 준비: 퀴즈 검토 화면의 경로를 저장소 하위 주소에서도 동작하도록 바꾸고, 공개용 파일 70개 생성 도구와 자동 배포 workflow를 추가했습니다. Python 13개·프로젝트 하위 경로 Chrome 648확인 통과. 실제 GitHub 배포·외부 사용자 접속은 아직 미확인입니다. [Pages 설정·업로드 순서](cognitive_health_data/README.md#github-pages로-공유하기).
+
 2026-11-01: [인지 건강 퀴즈 웹 검토](cognitive_health_data/README.md)에 개발자용 화면을 추가했습니다. [start_review.cmd](cognitive_health_data/review/start_review.cmd)를 실행하면 Flutter 없이 범주별로 300개 데이터·기존 생성형 11유형을 살펴보고 그림/질문/정답과 검토 메모를 확인할 수 있습니다. 실제 앱 생성 코드에서 예시를 추출했으며 FastAPI·외부 API 연결은 필요하지 않습니다. Python 9개·Chrome 648확인·Flutter 181개 회귀 테스트 통과, format/analyze 성공. 사용자 수동 확인은 미확인입니다.
 
 2026-10-30 UI 개편: 보라색 공통 테마·둥근 카드·큰 글씨·진행/상태 배지를 홈·검사 입력·결과/가이드라인·프로그램에 적용했습니다. 검사 전 프로그램 버튼은 검사 안내로 연결하고, 완료 후에는 같은 앱 실행 중 최근 결과와 유형별 수준을 재사용합니다. 새 검사 중단은 이전 완료 결과를 지우지 않습니다. format/analyze 성공, Flutter **181개 통과·live HTTP 6개 건너뜀**. [구현 범위·화면 예시·수동 확인](project_resources/development_plan/01_UI_REDESIGN.md). 사용자 emulator/실기기 확인은 미확인입니다.

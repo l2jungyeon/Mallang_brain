@@ -1,5 +1,11 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+## 퀴즈 검토 정적 배포 준비 — 2026-11-01
+
+GitHub Pages용으로 화면/데이터/이미지를 상대 경로로 제공하고 `build_quiz_review_site.py`와 build→deploy workflow를 추가했다. 공개 artifact는 HTML/JS/CSS·표본/카탈로그/개념/출처 JSON·NOTICE·프로젝트 LICENSE·PNG 60개·`.nojekyll` 총 70파일이다. 기존 로컬 전용 서버도 유지한다. 원본 자료·서버·비밀키·사용자/검토 기록을 복사하지 않으며 검토 메모는 각 브라우저 localStorage와 기존 JSON 교환에만 남긴다.
+
+Python 13개 통과: 원본 내용/출처 바이트 보존, 생성 반복, 원본/관련 없는 출력 경로 거부, 오래된 표본 거부, 실제 정적 HTTP 하위 경로의 JSON·이미지 응답을 포함한다. Chrome 첫 실행은 환경의 GPU 프로세스 오류로 실패했고 새 격리 headless 프로필/테스트 전용 옵션 재실행에서 `/Mallang_brain/` 하위 경로 648확인 통과. 공개 파일에는 테스트 harness를 포함하지 않았다. GitHub Pages 원격 배포·사용자 수동 확인은 미실행이며 완료로 기록하지 않는다. Flutter/Android/의존성 변경이 없어 앱 format/analyze/test/APK는 이번에 재실행하지 않았다. [실행 절차](../../cognitive_health_data/README.md#github-pages로-공유하기), [workflow](../../.github/workflows/quiz-review-pages.yml).
+
 ## 퀴즈 내용 웹 검토 — 2026-11-01
 
 `cognitive_health_data/review/`와 `tools/{export_quiz_review,serve_quiz_review,test_quiz_review}.py`, 추출 전용 `test/export_quiz_review_test.dart`를 추가했다. 앱 코드·콘텐츠·pubspec·Android는 변경하지 않았다. 실제 앱 생성기의 자극을 추출하고 웹 조회만 Python/브라우저로 수행한다. 생성형은 표본임을 표시한다. 소스·카탈로그 SHA/버전을 검사하고 JSON의 LF를 `.gitattributes`로 고정해 Windows 체크아웃 후 checksum 차이를 방지한다.
