@@ -1,5 +1,31 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+## 분석 오류별 안내·복구 검증 — 2026-11-08
+
+구현: `domain/analysis_failure.dart`, `data/analysis_failure_mapper.dart`, `core/api_client.dart`, screening controller와 `app/{app,copy}.dart`. 안전한 오류 상태·HTTP status를 유지하고 연결/시간 초과/일시 오류의 재시도와 만료·무효 입력/결과·최종 실패의 새 검사를 구분했다. 원본 예외/응답·개인 입력·키를 UI에 표시하지 않는다. 기존 multipart·idempotency·lease·설명 독립 흐름은 유지한다.
+
+검증: Flutter 3.47.5/Dart 3.13.4 기존 SDK. `dart format lib test` 65파일, `flutter analyze --no-pub` No issues found, `flutter test --no-pub --reporter expanded` **193개 통과·7개 건너뜀**. 새 오류 변환/controller 8개·화면 4개는 통과 수에 포함한다. 기본 실행에서 건너뛴 live HTTP 6개는 일회용 loopback FastAPI Mock 서버로 별도 **6개 통과** 후 서버를 종료했다. 서버 `pytest backend/tests -q` **73개 통과**, 기존 TestClient/httpx deprecation warning 1개. 추출 전용 건너뜀 1개는 이번에 미실행이다.
+
+추가 확인: 최종 debug APK 빌드 성공(Gradle/JVM native-access·SDK XML 형식 경고, 종료 코드 0). 연결/시간 초과/만료 합성 widget 화면 3개 생성·한국어/아이콘 확인, 320×640·글자2배의 만료 화면과 새 검사 조작 포함. 처음 추가 테스트의 helper/테마 import 누락은 수정 후 최종 analyze·전체 테스트를 다시 통과했다.
+
+수동 확인: `flutter devices`에 Windows·Chrome·Edge만 있고 Android는 연결되지 않았다. 기기 권한/마이크·OS 중단·전체 E2E는 미확인이다. [Progress 자료](../progress/2026-11-08_ANALYSIS_RECOVERY.md)의 전용 서버 종료→부분 결과 재조회→연결 오류→서버 재시작→재시도→만료 안내→새 검사 순서로 확인한다. 화면 예시는 실제 기기/사용자 데이터가 아니다. 실제 OpenAI 생성/인증/진단 요청은 실행하지 않았다. 개인 기록/콘텐츠 정책과 기존 Android 개발 네트워크 설정의 사용자 변경은 유지했다.
+
+로그: `build/analysis_recovery_{analyze,flutter_test,http_test,backend_test,apk}.log`. [신규 상태/계약 테스트](../../test/analysis_recovery_test.dart), [신규 화면/예시 테스트](../../test/analysis_recovery_ui_test.dart). 이 검증은 오류 복구 범위이며 실제 모델·D5 구현·기기 E2E 완료를 뜻하지 않는다.
+
+## Use case·E2E·소프트웨어 공학 적용 — 2026-11-07 · 문서 작업
+
+[Use case](10_USE_CASES.md) 10개와 BDD 인수 조건 10개, [E2E](11_E2E_TEST_PLAN.md) 18개를 작성했다. [공학 산출물](12_SOFTWARE_ENGINEERING.md)에 요구사항 추적 16개, 실제 controller 상태 전이, 의사결정표, 동등 분할/경계값, 환경 pairwise, 위험 분석 9개, 기존 결정 ADR·변경 영향·준비/완료 기준을 연결했다.
+
+코드에서 `integration_test/`·runner 의존성 부재, moduleFactory 주입 시 실행 계획 차이, HTTP 카탈로그/번들 문항의 별도 경계, 분석 timeout의 wall-clock 사용을 확인했다. 이는 준비/설계 검토 항목이며 기기 실패를 재현하거나 수정했다는 보고가 아니다. 실제 모델·LLM 보류와 개인 데이터 비저장 정책을 유지한다.
+
+이번에는 문서 분석·명세만 추가했다. 앱/서버/테스트/CI·새 의존성 구현, 앱 suite·APK·기기 E2E 실행은 하지 않았다. 문서 검증: 변경 10문서의 로컬 링크 188개·UTF-8·표 열 수/코드 fence, RQ/UC/AC/E2E/PAIR/RISK/ADR ID 고유성·교차 참조, 6행으로 두 축 값 조합 40개를 모두 포함하는 pairwise 구성, `git diff --check`를 확인했다. 아래 과거 자동/수동 결과의 날짜·통과 상태는 바꾸지 않는다.
+
+## 테스트 계획 보강 — 2026-11-07 · 문서 작업
+
+앞으로 실행할 검증의 기준은 [테스트 계획](09_TEST_PLAN.md)이다. 실제 `test/`·`backend/tests/`·콘텐츠 도구와 기존 기록을 대조해, 새 TMT-B/회상 입력·시간 경계값·5종 HTTP 왕복·권한/중단·재시작/정리·콘텐츠 검수·시연 판정을 보강했다. 현재 3종 실제 입력(D3), 향후 5종 입력(D5), 자료 제공 후 모델(M)을 구분하고 기존/신규/자료·기기 대기 상태와 실행 결과 양식을 명시했다.
+
+이번 요청은 테스트 계획 문서화다. 앱·서버 코드/테스트/CI를 추가하거나 자동 suite·APK·emulator/실기기·실제 LLM을 새로 실행하지 않았다. 과거 통과 수·기기 미확인 상태는 갱신하지 않는다. 문서 검증은 변경 7문서의 로컬 링크 140개·기존 파일 참조·UTF-8, 기능/계약 32개+수동 10개 사례 ID 고유성, `git diff --check`를 확인했다. 아래 날짜별 기록은 각 작업 당시의 실제 결과다.
+
 ## 퀴즈 검토 정적 배포 준비 — 2026-11-01
 
 GitHub Pages용으로 화면/데이터/이미지를 상대 경로로 제공하고 `build_quiz_review_site.py`와 build→deploy workflow를 추가했다. 공개 artifact는 HTML/JS/CSS·표본/카탈로그/개념/출처 JSON·NOTICE·프로젝트 LICENSE·PNG 60개·`.nojekyll` 총 70파일이다. 기존 로컬 전용 서버도 유지한다. 원본 자료·서버·비밀키·사용자/검토 기록을 복사하지 않으며 검토 메모는 각 브라우저 localStorage와 기존 JSON 교환에만 남긴다.

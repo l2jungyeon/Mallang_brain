@@ -4,6 +4,8 @@
 
 ## 현재 개발 상태
 
+2026-11-08: 분석 오류별 안내·복구를 개선했습니다. 연결/대기시간 초과·일시 서버 오류는 입력을 유지하고 재시도하며, 만료·입력/결과 불일치·최종 분석 실패는 재시도를 막고 새 검사를 안내합니다. 원본 오류 문구는 표시하지 않습니다. format/analyze 성공, Flutter **193개 통과·7개 건너뜀**(신규 12개 포함), 별도 로컬 HTTP **6개 통과**, 서버 **73개 통과**, 최신 debug APK 빌드 성공. Android 기기 미연결로 기기 E2E는 미확인입니다. [화면 예시·발표용 5장 구성·실제 검증·수동 확인](project_resources/progress/2026-11-08_ANALYSIS_RECOVERY.md).
+
 2026-11-01 GitHub Pages 준비: 퀴즈 검토 화면의 경로를 저장소 하위 주소에서도 동작하도록 바꾸고, 공개용 파일 70개 생성 도구와 자동 배포 workflow를 추가했습니다. Python 13개·프로젝트 하위 경로 Chrome 648확인 통과. 실제 GitHub 배포·외부 사용자 접속은 아직 미확인입니다. [Pages 설정·업로드 순서](cognitive_health_data/README.md#github-pages로-공유하기).
 
 2026-11-01: [인지 건강 퀴즈 웹 검토](cognitive_health_data/README.md)에 개발자용 화면을 추가했습니다. [start_review.cmd](cognitive_health_data/review/start_review.cmd)를 실행하면 Flutter 없이 범주별로 300개 데이터·기존 생성형 11유형을 살펴보고 그림/질문/정답과 검토 메모를 확인할 수 있습니다. 실제 앱 생성 코드에서 예시를 추출했으며 FastAPI·외부 API 연결은 필요하지 않습니다. Python 9개·Chrome 648확인·Flutter 181개 회귀 테스트 통과, format/analyze 성공. 사용자 수동 확인은 미확인입니다.
@@ -52,6 +54,10 @@
 
 [종합 개발 계획](project_resources/development_plan/README.md), [일정 안내](project_resources/docs/07_DEVELOPMENT_SCHEDULE.md), [FastAPI 실행 안내](backend/README.md)에서 다음 작업·설정·서버 테스트를 확인합니다.
 
+[테스트 계획](project_resources/docs/09_TEST_PLAN.md)은 기존 테스트와 보강 항목, 검사별 기대 결과·오류/경계값, 자동/실기기 실행 순서, 주차별 통과 기준과 결과 기록 양식을 정리합니다. 현재 3종 실제 입력 검증과 향후 5종 입력·실제 모델 검증을 구분합니다. 계획 작성은 테스트 실행 완료를 뜻하지 않습니다.
+
+[Use case·인수 조건](project_resources/docs/10_USE_CASES.md), [E2E 테스트 계획](project_resources/docs/11_E2E_TEST_PLAN.md), [소프트웨어 공학 적용 산출물](project_resources/docs/12_SOFTWARE_ENGINEERING.md)은 사용자 목표·예외 흐름, 기기 전체 경로 18개, 요구사항 추적·상태 전이·의사결정표·경계값/조합·위험/변경 영향 분석을 연결합니다. 기존 widget/live HTTP와 기기 E2E를 구분하며 자동 E2E runner는 아직 없습니다.
+
 [UI 디자인 가이드와 적용 계획](project_resources/docs/08_UI_DESIGN_GUIDE.md)은 참고 이미지 기반의 공통 화면 규칙·화면별 수정 방향·검증 기준을 정리합니다. 공통 디자인 적용과 자동 검증을 마쳤으며 사용자 기기 확인은 남아 있습니다.
 
 실제 기준은 루트 코드와 문서입니다. 입력 확인 방법은 아래 입력 확인 절과 검증 체크리스트를 참고합니다.
@@ -61,7 +67,7 @@
 
 초기 개발 계획은 **1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7**입니다. 이후 채팅 요청으로 통합 결과·가이드라인과 적응형 프로그램을 연결했습니다. 단계 번호가 전체 완료를 뜻하지 않습니다. 정책 수치는 개발용 설정이며 임상 기준이 아닙니다.
 
-지금은 [UI 통일과 검사 선행 조건](project_resources/development_plan/01_UI_REDESIGN.md)을 먼저 진행하고, 팀 모델의 입출력 계약·가이드라인 합성 검증·새 데이터 탐색을 함께 준비합니다. 실제 OpenAI 생성/인증/진단 요청은 보류합니다. [종합 일정](project_resources/development_plan/README.md)에서 바로 가능한 작업과 외부 자료 대기를 구분합니다. 자동 검증과 수동 순서는 [최신 체크리스트](project_resources/docs/05_DECISIONS_AND_CHECKS.md)를 따릅니다.
+다음은 [TMT-B·지연 회상 실제 입력](project_resources/development_plan/02_SCREENING_INPUTS.md)입니다. UI 통일·콘텐츠 300개·29유형 연결은 구현되었으며 사용자 기기 확인과 콘텐츠 검수는 남아 있습니다. [다음 개발 일정](project_resources/development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md)은 2026-11-09 착수·개발자 1명 기준 4주 제안으로, 입력 → 콘텐츠·추천·합성 설명 검증 → 통합·실기기 시연 순서입니다. 검사 규칙·회상 응답 방식과 팀 모델 제공일은 미정이며 실제 모델 연결은 별도 조건부 일정으로 관리합니다. 실제 OpenAI 생성/인증/진단 요청은 보류합니다. 자동 검증과 수동 순서는 [최신 체크리스트](project_resources/docs/05_DECISIONS_AND_CHECKS.md)를 따릅니다.
 
 세 모듈 연결은 [연결 설계](project_resources/docs/06_MODULE_INTEGRATION.md)를 따릅니다. HTTP adapter·typed 카탈로그·로컬 활동 실행기와 OpenAI 설명 생성/조회/재시도를 연결했습니다. 실제 선별 분석과 콘텐츠 DB는 후속입니다. **DB는 문제·정답·정적 난이도·출처/버전만 관리하며 개인 검사/활동 기록과 익명 수행 통계는 저장하지 않습니다.** 개인별 난이도·결과는 앱 실행 중에만 유지하고 프로세스 종료 후 초기화합니다. 활동 성적은 검사 점수와 분리합니다.
 

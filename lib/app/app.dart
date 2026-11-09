@@ -9,6 +9,7 @@ import '../features/programs/preview/quiz_preview_screen.dart';
 import '../features/screening/data/mock_screening_module.dart';
 import '../features/screening/data/placeholder_screening_module.dart';
 import '../features/screening/domain/models.dart';
+import '../features/screening/domain/analysis_failure.dart';
 import '../features/screening/domain/screening_module.dart';
 import '../features/screening/presentation/screening_controller.dart';
 import '../features/screening/domain/screening_plan.dart';
@@ -492,18 +493,32 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               ),
             ],
             if (controller.stage == SessionStage.error) ...[
-              const StatusBadge(
-                '데모 분석을 불러오지 못했습니다. 검사 입력 상태는 유지됩니다.',
+              SectionCard(
+                title:
+                    analysisFailureTitles[controller.analysisFailure ??
+                        AnalysisFailure.unknown]!,
                 icon: Icons.error_outline,
+                children: [
+                  Text(
+                    analysisFailureMessages[controller.analysisFailure ??
+                        AnalysisFailure.unknown]!,
+                  ),
+                ],
               ),
-              FilledButton(
-                onPressed: controller.retry,
-                child: const Text('분석 재시도'),
-              ),
-              TextButton(
-                onPressed: controller.start,
-                child: const Text('새 검사 시작'),
-              ),
+              if (controller.canRetryAnalysis) ...[
+                FilledButton(
+                  onPressed: controller.retry,
+                  child: const Text('분석 재시도'),
+                ),
+                TextButton(
+                  onPressed: controller.start,
+                  child: const Text('새 검사 시작'),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: controller.canStartPlan ? controller.start : null,
+                  child: const Text('새 검사 시작'),
+                ),
             ],
             if (controller.stage == SessionStage.cancelled) ...[
               const StatusBadge(

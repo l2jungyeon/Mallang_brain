@@ -1,7 +1,36 @@
 import '../features/screening/domain/models.dart';
+import '../features/screening/domain/analysis_failure.dart';
 import '../features/screening/data/mock_screening_module.dart';
 
 const demoBanner = '데모 결과 · 실제 분석 아님';
+const analysisFailureTitles = {
+  AnalysisFailure.connection: '서버에 연결하지 못했습니다',
+  AnalysisFailure.timeout: '응답 대기 시간이 지났습니다',
+  AnalysisFailure.serverUnavailable: '서버가 잠시 응답하기 어렵습니다',
+  AnalysisFailure.sessionExpired: '검사 연결이 만료되었습니다',
+  AnalysisFailure.invalidInput: '검사 입력을 다시 확인해야 합니다',
+  AnalysisFailure.invalidResponse: '분석 결과를 확인할 수 없습니다',
+  AnalysisFailure.analysisFailed: '분석을 완료하지 못했습니다',
+  AnalysisFailure.unsupported: '검사 요청을 진행할 수 없습니다',
+  AnalysisFailure.unknown: '분석을 불러오지 못했습니다',
+};
+const analysisFailureMessages = {
+  AnalysisFailure.connection: '인터넷과 서버 연결을 확인한 뒤 분석을 다시 시도해주세요. 검사 입력은 유지됩니다.',
+  AnalysisFailure.timeout:
+      '서버에서 처리가 계속되고 있을 수 있습니다. 잠시 기다린 뒤 분석을 다시 시도해주세요. 검사 입력은 유지됩니다.',
+  AnalysisFailure.serverUnavailable: '잠시 기다린 뒤 분석을 다시 시도해주세요. 검사 입력은 유지됩니다.',
+  AnalysisFailure.sessionExpired:
+      '서버에서 이전 검사 요청을 찾을 수 없습니다. 같은 요청을 다시 보내지 않고 새 검사를 시작해주세요.',
+  AnalysisFailure.invalidInput:
+      '입력 파일이나 검사 정보를 확인하지 못했습니다. 새 검사를 시작해 다시 입력해주세요.',
+  AnalysisFailure.invalidResponse:
+      '검사 요청과 결과 정보를 확인하지 못해 결과를 표시하지 않았습니다. 새 검사를 시작해주세요.',
+  AnalysisFailure.analysisFailed:
+      '이번 검사 요청의 분석이 실패했습니다. 결과를 정상으로 바꾸지 않고 새 검사를 안내합니다.',
+  AnalysisFailure.unsupported:
+      '검사 안내와 전송 설정을 확인한 뒤 다시 시작해주세요. 같은 문제가 계속되면 검사를 중단해주세요.',
+  AnalysisFailure.unknown: '검사 입력은 유지됩니다. 분석을 다시 시도하거나 새 검사를 시작해주세요.',
+};
 const guidelineFailureMessages = {
   'LLM_NOT_CONFIGURED': '서버의 OpenAI API 키와 모델 설정이 필요합니다.',
   'LLM_AUTH_ERROR': 'OpenAI API 키가 유효하지 않거나 폐기됐습니다. 서버 키 설정을 확인해주세요.',

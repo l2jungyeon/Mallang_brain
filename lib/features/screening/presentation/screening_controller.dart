@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import '../domain/models.dart';
+import '../domain/analysis_failure.dart';
+import '../data/analysis_failure_mapper.dart';
 import '../domain/screening_module.dart';
 import '../domain/cdt_input.dart';
 import '../data/cdt_png_exporter.dart';
@@ -48,6 +50,13 @@ class ScreeningController extends ChangeNotifier {
   String? sessionId;
   String? analysisId;
   ScreeningResult? result;
+  AnalysisFailure? analysisFailure;
+  bool get canRetryAnalysis =>
+      stage == SessionStage.error &&
+      analysisFailure?.canRetry == true &&
+      canStartPlan &&
+      _execution?.isComplete == true &&
+      !guidelineLoading;
   bool guidelineLoading = false;
   bool guidelineRefreshFailed = false;
   bool get canRetryGuideline =>
@@ -90,6 +99,7 @@ class ScreeningController extends ChangeNotifier {
     stage = SessionStage.collecting;
     if (!canStartPlan) {
       stage = SessionStage.error;
+      analysisFailure = AnalysisFailure.unsupported;
       notifyListeners();
       return;
     }
@@ -365,12 +375,14 @@ class ScreeningController extends ChangeNotifier {
             result?.status == JobStatus.partial)) {
       return;
     }
+    if (stage == SessionStage.error && !canRetryAnalysis) return;
     await _analyze();
   }
 
   Future<void> _analyze() async {
     final generation = _generation;
     stage = SessionStage.processing;
+    analysisFailure = null;
     result = null;
     notifyListeners();
     try {
@@ -396,7 +408,10 @@ class ScreeningController extends ChangeNotifier {
           continue;
         }
         if (snapshot.status == JobStatus.failed) {
-          throw StateError('Analysis failed');
+          analysisFailure = AnalysisFailure.analysisFailed;
+          stage = SessionStage.error;
+          notifyListeners();
+          return;
         }
         result = snapshot;
         stage = snapshot.status == JobStatus.cancelled
@@ -409,8 +424,9 @@ class ScreeningController extends ChangeNotifier {
         }
         return;
       }
-    } catch (_) {
+    } catch (error) {
       if (_active(generation)) {
+        analysisFailure = mapAnalysisFailure(error);
         stage = SessionStage.error;
         notifyListeners();
       }
@@ -481,6 +497,7 @@ class ScreeningController extends ChangeNotifier {
 
   void _invalidate() {
     _generation++;
+    analysisFailure = null;
     guidelineLoading = false;
     guidelineRefreshFailed = false;
     final previousSession = sessionId;

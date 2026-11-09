@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.code, {this.retryable = false});
+  const ApiFailure(this.code, {this.retryable = false, this.statusCode});
   final String code;
   final bool retryable;
+  final int? statusCode;
   @override
   String toString() => 'API 처리 실패 ($code)';
 }
@@ -63,14 +64,19 @@ class ApiClient {
       );
       return response.data;
     } on DioException catch (error) {
-      final transient = [
+      final timedOut = [
         DioExceptionType.connectionTimeout,
         DioExceptionType.sendTimeout,
         DioExceptionType.receiveTimeout,
-        DioExceptionType.connectionError,
       ].contains(error.type);
+      final transient =
+          timedOut || error.type == DioExceptionType.connectionError;
       var code = error.type == DioExceptionType.cancel
           ? 'CANCELLED'
+          : timedOut
+          ? 'NETWORK_TIMEOUT'
+          : error.response != null
+          ? 'HTTP_ERROR'
           : 'NETWORK_ERROR';
       final body = error.response?.data;
       if (body is Map && body['error'] is Map) {
@@ -80,7 +86,11 @@ class ApiClient {
           code = candidate;
         }
       }
-      throw ApiFailure(code, retryable: transient);
+      throw ApiFailure(
+        code,
+        retryable: transient,
+        statusCode: error.response?.statusCode,
+      );
     }
   }
 }
