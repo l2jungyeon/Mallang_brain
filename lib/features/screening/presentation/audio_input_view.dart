@@ -23,12 +23,31 @@ class AudioInputView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (picture) ...[
-            const StatusBadge(
-              '자체 데모 자극 · 원본 임상 검사 아님',
+            StatusBadge(
+              protocol.stimulusImage == null
+                  ? '자체 데모 자극 · 원본 임상 검사 아님'
+                  : 'Cookie Theft 그림 · 음성 모델 학습과 같은 자극',
               icon: Icons.image_outlined,
             ),
             const SizedBox(height: 16),
-            const DemoParkScene(),
+            if (protocol.stimulusImage == null)
+              const DemoParkScene()
+            else ...[
+              Semantics(
+                label: 'Cookie Theft 그림: 부엌 장면',
+                child: Image.memory(
+                  protocol.stimulusImage!,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const DemoParkScene(),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                protocol.stimulusCredit ?? '',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
             const SizedBox(height: 16),
             const SectionCard(
               tinted: true,
@@ -42,7 +61,7 @@ class AudioInputView extends StatelessWidget {
               icon: Icons.chat_outlined,
               title: '데모 범주: ${protocol.categoryLabel}',
               children: const [
-                Text('범주에 속하는 단어를 떠올려 말해주세요. 단어 수나 점수는 계산하지 않습니다.'),
+                Text('60초 동안 범주에 속하는 단어를 최대한 많이 떠올려 말해주세요. 시간이 끝나면 자동으로 멈춥니다.'),
               ],
             ),
             Text(
@@ -55,7 +74,9 @@ class AudioInputView extends StatelessWidget {
                 ? Icons.mic
                 : Icons.mic_none,
             children: [
-              const Text('실제 음성 녹음 · 분석은 고정된 Mock입니다.'),
+              const Text(
+                '실제 음성 녹음 · 서버 음성 모델이 연결되면 말하기·쉬기 패턴을 분석합니다(내용 전사 없음).',
+              ),
               StatusBadge(
                 audioStageText(controller.stage),
                 icon: controller.stage == AudioStage.recording
@@ -65,6 +86,8 @@ class AudioInputView extends StatelessWidget {
               Text('남은 시간: ${(controller.remainingMs / 1000).ceil()}초'),
               FilledButton.icon(
                 onPressed: controller.stage == AudioStage.recording
+                    // Fixed-length tasks may still be stopped early (demo
+                    // flow check); the server marks them insufficient_data.
                     ? controller.stop
                     : controller.canStart
                     ? controller.start
@@ -75,7 +98,11 @@ class AudioInputView extends StatelessWidget {
                       : Icons.mic_none,
                 ),
                 label: Text(
-                  controller.stage == AudioStage.recording ? '녹음 정지' : '녹음 시작',
+                  controller.stage != AudioStage.recording
+                      ? '녹음 시작'
+                      : protocol.fixedDuration
+                      ? '녹음 정지 (${protocol.maximumMs ~/ 1000}초 전이면 평가 불가)'
+                      : '녹음 정지',
                 ),
               ),
               if (controller.stage == AudioStage.permanentlyDenied)

@@ -1,0 +1,394 @@
+"""Exercise the Q5 job contract with synthetic inputs and in-process HTTP."""
+
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import sys
+import threading
+import time
+
+from fastapi.testclient import TestClient
+import pytest
+
+from backend.app import analyzers
+from backend.app.analyzers import cdt, speech, tmt_recall
+from backend.app.main import create_app
+from backend.app.models import PROTOCOLS
+from test_api import TASKS, make_job, session_body, upload_input
+
+PAIR = ["trail_making_b", "delayed_recall"]
+TMT = {
+    "tmt_b_status": "completed",
+    "tmt_b_elapsed_ms": 125500,
+    "tmt_b_commission_errors": 2,
+    "tmt_b_omission_errors": 1,
+}
+RECALL = {"recall_status": "completed", "immediate_recall_correct": 8, "delayed_recall_correct": 6}
+TIMED_OUT = dict(TMT, tmt_b_status="timed_out", tmt_b_elapsed_ms=300000,
+                 tmt_b_commission_errors=0, tmt_b_omission_errors=7)
+
+
+@pytest.fixture
+def q5_api(monkeypatch):
+    monkeypatch.setenv("REAL_ANALYZERS", "tmt_recall")
+    with TestClient(create_app()) as client:
+        yield client
+
+
+def post(client, path, key, **kwargs):
+    return client.post("/api/v1" + path, headers={"Idempotency-Key": key}, **kwargs)
+
+
+def create_session(client, tasks, suffix="1"):
+    body = session_body(tasks=tasks)
+    if suffix != "1":
+        body["client_session_id"] += suffix
+    response = post(client, "/sessions", suffix, json=body)
+    assert response.status_code == 201, response.text
+    return response.json()["session_id"], body
+
+
+def numeric_upload(client, sid, session, task, numbers, *, tag="1", file=False):
+    phases = ["single"] if task == PAIR[0] else ["learning", "recall"]
+    steps = [dict(step_id=phase, phase=phase, started_elapsed_ms=i * 350000,
+                  ended_elapsed_ms=i * 350000 + 300000, input_status="completed")
+             for i, phase in enumerate(phases)]
+    attempt = dict(client_attempt_id=task, task_type=task, protocol_id=PROTOCOLS[task],
+                   input_status="completed", steps=steps)
+    response = post(client, f"/sessions/{sid}/attempts", task, json=attempt)
+    assert response.status_code == 201, response.text
+    aid = response.json()["attempt_id"]
+    meta = dict(attempt, attempt_id=task, client_session_id=session["client_session_id"],
+                plan_id=session["plan_id"], q5_input=numbers)
+    meta.pop("client_attempt_id")
+    fields = {"metadata": (None, json.dumps(meta), "application/json")}
+    if file:
+        fields["audio"] = ("unexpected.wav", b"unexpected", "audio/wav")
+    response = post(client, f"/sessions/{sid}/attempts/{aid}/assets", tag, files=fields)
+    row = dict(attempt_id=aid, task_type=task, input_status="completed")
+    if response.status_code == 201:
+        row["asset_id"] = response.json()["asset_id"]
+        assert response.json()["received"] == {"kind": "numeric"}
+    return response, row, meta
+
+
+def submit(client, sid, rows, key="job"):
+    return post(client, f"/sessions/{sid}/analyze", key,
+                json={"schema_version": "1.0", "analysis_mode": "mock", "attempts": rows})
+
+
+def finish(client, jid):
+    since = time.monotonic()
+    while time.monotonic() - since < 30:
+        response = client.get(f"/api/v1/analyses/{jid}")
+        assert response.status_code == 200, response.text
+        result = response.json()
+        if result["status"] != "processing":
+            return result
+        time.sleep(0.05)
+    pytest.fail("Analysis did not complete")
+
+
+def make_inputs(client, tmt=TMT, recall=RECALL, *, both=True, legacy_tasks=False):
+    tasks = [*TASKS, *PAIR] if legacy_tasks else PAIR if both else PAIR[:1]
+    sid, session = create_session(client, tasks)
+    rows = [upload_input(client, sid, task) for task in TASKS] if legacy_tasks else []
+    for task, numbers in zip(PAIR if both else PAIR[:1], (tmt, recall)):
+        response, row, _ = numeric_upload(client, sid, session, task, numbers)
+        assert response.status_code == 201, response.text
+        rows.append(row)
+    return sid, rows
+
+
+@pytest.mark.skipif(not Path(tmt_recall.COMMAND[-1]).is_file(), reason="Q5 adapter not deployed")
+@pytest.mark.parametrize(("numbers", "score", "legacy"), [
+    (TMT, 0.5428223331478721, True),
+    (TIMED_OUT, 0.7162251340903105, False),
+])
+def test_actual_adapter(q5_api, numbers, score, legacy):
+    sid, rows = make_inputs(q5_api, numbers, legacy_tasks=legacy)
+    response = submit(q5_api, sid, rows)
+    assert response.status_code == 202, response.text
+    jid = response.json()["analysis_id"]
+    result = finish(q5_api, jid)
+    q5 = result["q5_result"]
+    assert result["analysis_mode"] == "mixed"
+    assert result["expected_task_types"] == ([*TASKS, *PAIR] if legacy else PAIR)
+    assert [row["task_type"] for row in result["task_results"]] == (TASKS if legacy else [])
+    assert all(row["analysis_mode"] == "mock" for row in result["task_results"])
+    assert q5["status"] == "ok" and q5["task"] == "Overall"
+    assert q5["threshold_mode"] == "selected" and q5["threshold"] == 0.521056122106947
+    assert q5["score"] == score and q5["positive"] is True
+    assert q5["tmt_b_status"] == numbers["tmt_b_status"]
+    assert q5["execution_ms"] > 0 and q5["queue_wait_ms"] >= 0
+    assert q5_api.get(f"/api/v1/analyses/{jid}").json() == result
+    print(json.dumps({"assets_q5_input": {"tmt_b": numbers, "recall": RECALL},
+                      "analyze_http_status": response.status_code, "q5_result": q5}))
+
+
+@pytest.mark.parametrize("numbers", [
+    dict(TIMED_OUT, tmt_b_elapsed_ms=299999), dict(TMT, tmt_b_commission_errors=False),
+    dict(TMT, tmt_b_omission_errors=-1), dict(TMT, unknown=0),
+])
+def test_numeric_validation(q5_api, numbers):
+    sid, session = create_session(q5_api, PAIR)
+    response, _, _ = numeric_upload(q5_api, sid, session, PAIR[0], numbers)
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("numbers", [
+    dict(RECALL, immediate_recall_correct=True), dict(RECALL, delayed_recall_correct=11),
+])
+def test_invalid_recall_measurements_rejected(q5_api, numbers):
+    sid, session = create_session(q5_api, PAIR)
+    response, _, _ = numeric_upload(q5_api, sid, session, PAIR[1], numbers)
+    assert response.status_code == 422
+
+
+def test_all_measured_zero_counts_are_passed_to_q5(q5_api, monkeypatch):
+    sent = []
+
+    async def run(payload):
+        sent.append(payload)
+        return {"status": "failed", "reason": "adapter_error"}
+
+    monkeypatch.setattr(tmt_recall, "analyze_pair", run)
+    tmt = dict(TMT, tmt_b_commission_errors=0, tmt_b_omission_errors=0)
+    recall = dict(RECALL, immediate_recall_correct=0, delayed_recall_correct=0)
+    sid, rows = make_inputs(q5_api, tmt, recall)
+    jid = submit(q5_api, sid, rows).json()["analysis_id"]
+    assert finish(q5_api, jid)["q5_result"]["status"] == "failed"
+    assert sent == [{**tmt, **recall}]
+
+
+def test_numeric_upload_rejects_files_and_cross_session_mix(q5_api):
+    sid, session = create_session(q5_api, PAIR)
+    other_sid, other_session = create_session(q5_api, PAIR, "other")
+    assert numeric_upload(q5_api, sid, session, PAIR[0], TMT, file=True)[0].status_code == 422
+    _, tmt, _ = numeric_upload(q5_api, sid, session, PAIR[0], TMT)
+    _, foreign, _ = numeric_upload(q5_api, other_sid, other_session, PAIR[1], RECALL)
+    response = submit(q5_api, sid, [tmt, foreign])
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "ASSET_OWNERSHIP_MISMATCH"
+
+
+@pytest.mark.parametrize(("tmt", "recall", "reason"), [
+    (dict(TMT, tmt_b_elapsed_ms=None), RECALL, "missing_required_field"),
+    (dict(TIMED_OUT, tmt_b_commission_errors=None), RECALL, "missing_required_field"),
+    (TMT, dict(RECALL, delayed_recall_correct=None), "missing_required_field"),
+    (dict(TMT, tmt_b_status="aborted"), RECALL, "tmt_b_aborted"),
+    (TMT, dict(RECALL, recall_status="aborted"), "recall_aborted"),
+])
+def test_incomplete_or_aborted_measurement_never_calls_q5(q5_api, monkeypatch, tmt, recall, reason):
+    async def unexpected(payload):
+        pytest.fail("Q5 called with incomplete or aborted measurements")
+
+    monkeypatch.setattr(tmt_recall, "analyze_pair", unexpected)
+    sid, rows = make_inputs(q5_api, tmt, recall)
+    jid = submit(q5_api, sid, rows).json()["analysis_id"]
+    assert "q5_task" not in q5_api.app.state.store.jobs[jid]
+    result = finish(q5_api, jid)["q5_result"]
+    assert (result["status"], result["reason"]) == ("not_evaluated", reason)
+
+
+@pytest.mark.parametrize(("task", "field"), [
+    (PAIR[0], "tmt_b_elapsed_ms"),
+    (PAIR[0], "tmt_b_commission_errors"),
+    (PAIR[0], "tmt_b_omission_errors"),
+    (PAIR[1], "immediate_recall_correct"),
+    (PAIR[1], "delayed_recall_correct"),
+])
+@pytest.mark.parametrize("send_null", [False, True])
+def test_each_measurement_is_required(q5_api, monkeypatch, task, field, send_null):
+    async def unexpected(payload):
+        pytest.fail(f"Q5 called with missing field {field}")
+
+    monkeypatch.setattr(tmt_recall, "analyze_pair", unexpected)
+    tmt, recall = dict(TMT), dict(RECALL)
+    values = tmt if task == PAIR[0] else recall
+    if send_null:
+        values[field] = None
+    else:
+        del values[field]
+    sid, rows = make_inputs(q5_api, tmt, recall)
+    jid = submit(q5_api, sid, rows).json()["analysis_id"]
+    assert "q5_task" not in q5_api.app.state.store.jobs[jid]
+    result = finish(q5_api, jid)["q5_result"]
+    assert result == {"status": "not_evaluated", "reason": "missing_required_field",
+                      "queue_wait_ms": None, "execution_ms": None}
+
+
+@pytest.mark.parametrize("command", [
+    ("/nonexistent-python-for-q5",),
+    (sys.executable, "-B", "-c", "print('invalid JSON')"),
+    (sys.executable, "-B", "-c", "print('x' * 200_000)"),
+])
+def test_adapter_failure(q5_api, monkeypatch, command):
+    monkeypatch.setattr(tmt_recall, "COMMAND", command)
+    sid, rows = make_inputs(q5_api)
+    response = submit(q5_api, sid, rows)
+    result = finish(q5_api, response.json()["analysis_id"])["q5_result"]
+    assert (result["status"], result["reason"]) == ("failed", "adapter_error")
+    assert "score" not in result
+
+
+def test_single_job_freezes_inputs_and_deduplicates(q5_api, monkeypatch):
+    submitted = []
+    started = threading.Event()
+    release = threading.Event()
+
+    async def run(payload):
+        submitted.append(payload)
+        started.set()
+        while not release.is_set():
+            await asyncio.sleep(0.01)
+        return {"status": "not_evaluated", "reason": "missing_required_field"}
+
+    monkeypatch.setattr(tmt_recall, "analyze_pair", run)
+    sid, session = create_session(q5_api, PAIR)
+    _, tmt, _ = numeric_upload(q5_api, sid, session, PAIR[0], TMT)
+    _, recall, _ = numeric_upload(q5_api, sid, session, PAIR[1], RECALL)
+    response = submit(q5_api, sid, [tmt, recall])
+    jid = response.json()["analysis_id"]
+    assert started.wait(2)
+    try:
+        assert submit(q5_api, sid, [tmt, recall]).json()["analysis_id"] == jid
+        assert numeric_upload(q5_api, sid, session, PAIR[1],
+                              dict(RECALL, delayed_recall_correct=1), tag="late")[0].status_code == 201
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            statuses = list(pool.map(lambda _: q5_api.get(f"/api/v1/analyses/{jid}").json()["status"], range(8)))
+        assert statuses == ["processing"] * 8
+        assert submitted == [{**TMT, **RECALL}]
+    finally:
+        release.set()
+    assert finish(q5_api, jid)["q5_result"]["status"] == "not_evaluated"
+    assert submitted == [{**TMT, **RECALL}]
+
+
+@pytest.mark.parametrize("action", ["cancel", "delete", "expire"])
+def test_pending_job_cleanup(q5_api, monkeypatch, action):
+    started, cancelled = threading.Event(), threading.Event()
+
+    async def run(payload):
+        started.set()
+        try:
+            await asyncio.Future()
+        finally:
+            cancelled.set()
+
+    monkeypatch.setattr(tmt_recall, "analyze_pair", run)
+    sid, rows = make_inputs(q5_api)
+    jid = submit(q5_api, sid, rows).json()["analysis_id"]
+    assert started.wait(2)
+    if action == "cancel":
+        assert q5_api.post(f"/api/v1/analyses/{jid}/cancel").status_code == 200
+        assert q5_api.get(f"/api/v1/analyses/{jid}").json()["status"] == "cancelled"
+    else:
+        if action == "delete":
+            assert q5_api.delete(f"/api/v1/sessions/{sid}").status_code == 204
+        else:
+            q5_api.app.state.store.sessions[sid]["created"] -= 601
+        assert q5_api.get(f"/api/v1/analyses/{jid}").status_code == 404
+    assert cancelled.wait(2)
+
+
+def test_disabled_leaves_old_api_unchanged(monkeypatch):
+    monkeypatch.delenv("REAL_ANALYZERS", raising=False)
+    monkeypatch.setenv("Q5_ENABLED", "1")  # Obsolete toggle must have no effect.
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").json()["analysis_mode"] == "mock"
+        _, legacy_jid, _ = make_job(client)
+        assert "q5_result" not in finish(client, legacy_jid)
+        sid, rows = make_inputs(client)
+        jid = submit(client, sid, rows).json()["analysis_id"]
+        assert finish(client, jid)["q5_result"]["reason"] == "disabled"
+
+
+def test_all_preserves_existing_analyzers_without_starting_q5(monkeypatch):
+    monkeypatch.setenv("REAL_ANALYZERS", "all")
+    assert "tmt_recall" in analyzers.enabled_modules()
+    calls = []
+
+    def legacy(inp):
+        calls.append(inp.task_type)
+        return {"status": "failed"}
+
+    async def unexpected(payload):
+        pytest.fail("Legacy all setting started Q5")
+
+    monkeypatch.setattr(cdt, "analyze", legacy)
+    monkeypatch.setattr(speech, "analyze", legacy)
+    monkeypatch.setattr(tmt_recall, "analyze_pair", unexpected)
+    with TestClient(create_app()) as client:
+        sid, rows = make_inputs(client, legacy_tasks=True)
+        jid = submit(client, sid, rows).json()["analysis_id"]
+        result = finish(client, jid)
+        assert result["q5_result"]["reason"] == "disabled"
+        assert "q5_task" not in client.app.state.store.jobs[jid]
+        assert result["analysis_mode"] == "mixed"
+        assert [row["analysis_mode"] for row in result["task_results"]] == ["model"] * 3
+        assert calls == TASKS
+
+
+def test_explicit_joint_configuration_enables_all_three_models(monkeypatch):
+    monkeypatch.setenv("REAL_ANALYZERS", "cdt,speech,tmt_recall")
+    assert analyzers.enabled_modules() == ["cdt", "speech", "tmt_recall"]
+    assert tmt_recall.enabled()
+
+
+def test_openapi_declares_typed_q5_metadata_and_result(q5_api):
+    spec = q5_api.get("/openapi.json").json()
+    upload = spec["paths"]["/api/v1/sessions/{sid}/attempts/{aid}/assets"]["post"]
+    options = upload["x-q5-metadata-schema"]["oneOf"]
+    assert [value["required"] for value in options] == [["tmt_b_status"], ["recall_status"]]
+    schemas = spec["components"]["schemas"]
+    assert "q5_result" in schemas["AnalysisSnapshot"]["properties"]
+    assert schemas["Q5Success"]["properties"]["threshold_mode"]["const"] == "selected"
+
+
+def test_adapter_execution_timeout_reaps_process(monkeypatch):
+    processes = []
+    spawn = asyncio.create_subprocess_exec
+
+    async def track(*args, **kwargs):
+        process = await spawn(*args, **kwargs)
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", track)
+    monkeypatch.setattr(tmt_recall, "COMMAND", (sys.executable, "-B", "-c", "import time; time.sleep(10)"))
+    monkeypatch.setattr(tmt_recall, "TIMEOUT_SECONDS", 0.3)
+    result = asyncio.run(tmt_recall.analyze_pair({**TMT, **RECALL}))
+    assert (result["status"], result["reason"]) == ("failed", "adapter_timeout")
+    assert len(processes) == 1 and processes[0].returncode is not None
+
+
+def test_queue_serializes_and_reports_wait_separately(monkeypatch):
+    async def exercise():
+        first_started, release_first = asyncio.Event(), asyncio.Event()
+        calls = 0
+
+        async def exchange(payload):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                first_started.set()
+                await release_first.wait()
+            return 0, b'{"status":"insufficient_data","reason":"missing_required_field"}'
+
+        monkeypatch.setattr(tmt_recall, "_SLOT", asyncio.Semaphore(1))
+        monkeypatch.setattr(tmt_recall, "exchange", exchange)
+        first = asyncio.create_task(tmt_recall.analyze_pair({**TMT, **RECALL}))
+        await first_started.wait()
+        second = asyncio.create_task(tmt_recall.analyze_pair({**TMT, **RECALL}))
+        await asyncio.sleep(0.03)
+        assert calls == 1
+        release_first.set()
+        first_result, second_result = await asyncio.gather(first, second)
+        assert calls == 2
+        assert first_result["execution_ms"] >= 10
+        assert second_result["queue_wait_ms"] >= 10
+        assert second_result["queue_wait_ms"] > second_result["execution_ms"]
+
+    asyncio.run(exercise())

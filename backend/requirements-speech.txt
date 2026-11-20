@@ -1,0 +1,11 @@
+# speech(이정연) 실제 모델(p2_voice 파형 timing 모델)에 필요한 패키지.
+# 설치: mlock claim backend/.venv "speech 패키지" 후
+#   uv pip install --only-binary :all: --python backend/.venv/bin/python -r backend/requirements-speech.txt
+# 학습 환경은 Python 3.10 / numpy 2.2.6 / scipy 1.15.3 이지만 backend/.venv 는 Python 3.14 이고
+# numpy 는 CDT 가 2.4.6 으로 고정한다. 이 조합(numpy 2.4.6, scipy 1.16.3)으로 p2_voice/verify.py 의
+# golden 3개가 feature 오차 0, 확률 오차 ≤ 2.2e-16 으로 통과했다 (2026-11-18).
+# scikit-learn 은 predict.py 가 학습 버전과 다르면 로드를 거부하므로 반드시 1.7.2.
+scikit-learn==1.7.2
+joblib==1.6.0
+scipy==1.16.3
+soundfile==0.13.1

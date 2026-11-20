@@ -1,0 +1,1 @@
+# tmt_recall 실제 모델에 필요한 패키지. 설치: mlock claim backend/.venv 후 uv pip install --python backend/.venv/bin/python -r backend/requirements-tmt_recall.txt

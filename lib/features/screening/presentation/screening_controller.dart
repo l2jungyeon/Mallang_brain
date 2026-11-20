@@ -34,6 +34,8 @@ class ScreeningController extends ChangeNotifier {
   final MonotonicClock _sessionClock;
   final AudioControllerFactory audioFactory;
   final AudioProtocol pictureProtocol, fluencyProtocol;
+  PictureStimulus? _pictureStimulus;
+  Future<void>? _stimulusLoad;
   AudioCaptureController? audio;
   final List<AudioCaptureController> _sessionAudio = [];
   Future<void> cleanup = Future.value();
@@ -90,6 +92,13 @@ class ScreeningController extends ChangeNotifier {
   bool _disposed = false;
   static int _serial = 0;
   void start() {
+    final source = module;
+    if (source is PictureStimulusSource && _stimulusLoad == null) {
+      // Fetched once in the background; the picture task is not the first step.
+      _stimulusLoad = (source as PictureStimulusSource)
+          .loadPictureStimulus()
+          .then((s) => _pictureStimulus = s, onError: (_) => null);
+    }
     _invalidate();
     sessionId = 'local_${DateTime.now().microsecondsSinceEpoch}_${_serial++}';
     result = null;
@@ -140,7 +149,9 @@ class ScreeningController extends ChangeNotifier {
           stepId: currentStep!.stepId,
           phase: currentStep!.phase.name,
           protocol: type == ScreeningTaskType.pictureDescription
-              ? pictureProtocol
+              ? (_pictureStimulus == null
+                    ? pictureProtocol
+                    : pictureProtocol.withPictureStimulus(_pictureStimulus!))
               : fluencyProtocol,
           clock: _SessionAudioClock(() => _execution!.elapsedMs),
         ),
@@ -287,13 +298,61 @@ class ScreeningController extends ChangeNotifier {
         'out_of_range': timing.outOfRange,
       };
     }
-    _taskIndex++;
-    if (_taskIndex < plan.steps.length) {
+    _advanceAfterStep();
+  }
+
+  void _advanceAfterStep() {
+    // 건너뛴 검사의 남은 단계(예: 지연 회상의 회상 단계)는 실행기가 함께 넘긴다.
+    _taskIndex = _execution!.index;
+    if (!_execution!.isComplete) {
       _addAttempt(plan.steps[_taskIndex].taskType);
       notifyListeners();
     } else {
       unawaited(_analyze());
     }
+  }
+
+  bool get canSkipCurrent =>
+      stage == SessionStage.collecting &&
+      currentAttempt != null &&
+      !isExportingCdt &&
+      audio?.stage != AudioStage.submitting;
+
+  /// 지금 검사를 건너뛴다. 건너뛴 검사는 서버로 보내지 않고 결과에는 '미평가 · 건너뜀'으로 표시한다.
+  void skipCurrent(String expectedStepId) {
+    final attempt = currentAttempt;
+    final step = currentStep;
+    if (!canSkipCurrent ||
+        attempt == null ||
+        step == null ||
+        step.stepId != expectedStepId) {
+      return;
+    }
+    final drawing = cdt;
+    if (drawing != null && attempt.type == ScreeningTaskType.clockDrawing) {
+      drawing.interrupt();
+      attempt.cdtDraft = drawing.snapshot();
+      drawing.dispose();
+      cdt = null;
+      cdtExportFailed = false;
+    }
+    final collector = audio;
+    if (collector != null) {
+      collector.removeListener(_audioChanged);
+      _trackCleanup(
+        collector.close().then((_) {
+          if (collector.cleanupFailed) audioCleanupFailed = true;
+          collector.dispose();
+        }),
+      );
+      audio = null;
+    }
+    final receipt = _execution!.skip(step.stepId);
+    if (receipt == null) return;
+    attempt.steps.add(receipt);
+    attempt.status = InputStatus.skipped;
+    attempt.endedAt = DateTime.now().toUtc();
+    _advanceAfterStep();
   }
 
   void completeRecallLearning() {
@@ -388,7 +447,21 @@ class ScreeningController extends ChangeNotifier {
     try {
       var id = analysisId;
       if (id == null) {
-        id = await module.submit(_execution!.buildInput(sessionId!, _attempts));
+        final input = _execution!.buildInput(sessionId!, _attempts);
+        if (input.attempts.isEmpty) {
+          // 모든 검사를 건너뛰었으면 서버에 보내지 않고 앱 안에서 '미평가' 결과를 만든다.
+          result = _withSkipped(
+            localNotEvaluatedResult(
+              analysisId: 'local_${sessionId!}',
+              sessionId: sessionId!,
+              protocolId: plan.id,
+            ),
+          );
+          stage = SessionStage.result;
+          notifyListeners();
+          return;
+        }
+        id = await module.submit(input);
         if (!_active(generation)) {
           unawaited(_cancelQuietly(id));
           return;
@@ -413,7 +486,7 @@ class ScreeningController extends ChangeNotifier {
           notifyListeners();
           return;
         }
-        result = snapshot;
+        result = _withSkipped(snapshot);
         stage = snapshot.status == JobStatus.cancelled
             ? SessionStage.cancelled
             : SessionStage.result;
@@ -431,6 +504,42 @@ class ScreeningController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// 건너뛴 검사를 결과 목록에 '건너뜀'으로 넣는다. 서버·Mock 모듈과 관계없이 같은 표시가 된다.
+  ScreeningResult _withSkipped(ScreeningResult r) {
+    final skipped = _execution?.skippedTypes ?? const <ScreeningTaskType>{};
+    if (skipped.isEmpty) return r;
+    final byType = {for (final t in r.tasks) t.type: t};
+    final tasks = <TaskResult>[
+      for (final type in plan.taskTypes)
+        if (byType[type] != null)
+          byType[type]!
+        else if (skipped.contains(type))
+          TaskResult(
+            type,
+            _attempts.where((a) => a.type == type).lastOrNull?.id,
+            TaskStatus.skipped,
+            null,
+            null,
+            qualityFlags: const ['skipped_by_user'],
+          ),
+      ...r.tasks.where((t) => !plan.taskTypes.contains(t.type)),
+    ];
+    return ScreeningResult(
+      analysisId: r.analysisId,
+      analysisMode: r.analysisMode,
+      status: r.status == JobStatus.succeeded ? JobStatus.partial : r.status,
+      tasks: List.unmodifiable(tasks),
+      domains: r.domains,
+      guidelineStatus: r.guidelineStatus,
+      guideline: r.guideline,
+      sessionId: r.sessionId,
+      protocolId: r.protocolId,
+      recommendations: r.recommendations,
+      guidelineErrorCode: r.guidelineErrorCode,
+      resultRevision: r.resultRevision,
+    );
   }
 
   bool _active(int generation) => !_disposed && generation == _generation;
@@ -451,7 +560,7 @@ class ScreeningController extends ChangeNotifier {
             snapshot.resultRevision != expectedRevision) {
           throw StateError('Guideline result revision changed');
         }
-        result = snapshot;
+        result = _withSkipped(snapshot);
         if (snapshot.guidelineStatus != 'pending') break;
         if (DateTime.now().isAfter(deadline)) {
           throw TimeoutException('Guideline timeout');

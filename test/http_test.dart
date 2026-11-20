@@ -262,7 +262,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('학습 단계 확인'), findsOneWidget);
     expect(find.text('개발용 시나리오 선택'), findsNothing);
-    expect(adapter.requests, isEmpty);
+    // After consent only the picture-stimulus GET may run: no user input sent.
+    expect(
+      adapter.requests.map((r) => '${r.method} ${r.path} ${r.data}'),
+      everyElement('GET stimuli/cookie_theft_bdae_v1 null'),
+    );
     await tester.pumpWidget(const SizedBox());
     client.dio.close();
   });

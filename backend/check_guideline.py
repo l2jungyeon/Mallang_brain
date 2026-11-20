@@ -93,7 +93,14 @@ def main(argv=None):
     except ValueError:
         print("guideline_check status=failed code=INVALID_GUIDELINE_MODE")
         return 1
-    if settings.mode != "openai" or not settings.api_key or not settings.model:
+    if settings.mode == "bedrock":
+        # 값은 출력하지 않고 어떤 자격 증명 경로가 보이는지만 출력한다.
+        print("bedrock_env region=" + settings.region + " model=" + settings.model +
+              " fallback=" + (settings.fallback_model or "none") +
+              " bearer_token_set=" + str(bool(os.getenv("AWS_BEARER_TOKEN_BEDROCK"))).lower() +
+              " access_key_env_set=" + str(bool(os.getenv("AWS_ACCESS_KEY_ID"))).lower() +
+              " profile_set=" + str(bool(os.getenv("AWS_PROFILE"))).lower())
+    elif settings.mode != "openai" or not settings.api_key or not settings.model:
         print("guideline_check status=failed code=LLM_NOT_CONFIGURED")
         return 1
     return asyncio.run(check(GuidelineService(settings)))

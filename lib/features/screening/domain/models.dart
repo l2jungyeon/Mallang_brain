@@ -131,6 +131,7 @@ class TaskResult {
     this.modelVersion,
     this.metrics = const {},
     this.qualityFlags = const [],
+    this.analysisMode = 'mock',
   });
   final ScreeningTaskType type;
   final String? attemptId;
@@ -140,7 +141,14 @@ class TaskResult {
   final String? clientAttemptId, scoringSystem, modelVersion;
   final Map<String, dynamic> metrics;
   final List<String> qualityFlags;
+
+  /// 'model': filled by a real server analyzer. 'mock': fixed demo row.
+  final String analysisMode;
+  bool get isModelResult => analysisMode == 'model';
 }
+
+/// Server snapshot modes this app understands.
+const supportedAnalysisModes = {'mock', 'mixed'};
 
 const domainIds = [
   'visuospatial',
@@ -188,6 +196,33 @@ class ProgramRecommendation {
   }
 }
 
+/// 서버로 보낼 입력이 하나도 없을 때(모든 검사를 건너뛰었을 때 등) 앱 안에서 만드는 '미평가' 결과.
+ScreeningResult localNotEvaluatedResult({
+  required String analysisId,
+  required String sessionId,
+  required String protocolId,
+  List<TaskResult> tasks = const [],
+}) => ScreeningResult(
+  analysisId: analysisId,
+  sessionId: sessionId,
+  protocolId: protocolId,
+  status: JobStatus.partial,
+  tasks: List.unmodifiable(tasks),
+  domains: List.unmodifiable([
+    for (final id in domainIds)
+      DomainResult(id, DomainStatus.notEvaluated, null),
+  ]),
+  guidelineStatus: 'succeeded',
+  guideline: const {
+    'provenance': 'local',
+    'overall_summary': '평가한 검사가 없어서 결과 안내를 만들지 않았어요. 준비가 되면 검사를 다시 해 보세요.',
+    'domain_guidance': <Object>[],
+    'task_notes': <Object>[],
+    'limitations': ['건너뛰었거나 준비 중인 검사는 미평가로 표시해요.'],
+    'next_steps': ['새 검사를 시작하면 결과와 안내를 볼 수 있어요.'],
+  },
+);
+
 class ScreeningResult {
   ScreeningResult({
     required this.analysisId,
@@ -201,8 +236,11 @@ class ScreeningResult {
     this.recommendations = const [],
     this.guidelineErrorCode,
     this.resultRevision,
+    this.analysisMode = 'mock',
   });
   final String analysisId;
+  final String analysisMode;
+  bool get hasModelResults => tasks.any((t) => t.isModelResult);
   final JobStatus status;
   final List<TaskResult> tasks;
   final List<DomainResult> domains;
@@ -215,12 +253,17 @@ class ScreeningResult {
     Map<String, dynamic> json, {
     Iterable<ScreeningTaskType>? expectedTasks,
   }) {
-    if (json['schema_version'] != '1.0' || json['analysis_mode'] != 'mock') {
+    if (json['schema_version'] != '1.0' ||
+        !supportedAnalysisModes.contains(json['analysis_mode'])) {
       throw const FormatException('Unsupported schema or analysis mode');
     }
     final status = parseEnum(JobStatus.values, json['status']);
     final tasks = (json['task_results'] as List).map((item) {
       final t = item as Map<String, dynamic>;
+      final rowMode = t['analysis_mode'] ?? 'mock';
+      if (rowMode != 'mock' && rowMode != 'model') {
+        throw const FormatException('Unsupported task analysis mode');
+      }
       return TaskResult(
         ScreeningTaskType.parse(t['task_type']),
         t['attempt_id'] as String?,
@@ -234,6 +277,7 @@ class ScreeningResult {
         qualityFlags: List.unmodifiable(
           (t['quality_flags'] as List? ?? []).cast<String>(),
         ),
+        analysisMode: rowMode as String,
       );
     }).toList();
     if (tasks.map((t) => t.type).toSet().length != tasks.length) {
@@ -322,16 +366,22 @@ class ScreeningResult {
         }
       }
       if (guideline['provenance'] == 'llm') {
-        if (guideline['provider'] != 'openai' ||
+        if (!const ['openai', 'bedrock'].contains(guideline['provider']) ||
             guideline['model'] is! String ||
             (guideline['model'] as String).isEmpty ||
-            guideline['input_analysis_mode'] != 'mock' ||
+            !const [
+              'mock',
+              'mixed',
+            ].contains(guideline['input_analysis_mode']) ||
             guideline['analysis_id'] != json['analysis_id'] ||
             guideline['result_revision'] != json['result_revision'] ||
             guideline['result_revision'] is! String ||
             !RegExp(r'^[a-f0-9]{64}$')
                 .hasMatch(guideline['result_revision'] as String) ||
-            guideline['prompt_version'] != 'mock_guideline_ko_v1' ||
+            !const [
+              'mock_guideline_ko_v1',
+              'result_guideline_ko_v2',
+            ].contains(guideline['prompt_version']) ||
             guideline['schema_version'] != '1.0' ||
             guideline['task_notes'] is! List) {
           throw const FormatException('Invalid LLM guideline provenance');
@@ -346,6 +396,7 @@ class ScreeningResult {
     }
     return ScreeningResult(
       analysisId: json['analysis_id'] as String,
+      analysisMode: json['analysis_mode'] as String,
       status:
           status == JobStatus.succeeded &&
               tasks.any((t) => t.status != TaskStatus.succeeded)

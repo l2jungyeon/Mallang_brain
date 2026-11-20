@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:mallang_brain/features/screening/presentation/audio_input_view.dart';
+import 'package:mallang_brain/features/screening/domain/audio_input.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'package:mallang_brain/features/screening/domain/screening_module.dart';
 
@@ -14,6 +16,7 @@ import 'cdt_test_support.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mallang_brain/app/app.dart';
 import 'package:mallang_brain/features/screening/data/mock_screening_module.dart';
+import 'package:mallang_brain/features/screening/data/placeholder_screening_module.dart';
 import 'package:mallang_brain/features/screening/presentation/cdt_input_view.dart';
 import 'package:mallang_brain/features/screening/domain/cdt_input.dart';
 
@@ -54,7 +57,31 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 Future<void> recordAndSubmit(WidgetTester tester) async {
   await tapText(tester, '녹음 시작');
-  await tapText(tester, '녹음 정지');
+  final audio = tester
+      .widget<AudioInputView>(find.byType(AudioInputView))
+      .controller;
+  if (audio.context.protocol.fixedDuration) {
+    // Fluency can be stopped early (scored as insufficient_data on the
+    // server); here the full 60 s limit ends the recording.
+    const early = '녹음 정지 (60초 전이면 평가 불가)';
+    expect(find.text(early), findsOneWidget);
+    expect(
+      tester
+          .widget<ButtonStyleButton>(
+            find.ancestor(
+              of: find.text(early),
+              matching: find.bySubtype<ButtonStyleButton>(),
+            ),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    (audio.context.clock as FakeAudioClock).now += 61000;
+    audio.tick();
+    await tester.pumpAndSettle();
+  } else {
+    await tapText(tester, '녹음 정지');
+  }
   await tapText(tester, '녹음 확인');
   await tapText(tester, '녹음 제출');
 }
@@ -110,8 +137,116 @@ class ExpandedResultModule implements ScreeningModule {
   }
 }
 
+/// Server result where the speech analyzer (REAL_ANALYZERS=speech) filled rows.
+class MixedResultModule extends ExpandedResultModule {
+  @override
+  Future<ScreeningResult> getStatus(String id) async {
+    final json = jsonDecode(
+      File('assets/mock/screening_completed.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    json['analysis_mode'] = 'mixed';
+    for (final row in json['task_results'] as List) {
+      if (row['task_type'] == 'semantic_fluency') {
+        row.addAll({
+          'analysis_mode': 'model',
+          'status': 'succeeded',
+          'scoring_system': 'p2_voice_p_mci_or_dementia_0_1',
+          'raw_score': 0.4250,
+          'max_score': 1,
+          'model_version': 'p2_voice_timing_v1',
+          'metrics': {
+            'model_task': 'SFT',
+            'timing_features': {
+              'dur': 60.0,
+              'speech_ratio': 0.4258,
+              'n_pause_long': 24,
+            },
+          },
+          'quality_flags': ['threshold_not_calibrated_for_korean'],
+        });
+      }
+      if (row['task_type'] == 'picture_description') {
+        row.addAll({
+          'analysis_mode': 'model',
+          'status': 'insufficient_data',
+          'scoring_system': 'p2_voice_p_mci_or_dementia_0_1',
+          'raw_score': null,
+          'max_score': 1,
+          'model_version': 'p2_voice_timing_v1',
+          'metrics': <String, dynamic>{},
+          'quality_flags': ['near_silent_recording'],
+        });
+      }
+    }
+    return ScreeningResult.fromJson(json);
+  }
+}
+
+/// Server that provides the training picture (served from outside the repo).
+class StimulusMockModule extends MockScreeningModule
+    implements PictureStimulusSource {
+  StimulusMockModule() : super(delay: Duration.zero, bundle: FixtureBundle());
+  SessionInput? submitted;
+  @override
+  Future<PictureStimulus?> loadPictureStimulus() async =>
+      PictureStimulus(cookieTheftStimulusId, cdtPng, cookieTheftCredit);
+  @override
+  Future<String> submit(SessionInput input) {
+    submitted = input;
+    return super.submit(input);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('server picture replaces the built-in scene and is recorded', (
+    tester,
+  ) async {
+    final module = StimulusMockModule();
+    await completeFlow(tester, module: module);
+    final picture = module.submitted!.attempts
+        .singleWhere((a) => a.type == ScreeningTaskType.pictureDescription)
+        .audioInput!;
+    expect(picture.protocol.stimulusId, cookieTheftStimulusId);
+    expect(picture.toJson()['stimulus_id'], cookieTheftStimulusId);
+  });
+  test('placeholder wrapper forwards the server picture', () async {
+    final wrapped = PlaceholderScreeningModule(StimulusMockModule());
+    expect((await wrapped.loadPictureStimulus())?.id, cookieTheftStimulusId);
+    final plain = PlaceholderScreeningModule(
+      MockScreeningModule(delay: Duration.zero),
+    );
+    expect(await plain.loadPictureStimulus(), isNull);
+  });
+  testWidgets('built-in park scene stays when no server picture', (
+    tester,
+  ) async {
+    await completeFlow(tester);
+    // Default mock module has no picture source: nothing about Cookie Theft.
+    expect(find.textContaining('Cookie Theft'), findsNothing);
+  });
+  test('mixed snapshot parses model rows; unknown modes are rejected', () {
+    final json = jsonDecode(
+      File('assets/mock/screening_completed.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    expect(ScreeningResult.fromJson(json).hasModelResults, isFalse);
+    json['analysis_mode'] = 'real';
+    expect(() => ScreeningResult.fromJson(json), throwsFormatException);
+    expect(fluencyAudioProtocol.maximumMs, 60000);
+  });
+  testWidgets('model rows show score, timing and limits on the result screen', (
+    tester,
+  ) async {
+    await completeFlow(tester, module: MixedResultModule());
+    expect(find.text('실제 모델 분석 포함 · 진단 아님'), findsOneWidget);
+    expect(find.text('데모 결과 · 실제 분석 아님'), findsNothing);
+    expect(find.text('의미 유창성 (SFT) · 모델 분석 완료'), findsOneWidget);
+    expect(find.text('말하기 패턴 지수 0.42 (0–1)'), findsOneWidget);
+    expect(find.text('녹음 60초 · 말한 시간 43% · 0.5초 이상 쉼 24회'), findsOneWidget);
+    expect(find.text('그림 설명 · 평가 불가 · 데이터 부족'), findsOneWidget);
+    expect(find.text('· 녹음이 거의 무음입니다 · 마이크를 확인해주세요'), findsOneWidget);
+    expect(find.text('시계 그리기 (CDT) · 데모 분석 완료'), findsOneWidget);
+  });
   setUpAll(() async {
     cdtPng = await samplePng();
   });

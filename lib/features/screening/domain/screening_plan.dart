@@ -213,6 +213,12 @@ class ScreeningExecution {
   int _startedMs = 0;
   final Map<String, StepInput> _completed = {};
   List<StepInput> get completed => List.unmodifiable(_completed.values);
+  final Set<ScreeningTaskType> _skippedTypes = {};
+  final Map<String, StepInput> _skippedSteps = {};
+
+  /// 사용자가 건너뛴 검사. 서버로 보내지 않고 결과에는 '건너뜀'으로 남는다.
+  Set<ScreeningTaskType> get skippedTypes => Set.unmodifiable(_skippedTypes);
+  List<StepInput> get skipped => List.unmodifiable(_skippedSteps.values);
   Map<ScreeningTaskType, List<StepInput>> get groupedInputs => {
     for (final type in plan.taskTypes)
       type: List.unmodifiable(
@@ -278,15 +284,48 @@ class ScreeningExecution {
         protocol: delayProtocol,
       );
     }
-    _index++;
-    _begin();
+    _advance();
     return receipt;
+  }
+
+  /// Skips the current task, and any later step of the same task (e.g. recall after learning).
+  StepInput? skip(String expectedStepId) {
+    final step = current;
+    if (step == null || step.stepId != expectedStepId) return null;
+    _skippedTypes.add(step.taskType);
+    final receipt = StepInput(
+      stepId: step.stepId,
+      phase: step.phase.name,
+      startedMs: _startedMs,
+      endedMs: elapsedMs,
+      status: InputStatus.skipped,
+    );
+    _skippedSteps[step.stepId] = receipt;
+    _advance();
+    return receipt;
+  }
+
+  void _advance() {
+    _index++;
+    while (current != null && _skippedTypes.contains(current!.taskType)) {
+      final step = current!;
+      _skippedSteps[step.stepId] = StepInput(
+        stepId: step.stepId,
+        phase: step.phase.name,
+        startedMs: elapsedMs,
+        endedMs: elapsedMs,
+        status: InputStatus.skipped,
+      );
+      _index++;
+    }
+    _begin();
   }
 
   SessionInput buildInput(String sessionId, List<TaskAttempt> attempts) {
     if (!isComplete) throw StateError('Plan incomplete');
     final selected = <TaskAttempt>[];
     for (final type in plan.taskTypes) {
+      if (_skippedTypes.contains(type)) continue;
       final matching = attempts
           .where((a) => a.type == type && a.status == InputStatus.completed)
           .toList();

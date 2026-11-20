@@ -6,11 +6,17 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../../core/api_client.dart';
+import '../domain/audio_input.dart';
 import '../domain/models.dart';
 import '../domain/screening_module.dart';
+import 'platform_audio.dart' show readCapturedAudio;
 
 class ApiScreeningModule
-    implements ScreeningModule, SessionRequestLifecycle, GuidelineRetryModule {
+    implements
+        ScreeningModule,
+        SessionRequestLifecycle,
+        GuidelineRetryModule,
+        PictureStimulusSource {
   ApiScreeningModule(
     this.client, {
     required this.uploadAllowed,
@@ -35,6 +41,33 @@ class ApiScreeningModule
       () => <String, Object?>{},
       s.token,
     );
+  }
+
+  @override
+  Future<PictureStimulus?> loadPictureStimulus() async {
+    try {
+      final response = await client.dio.get<List<int>>(
+        'stimuli/$cookieTheftStimulusId',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (response.statusCode != 200 ||
+          bytes == null ||
+          bytes.length < 8 ||
+          bytes.length > 5 * 1024 * 1024) {
+        return null;
+      }
+      final png = bytes[0] == 0x89 && bytes[1] == 0x50;
+      final jpeg = bytes[0] == 0xff && bytes[1] == 0xd8;
+      if (!png && !jpeg) return null;
+      return PictureStimulus(
+        cookieTheftStimulusId,
+        Uint8List.fromList(bytes),
+        cookieTheftCredit,
+      );
+    } catch (_) {
+      return null; // Not provided on this server: keep the built-in scene.
+    }
   }
 
   @override
@@ -96,7 +129,7 @@ class ApiScreeningModule
                 capture.sessionId != s.input.sessionId) {
               throw const ApiFailure('INPUT_IDENTITY_MISMATCH');
             }
-            parts['audio'] = await File(capture.path).readAsBytes();
+            parts['audio'] = await readCapturedAudio(capture.path);
             if (parts['audio']!.length != capture.file.byteLength) {
               throw const ApiFailure('INPUT_FILE_CHANGED');
             }
@@ -111,10 +144,13 @@ class ApiScreeningModule
       final health = await client.get('health', token: s.token);
       if (health is! Map ||
           health['status'] != 'ok' ||
-          health['analysis_mode'] != 'mock') {
+          !supportedAnalysisModes.contains(health['analysis_mode'])) {
         throw const ApiFailure('UNSUPPORTED_SERVER');
       }
-      _guidelineEnabled = health['guideline_mode'] == 'openai';
+      _guidelineEnabled = const [
+        'openai',
+        'bedrock',
+      ].contains(health['guideline_mode']);
       if (s.serverId == null) {
         final response = await client.create(
           'sessions',

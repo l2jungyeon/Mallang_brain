@@ -6,6 +6,8 @@ import struct
 
 from PIL import Image
 
+from .models import Q5_TASK_TYPES, RecallNumbers, TMTNumbers
+
 MAX_FILE = 10 * 1024 * 1024
 
 
@@ -64,7 +66,7 @@ def validate_audio(meta, raw, session, attempt):
     require(meta["locale"] == "ko-KR" and meta["protocol_version"] == "1")
     require(meta["byte_length"] == len(raw) and meta["file_verified"] == facts)
     maximum = meta["demo_maximum_recording_ms"]
-    resource_max = 120000 if task == "picture_description" else 30000
+    resource_max = 120000 if task == "picture_description" else 60000  # 유창성: speech 모델 학습 60초
     require(type(maximum) is int and 0 < maximum <= resource_max)
     require(facts["duration_ms"] <= maximum + 2000)
     start, end = meta["started_session_elapsed_ms"], meta["stopped_session_elapsed_ms"]
@@ -77,7 +79,7 @@ def validate_audio(meta, raw, session, attempt):
     require(all(requested[k] == facts[k] for k in ("codec", "container", "sample_rate_hz", "channels")))
     require(meta["stop_reason"] in ("manual", "time_limit", "maximum"))
     if task == "picture_description":
-        require(meta["stimulus_id"] == "own_park_scene_v1" and meta["stimulus_version"] == "1")
+        require(meta["stimulus_id"] in ("own_park_scene_v1", "cookie_theft_bdae_v1") and meta["stimulus_version"] == "1")
     else:
         require(meta["category_id"] == "demo_animals_v1")
     # Recorder-reported values may remain null: the file header is authoritative.
@@ -134,6 +136,14 @@ def validate_asset(meta, parts, session, attempt):
     require(meta["attempt_id"] == attempt["client_attempt_id"])
     require(meta["task_type"] == attempt["task_type"] and meta["protocol_id"] == attempt["protocol_id"])
     require(meta["input_status"] == "completed" and meta["steps"] == attempt["steps"])
+    if attempt["task_type"] in Q5_TASK_TYPES:
+        require(not parts and "cdt_metadata" not in meta and "audio_metadata" not in meta)
+        if attempt["task_type"] == "trail_making_b":
+            numbers = TMTNumbers.model_validate(meta["q5_input"])
+        else:
+            numbers = RecallNumbers.model_validate(meta["q5_input"])
+            require(numbers.recall_status == "aborted" or len(attempt["steps"]) == 2)
+        return {"kind": "numeric", "q5_input": numbers.model_dump()}
     if attempt["task_type"] == "clock_drawing":
         require(set(parts) == {"image", "strokes"} and "audio_metadata" not in meta)
         return validate_cdt(meta["cdt_metadata"], parts["image"], parts["strokes"], attempt)

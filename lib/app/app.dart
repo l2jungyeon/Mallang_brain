@@ -17,6 +17,7 @@ import '../features/screening/data/cdt_png_exporter.dart';
 import '../features/screening/presentation/cdt_input_view.dart';
 import '../features/screening/presentation/audio_capture_controller.dart';
 import '../features/screening/presentation/audio_input_view.dart';
+import '../features/screening/presentation/model_result_view.dart';
 import '../features/screening/data/platform_audio.dart';
 import 'copy.dart';
 import 'app_session.dart';
@@ -159,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Text(serviceNotice),
             Text(
               widget.config.usesHttp
-                  ? 'HTTP 연결 · 서버의 고정 데모 결과 사용'
+                  ? 'HTTP 연결 · 서버에 연결된 실제 모델이 있으면 그 검사는 실제 분석'
                   : '로컬 Mock · 서버 전송 없음',
             ),
           ],
@@ -287,7 +288,7 @@ class _InstructionScreenState extends State<InstructionScreen> {
       ),
       Text(
         widget.config.usesHttp
-            ? '그림·획 데이터와 두 음성 파일을 개발 서버로 전송해 형식을 확인합니다. 실제 모델 분석은 하지 않습니다. 본인의 개발용 입력으로 확인해주세요.'
+            ? '그림·획 데이터와 두 음성 파일을 개발 서버로 전송합니다. 서버에 실제 모델이 연결된 검사는 그 입력을 분석합니다(음성 내용 전사 없음). 본인의 개발용 입력으로 확인해주세요.'
             : '서버 전송 없이 고정된 예시로 분석합니다.',
       ),
       if (widget.config.usesHttp)
@@ -298,13 +299,13 @@ class _InstructionScreenState extends State<InstructionScreen> {
               : (value) => setState(() => _uploadAllowed = value ?? false),
           title: const Text('그림·음성의 개발 서버 전송에 동의합니다.'),
           subtitle: const Text(
-            '현재 검사 화면에서 진행하는 세션에 적용합니다. 서버는 검증 후 원본을 보관하지 않습니다.',
+            '현재 검사 화면에서 진행하는 세션에 적용합니다. 실제 분석이 켜진 검사의 원본만 분석을 위해 세션 메모리에 두고, 세션 종료·만료 시 지웁니다.',
           ),
         ),
       const Text('Demo protocol · 녹음 시간은 개발용 설정이며 임상 검사 시간·채점 기준은 미확정입니다.'),
       if (widget.config.usesHttp)
         const Text(
-          '서버가 OpenAI 가이드라인을 사용하면 고정 Mock 검사·영역 상태만 전달합니다. 그림·음성·이름은 OpenAI로 보내지 않습니다.',
+          '서버가 LLM 가이드라인(OpenAI 또는 AWS Bedrock의 Claude)을 사용하면 검사별 상태와 시계 그리기 참고 점수 같은 요약 결과만 전달합니다. 그림·음성·이름은 LLM으로 보내지 않습니다.',
         ),
       if (plan.allowPlaceholderSteps)
         const StatusBadge(
@@ -440,7 +441,12 @@ class _ScreeningFlowState extends State<ScreeningFlow>
             tooltip: '검사 나가기',
           ),
           children: [
-            const StatusBadge(demoBanner),
+            StatusBadge(
+              controller.stage == SessionStage.result &&
+                      (result?.hasModelResults ?? false)
+                  ? modelBanner
+                  : demoBanner,
+            ),
             if (task != null) ...[
               StepProgress(
                 position: controller.taskPosition,
@@ -470,15 +476,32 @@ class _ScreeningFlowState extends State<ScreeningFlow>
                   onComplete: () =>
                       controller.completeDemo(task, expectedStepId: stepId),
                 ),
+              TextButton.icon(
+                onPressed: controller.canSkipCurrent && stepId != null
+                    ? () => controller.skipCurrent(stepId)
+                    : null,
+                icon: const Icon(Icons.skip_next),
+                label: Text(
+                  controller.currentStep?.phase == ScreeningPhase.learning
+                      ? '이 검사 건너뛰기 (학습·회상 모두)'
+                      : '이 검사 건너뛰기',
+                ),
+              ),
               OutlinedButton(onPressed: _leave, child: const Text('검사 중단')),
             ],
             if (controller.stage == SessionStage.processing) ...[
-              const SectionCard(
-                title: '데모 분석 대기 중…',
+              SectionCard(
+                title: widget.module is ApiScreeningModule
+                    ? '분석 중…'
+                    : '데모 분석 대기 중…',
                 icon: Icons.hourglass_top,
                 children: [
-                  Center(child: CircularProgressIndicator()),
-                  Text('고정된 예시 결과를 불러옵니다. 실제 수집한 그림·음성을 모델로 분석하거나 전사하지 않습니다.'),
+                  const Center(child: CircularProgressIndicator()),
+                  Text(
+                    widget.module is ApiScreeningModule
+                        ? '서버에서 결과를 받고 있습니다. 실제 모델이 연결된 검사는 수집한 그림·음성을 분석합니다(음성 내용은 전사하지 않음).'
+                        : '고정된 예시 결과를 불러옵니다. 실제 수집한 그림·음성을 모델로 분석하거나 전사하지 않습니다.',
+                  ),
                 ],
               ),
               OutlinedButton(onPressed: _leave, child: const Text('분석 취소')),
@@ -534,23 +557,32 @@ class _ScreeningFlowState extends State<ScreeningFlow>
               SectionCard(
                 title: result.status == JobStatus.partial
                     ? '일부 결과만 제공됩니다'
+                    : result.hasModelResults
+                    ? '검사 결과 안내'
                     : '데모 결과 안내',
                 icon: Icons.assignment_outlined,
                 tinted: true,
-                children: const [
-                  Text('점수·신뢰도 정보 없음. 개인의 인지 상태를 평가한 결과가 아닙니다.'),
+                children: [
+                  Text(
+                    result.hasModelResults
+                        ? '“모델 분석 완료” 검사는 서버의 연구용 모델이 실제 입력을 분석한 선별 참고 점수입니다. 진단이 아니며, 나머지 항목은 데모 결과입니다.'
+                        : '점수·신뢰도 정보 없음. 개인의 인지 상태를 평가한 결과가 아닙니다.',
+                  ),
                 ],
               ),
               SectionCard(
                 title: '검사별 상태',
                 children: [
-                  for (final taskResult in result.tasks)
+                  for (final taskResult in result.tasks) ...[
                     StatusBadge(
-                      '${taskNames[taskResult.type]} · ${taskStatusText(taskResult.status)}',
+                      '${taskNames[taskResult.type]} · ${taskResultText(taskResult)}',
                       icon: taskResult.status == TaskStatus.succeeded
                           ? Icons.check_circle_outline
                           : Icons.info_outline,
                     ),
+                    if (taskResult.isModelResult)
+                      ModelTaskDetail(result: taskResult),
+                  ],
                 ],
               ),
               SectionCard(
@@ -674,7 +706,7 @@ class GuidelineContent extends StatelessWidget {
         if (result.guidelineStatus == 'failed' || refreshFailed)
           const Text('예시 가이드라인을 불러오지 못했습니다. 검사별 상태와 영역별 결과는 유지됩니다.'),
         if (result.guidelineErrorCode == 'LLM_NOT_CONFIGURED')
-          const Text('서버의 OpenAI API 키와 모델 설정이 필요합니다.'),
+          const Text('서버의 LLM 설정(OpenAI 키 또는 AWS Bedrock 권한)과 모델이 필요합니다.'),
         if (result.guidelineErrorCode != null &&
             result.guidelineErrorCode != 'LLM_NOT_CONFIGURED')
           const Text('LLM 연결 또는 응답 검증에 실패했습니다. 검사 분석 실패와는 별개입니다.'),
@@ -691,11 +723,7 @@ class GuidelineContent extends StatelessWidget {
             child: Text(loading ? '가이드라인 생성 중…' : '가이드라인만 재시도'),
           ),
         if (result.guidelineStatus == 'succeeded' && guideline != null) ...[
-          Text(
-            guideline['provenance'] == 'llm'
-                ? 'OpenAI 생성 가이드라인 · 입력은 Mock 데모 결과'
-                : '고정 데모 가이드라인 · LLM 생성 아님',
-          ),
+          Text(guidelineSourceLabel(guideline)),
           Text(guideline['overall_summary'] as String),
           for (final item in guideline['domain_guidance'] as List)
             Text('${domainNames[item['domain_id']]} · ${item['text']}'),
@@ -715,6 +743,18 @@ class GuidelineContent extends StatelessWidget {
       ],
     );
   }
+}
+
+String guidelineSourceLabel(Map<String, dynamic> guideline) {
+  if (guideline['provenance'] == 'local') return '앱 안내 · LLM 생성 아님';
+  if (guideline['provenance'] != 'llm') return '고정 데모 가이드라인 · LLM 생성 아님';
+  final provider = guideline['provider'] == 'bedrock'
+      ? 'Claude(AWS Bedrock)'
+      : 'OpenAI';
+  final input = guideline['input_analysis_mode'] == 'mixed'
+      ? '입력은 실제 모델 결과 포함'
+      : '입력은 Mock 데모 결과';
+  return '$provider 생성 가이드라인 · $input';
 }
 
 class NavigationButton extends StatefulWidget {

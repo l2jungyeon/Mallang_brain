@@ -23,6 +23,42 @@
         }
       }
     },
+    "/api/v1/stimuli/{stimulus_id}": {
+      "get": {
+        "summary": "Stimulus",
+        "operationId": "stimulus_api_v1_stimuli__stimulus_id__get",
+        "parameters": [
+          {
+            "name": "stimulus_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stimulus Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {},
+              "image/jpeg": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sessions": {
       "post": {
         "summary": "Create Session",
@@ -200,6 +236,113 @@
               }
             }
           }
+        },
+        "x-q5-metadata-schema": {
+          "description": "JSON object at metadata.q5_input for a numeric attempt, without file parts. A supplied timed-out duration must be 300000 ms. All five measurements must be present and non-null for Q5 to run. A measured zero is valid for counts. Completed recall requires learning and recall steps.",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "tmt_b_status": {
+                  "enum": [
+                    "completed",
+                    "timed_out",
+                    "aborted"
+                  ],
+                  "title": "Tmt B Status",
+                  "type": "string"
+                },
+                "tmt_b_elapsed_ms": {
+                  "anyOf": [
+                    {
+                      "maximum": 300000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Tmt B Elapsed Ms"
+                },
+                "tmt_b_commission_errors": {
+                  "anyOf": [
+                    {
+                      "maximum": 340282346638528859811704183484516925440,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Tmt B Commission Errors"
+                },
+                "tmt_b_omission_errors": {
+                  "anyOf": [
+                    {
+                      "maximum": 340282346638528859811704183484516925440,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Tmt B Omission Errors"
+                }
+              },
+              "required": [
+                "tmt_b_status"
+              ],
+              "title": "TMTNumbers",
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "recall_status": {
+                  "enum": [
+                    "completed",
+                    "aborted"
+                  ],
+                  "title": "Recall Status",
+                  "type": "string"
+                },
+                "immediate_recall_correct": {
+                  "anyOf": [
+                    {
+                      "maximum": 10,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Immediate Recall Correct"
+                },
+                "delayed_recall_correct": {
+                  "anyOf": [
+                    {
+                      "maximum": 10,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Delayed Recall Correct"
+                }
+              },
+              "required": [
+                "recall_status"
+              ],
+              "title": "RecallNumbers",
+              "type": "object"
+            }
+          ]
         }
       }
     },
@@ -528,7 +671,7 @@
               "$ref": "#/components/schemas/AnalysisInput"
             },
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 5,
             "minItems": 1,
             "title": "Attempts"
           }
@@ -556,7 +699,9 @@
             "enum": [
               "clock_drawing",
               "picture_description",
-              "semantic_fluency"
+              "semantic_fluency",
+              "trail_making_b",
+              "delayed_recall"
             ],
             "title": "Task Type"
           },
@@ -632,7 +777,10 @@
           },
           "analysis_mode": {
             "type": "string",
-            "const": "mock",
+            "enum": [
+              "mock",
+              "mixed"
+            ],
             "title": "Analysis Mode",
             "default": "mock"
           },
@@ -658,7 +806,9 @@
               "enum": [
                 "clock_drawing",
                 "picture_description",
-                "semantic_fluency"
+                "semantic_fluency",
+                "trail_making_b",
+                "delayed_recall"
               ]
             },
             "type": "array",
@@ -670,6 +820,32 @@
             },
             "type": "array",
             "title": "Task Results"
+          },
+          "q5_result": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Q5Success"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Q5Unavailable"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "status",
+                  "mapping": {
+                    "failed": "#/components/schemas/Q5Unavailable",
+                    "not_evaluated": "#/components/schemas/Q5Unavailable",
+                    "ok": "#/components/schemas/Q5Success"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q5 Result"
           },
           "domains": {
             "items": {
@@ -794,7 +970,9 @@
             "enum": [
               "clock_drawing",
               "picture_description",
-              "semantic_fluency"
+              "semantic_fluency",
+              "trail_making_b",
+              "delayed_recall"
             ],
             "title": "Task Type"
           },
@@ -815,7 +993,7 @@
               "$ref": "#/components/schemas/StepInput"
             },
             "type": "array",
-            "maxItems": 1,
+            "maxItems": 2,
             "minItems": 1,
             "title": "Steps"
           }
@@ -961,7 +1139,9 @@
               "enum": [
                 "clock_drawing",
                 "picture_description",
-                "semantic_fluency"
+                "semantic_fluency",
+                "trail_making_b",
+                "delayed_recall"
               ]
             },
             "type": "array",
@@ -1017,14 +1197,18 @@
           },
           "analysis_mode": {
             "type": "string",
-            "const": "mock",
+            "enum": [
+              "mock",
+              "mixed"
+            ],
             "title": "Analysis Mode"
           },
           "guideline_mode": {
             "type": "string",
             "enum": [
               "mock",
-              "openai"
+              "openai",
+              "bedrock"
             ],
             "title": "Guideline Mode",
             "default": "mock"
@@ -1106,6 +1290,141 @@
         ],
         "title": "ProgramSummary"
       },
+      "Q5Success": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "task": {
+            "type": "string",
+            "const": "Overall",
+            "title": "Task"
+          },
+          "positive_class": {
+            "type": "string",
+            "const": "MCI_or_Dementia",
+            "title": "Positive Class"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold"
+          },
+          "threshold_mode": {
+            "type": "string",
+            "const": "selected",
+            "title": "Threshold Mode"
+          },
+          "positive": {
+            "type": "boolean",
+            "title": "Positive"
+          },
+          "tmt_b_status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "timed_out"
+            ],
+            "title": "Tmt B Status"
+          },
+          "queue_wait_ms": {
+            "type": "integer",
+            "title": "Queue Wait Ms"
+          },
+          "execution_ms": {
+            "type": "integer",
+            "title": "Execution Ms"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string",
+              "const": "app_protocol_differs_from_adni"
+            },
+            "type": "array",
+            "title": "Quality Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "task",
+          "positive_class",
+          "score",
+          "threshold",
+          "threshold_mode",
+          "positive",
+          "tmt_b_status",
+          "queue_wait_ms",
+          "execution_ms"
+        ],
+        "title": "Q5Success"
+      },
+      "Q5Unavailable": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_evaluated",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "missing_task",
+              "missing_required_field",
+              "tmt_b_aborted",
+              "recall_aborted",
+              "session_expired",
+              "queue_timeout",
+              "adapter_timeout",
+              "adapter_error"
+            ],
+            "title": "Reason"
+          },
+          "queue_wait_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Wait Ms"
+          },
+          "execution_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "Q5Unavailable"
+      },
       "SessionCreate": {
         "properties": {
           "schema_version": {
@@ -1141,11 +1460,13 @@
               "enum": [
                 "clock_drawing",
                 "picture_description",
-                "semantic_fluency"
+                "semantic_fluency",
+                "trail_making_b",
+                "delayed_recall"
               ]
             },
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 5,
             "minItems": 1,
             "title": "Expected Task Types"
           },
@@ -1210,7 +1531,11 @@
           },
           "phase": {
             "type": "string",
-            "const": "single",
+            "enum": [
+              "single",
+              "learning",
+              "recall"
+            ],
             "title": "Phase"
           },
           "started_elapsed_ms": {
@@ -1269,7 +1594,9 @@
             "enum": [
               "clock_drawing",
               "picture_description",
-              "semantic_fluency"
+              "semantic_fluency",
+              "trail_making_b",
+              "delayed_recall"
             ],
             "title": "Task Type"
           },
@@ -1318,6 +1645,15 @@
           "model_version": {
             "type": "string",
             "title": "Model Version"
+          },
+          "analysis_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "model"
+            ],
+            "title": "Analysis Mode",
+            "default": "mock"
           }
         },
         "type": "object",

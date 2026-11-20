@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from backend.app.main import create_app
 from backend.app.models import PROTOCOLS
 
-TASKS = list(PROTOCOLS)
+TASKS = ["clock_drawing", "picture_description", "semantic_fluency"]
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -254,7 +254,7 @@ def test_cdt_corruption_cannot_create_asset(api, invalid):
 
 
 def test_unsupported_extension_and_expiry(api):
-    body = session_body(); body["expected_task_types"] = ["delayed_recall"]
+    body = session_body(); body["expected_task_types"] = ["unknown_task"]
     assert api.post("/api/v1/sessions", json=body, headers={"Idempotency-Key":"bad"}).status_code == 422
     sid = create_session(api)
     api.app.state.store.sessions[sid]["created"] -= 601

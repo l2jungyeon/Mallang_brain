@@ -1,0 +1,8 @@
+# CDT(김지웅) 실제 채점에 필요한 패키지. 학습 환경(VGI exp_a requirements.lock.txt)과 같은 버전.
+# 설치: mlock claim backend/.venv "cdt 패키지" 후
+#   uv pip install --python backend/.venv/bin/python -r backend/requirements-cdt.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+timm==1.0.30
+numpy==2.4.6

@@ -1,11 +1,24 @@
+import '../domain/audio_input.dart';
 import '../domain/models.dart';
 import '../domain/screening_module.dart';
 
 /// Keeps unimplemented demo steps out of the real input upload contract.
 class PlaceholderScreeningModule
-    implements ScreeningModule, SessionRequestLifecycle, GuidelineRetryModule {
+    implements
+        ScreeningModule,
+        SessionRequestLifecycle,
+        GuidelineRetryModule,
+        PictureStimulusSource {
   PlaceholderScreeningModule(this.delegate);
   final ScreeningModule delegate;
+  @override
+  Future<PictureStimulus?> loadPictureStimulus() async {
+    final source = delegate;
+    return source is PictureStimulusSource
+        ? (source as PictureStimulusSource).loadPictureStimulus()
+        : null;
+  }
+
   @override
   bool get supportsGuidelineRetry =>
       delegate is GuidelineRetryModule &&
@@ -20,6 +33,7 @@ class PlaceholderScreeningModule
 
   final Map<String, SessionInput> _jobs = {};
   final Set<String> _released = {};
+  final Set<String> _local = {};
   static const _placeholders = {
     ScreeningTaskType.trailMakingB,
     ScreeningTaskType.delayedRecall,
@@ -33,7 +47,13 @@ class PlaceholderScreeningModule
     final collected = input.attempts
         .where((a) => !_placeholders.contains(a.type))
         .toList();
-    if (collected.isEmpty) throw StateError('No collected inputs');
+    if (collected.isEmpty) {
+      // 준비 중 단계만 남았으면(실제 입력 검사는 모두 건너뜀) 서버에 보내지 않는다.
+      final id = 'local_${input.sessionId}';
+      _jobs[id] = input;
+      _local.add(id);
+      return id;
+    }
     final id = await delegate.submit(
       SessionInput(input.sessionId, collected, protocolId: input.protocolId),
     );
@@ -49,6 +69,24 @@ class PlaceholderScreeningModule
   Future<ScreeningResult> getStatus(String analysisId) async {
     final input = _jobs[analysisId];
     if (input == null) throw StateError('Unknown job');
+    if (_local.contains(analysisId)) {
+      return localNotEvaluatedResult(
+        analysisId: analysisId,
+        sessionId: input.sessionId,
+        protocolId: input.protocolId,
+        tasks: [
+          for (final a in input.attempts)
+            TaskResult(
+              a.type,
+              a.id,
+              TaskStatus.notEvaluated,
+              null,
+              null,
+              qualityFlags: const ['placeholder_input_not_collected'],
+            ),
+        ],
+      );
+    }
     final result = await delegate.getStatus(analysisId);
     if (_released.contains(input.sessionId)) {
       throw StateError('Session released');
@@ -98,6 +136,7 @@ class PlaceholderScreeningModule
   @override
   Future<void> cancel(String analysisId) async {
     _jobs.remove(analysisId);
+    if (_local.remove(analysisId)) return;
     await delegate.cancel(analysisId);
   }
 

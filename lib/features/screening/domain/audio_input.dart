@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Local collection protocols, not clinical timing or server acceptance rules.
 class AudioProtocol {
   const AudioProtocol({
@@ -9,6 +11,9 @@ class AudioProtocol {
     this.categoryLabel,
     this.sampleRateHz = 16000,
     this.channels = 1,
+    this.fixedDuration = false,
+    this.stimulusImage,
+    this.stimulusCredit,
   });
   final String id;
   final String taskType;
@@ -18,6 +23,28 @@ class AudioProtocol {
   final String? categoryLabel;
   final int sampleRateHz;
   final int channels;
+
+  /// True: the model expects exactly [maximumMs]; an early manual stop is
+  /// allowed but the server scores it as insufficient_data.
+  final bool fixedDuration;
+
+  /// Server-provided picture (kept outside the repo/APK). Null: built-in scene.
+  final Uint8List? stimulusImage;
+  final String? stimulusCredit;
+
+  AudioProtocol withPictureStimulus(PictureStimulus stimulus) => AudioProtocol(
+    id: id,
+    taskType: taskType,
+    maximumMs: maximumMs,
+    stimulusId: stimulus.id,
+    categoryId: categoryId,
+    categoryLabel: categoryLabel,
+    sampleRateHz: sampleRateHz,
+    channels: channels,
+    fixedDuration: fixedDuration,
+    stimulusImage: stimulus.image,
+    stimulusCredit: stimulus.credit,
+  );
   AudioFacts get requested => AudioFacts(
     codec: 'pcm_s16le',
     container: 'wav',
@@ -26,6 +53,20 @@ class AudioProtocol {
     verification: 'requested',
   );
 }
+
+/// Picture used by the speech model's training data (PROCESS-2 CTD). The image
+/// is copyrighted (PRO-ED), so it is never bundled: the server serves it from a
+/// folder outside the repository for the capstone demo only.
+class PictureStimulus {
+  const PictureStimulus(this.id, this.image, this.credit);
+  final String id;
+  final Uint8List image;
+  final String credit;
+}
+
+const cookieTheftStimulusId = 'cookie_theft_bdae_v1';
+const cookieTheftCredit =
+    'Cookie Theft · Boston Diagnostic Aphasia Examination (Goodglass, Kaplan & Barresi) © PRO-ED, Inc. · 캡스톤 수업 시연용 · 재배포 금지';
 
 const pictureAudioProtocol = AudioProtocol(
   id: 'demo_picture_audio_v1',
@@ -36,7 +77,9 @@ const pictureAudioProtocol = AudioProtocol(
 const fluencyAudioProtocol = AudioProtocol(
   id: 'demo_fluency_audio_v1',
   taskType: 'semantic_fluency',
-  maximumMs: 30000,
+  // Speech model (p2_voice) was trained on exactly 60 s fluency recordings.
+  maximumMs: 60000,
+  fixedDuration: true,
   categoryId: 'demo_animals_v1',
   categoryLabel: '동물',
 );

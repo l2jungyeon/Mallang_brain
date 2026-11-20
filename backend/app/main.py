@@ -3,6 +3,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import os
 import struct
 import time
 import uuid
@@ -17,12 +18,18 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .models import (AnalysisCreate, AnalysisReceipt, AnalysisSnapshot, AssetReceipt,
                      AttemptCreate, AttemptReceipt, SessionCreate, SessionReceipt,
-                     ProgramSummary, Health)
+                     ProgramSummary, Health, Q5_TASK_TYPES, RecallNumbers, TMTNumbers)
 from .validation import MAX_FILE, parse_json, validate_asset
 from .guidelines import GuidelineService, approved_snapshot, revision
+from . import analyzers
+from .analyzers import tmt_recall
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "assets" / "mock"
+# 그림 설명 자극 이미지(저작권 자료)는 저장소·APK 밖에 두고 서버가 넘겨준다. 없으면 앱은 자체 그림을 쓴다.
+STIMULI = {"cookie_theft_bdae_v1": "cookie_theft"}
+STIMULUS_MAX = 5 * 1024 * 1024
+SESSION_TTL_SECONDS = 600
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=240)]
 
 
@@ -71,20 +78,23 @@ class Store:
     def __init__(self):
         self.lock = asyncio.Lock()
         self.sessions, self.attempts, self.assets, self.jobs, self.keys = {}, {}, {}, {}, {}
+        # Raw upload bytes, kept in memory only for tasks whose real analyzer is enabled (REAL_ANALYZERS).
+        self.blobs = {}
 
     def delete(self, sid):
         self.sessions.pop(sid, None)
-        for table in (self.attempts, self.assets, self.jobs):
+        for table in (self.attempts, self.assets, self.jobs, self.blobs):
             for key in [k for k, v in table.items() if v["session_id"] == sid]:
-                task = table[key].get("guideline_task")
-                if task is not None:
-                    task.cancel()
+                for name in ("guideline_task", "q5_task"):
+                    task = table[key].get(name)
+                    if task is not None and not task.cancelling():
+                        task.cancel()
                 del table[key]
         for key in [k for k, (_, response) in self.keys.items() if response.get("session_id") == sid]:
             del self.keys[key]
 
     def prune(self):
-        for sid in [k for k, v in self.sessions.items() if time.monotonic() - v["created"] > 600]:
+        for sid in [k for k, v in self.sessions.items() if time.monotonic() - v["created"] > SESSION_TTL_SECONDS]:
             self.delete(sid)
 
     def session(self, sid):
@@ -107,12 +117,24 @@ class Store:
 
 
 def create_app(guideline_service=None):
+    q5_enabled = tmt_recall.enabled()
+    q5_tasks = set()
+
+    async def run_q5(payload, remaining_session_seconds):
+        try:
+            async with asyncio.timeout(remaining_session_seconds):
+                return await tmt_recall.analyze_pair(payload)
+        except TimeoutError:
+            return {"status": "not_evaluated", "reason": "session_expired"}
+
     @asynccontextmanager
     async def lifespan(app):
         yield
         tasks = [job["guideline_task"] for job in store.jobs.values() if job.get("guideline_task")]
+        tasks.extend(q5_tasks)
         for task in tasks:
-            task.cancel()
+            if not task.cancelling():
+                task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(title="Mallang Brain development Mock API", version="1.0.0", lifespan=lifespan)
@@ -120,12 +142,43 @@ def create_app(guideline_service=None):
     store = app.state.store = Store()
     service = app.state.guideline_service = guideline_service or GuidelineService()
 
+    def present_result(job, base):
+        task = job.get("q5_task")
+        q5_result = job.get("q5_result")
+        if task is not None:
+            if not task.done():
+                return {**base, "status": "processing"}
+            q5_result = task.result()
+            job["q5_result"] = q5_result
+            del job["q5_task"]
+            # LLM 입력(approved_snapshot)에 Q5 결과가 들어가므로 revision 도 Q5 포함 값으로 맞춘다.
+            job["result"]["result_revision"] = revision(approved_snapshot({**job["result"], "q5_result": q5_result}))
+        result = copy.deepcopy(job["result"])
+        if q5_result is not None:
+            result["q5_result"] = q5_result
+            if q5_result["status"] == "ok":
+                result["analysis_mode"] = "mixed"
+        return result
+
     def generate_guideline(job_id, job):
         job["guideline_attempts"] = job.get("guideline_attempts", 0) + 1
         job["result"].update(guideline_status="pending", guideline=None, guideline_error_code=None)
         approved = copy.deepcopy(job["result"])
+        q5_task = job.get("q5_task")
 
         async def generate():
+            # TMT-B·회상(Q5) 결과가 아직 계산 중이면 끝난 뒤 LLM 입력에 넣는다.
+            if q5_task is not None:
+                try:
+                    await asyncio.shield(q5_task)
+                except Exception:
+                    pass
+            q5_result = job.get("q5_result")
+            if q5_result is None and q5_task is not None and q5_task.done() and not q5_task.cancelled() \
+                    and q5_task.exception() is None:
+                q5_result = q5_task.result()
+            if q5_result is not None:
+                approved["q5_result"] = q5_result
             update = await service.generate(approved)
             if store.jobs.get(job_id) is job and not job["cancelled"]:
                 job["result"].update(update)
@@ -147,7 +200,21 @@ def create_app(guideline_service=None):
     @app.get("/api/v1/health", response_model=Health)
     async def health():
         store.prune()
-        return {"status": "ok", "api_version": "1.0", "analysis_mode": "mock", "guideline_mode": service.settings.mode}
+        mode = "mixed" if q5_enabled or analyzers.enabled_modules() else "mock"
+        return {"status": "ok", "api_version": "1.0", "analysis_mode": mode, "guideline_mode": service.settings.mode}
+
+    @app.get("/api/v1/stimuli/{stimulus_id}", response_class=Response,
+             responses={200: {"content": {"image/png": {}, "image/jpeg": {}}}})
+    async def stimulus(stimulus_id: str):
+        base = STIMULI.get(stimulus_id)
+        if base is None:
+            fail(404, "STIMULUS_NOT_FOUND")
+        folder = Path(os.getenv("SPEECH_STIMULUS_DIR", "/home/ubuntu/models/speech/stimuli"))
+        for ext, media in ((".png", "image/png"), (".jpg", "image/jpeg"), (".jpeg", "image/jpeg")):
+            path = folder / (base + ext)
+            if path.is_file() and 0 < path.stat().st_size <= STIMULUS_MAX:
+                return Response(path.read_bytes(), media_type=media, headers={"Cache-Control": "no-store"})
+        fail(404, "STIMULUS_NOT_AVAILABLE")
 
     @app.post("/api/v1/sessions", status_code=201, response_model=SessionReceipt)
     async def create_session(body: SessionCreate, key: Key):
@@ -182,7 +249,18 @@ def create_app(guideline_service=None):
 
             return store.memo(f"{sid}/attempts", key, body.model_dump(), create)
 
-    @app.post("/api/v1/sessions/{sid}/attempts/{aid}/assets", status_code=201, response_model=AssetReceipt)
+    @app.post(
+        "/api/v1/sessions/{sid}/attempts/{aid}/assets", status_code=201, response_model=AssetReceipt,
+        openapi_extra={"x-q5-metadata-schema": {
+            "description": (
+                "JSON object at metadata.q5_input for a numeric attempt, without file parts. "
+                "A supplied timed-out duration must be 300000 ms. All five measurements must be "
+                "present and non-null for Q5 to run. A measured zero is valid for counts. "
+                "Completed recall requires learning and recall steps."
+            ),
+            "oneOf": [TMTNumbers.model_json_schema(), RecallNumbers.model_json_schema()],
+        }},
+    )
     async def upload(sid: str, aid: str, key: Key, request: Request,
                      metadata: Annotated[str, Form(max_length=128000)],
                      image: Annotated[UploadFile | None, File()] = None,
@@ -212,6 +290,7 @@ def create_app(guideline_service=None):
                 received = validate_asset(meta, parts, session, attempt)
             except (ValueError, KeyError, TypeError, IndexError, OSError, OverflowError, struct.error):
                 fail(422, "INPUT_ASSET_MISMATCH")
+            q5_input = received.pop("q5_input", None)
             fingerprint = {"metadata": meta, "sha256": {k: hashlib.sha256(v).hexdigest() for k, v in parts.items()}}
             async with store.lock:
                 store.session(sid)  # Cancellation/deletion may race with upload validation.
@@ -220,6 +299,10 @@ def create_app(guideline_service=None):
                     asset_id = identity("asset")
                     receipt = {"session_id": sid, "attempt_id": aid, "asset_id": asset_id, "received": received}
                     store.assets[asset_id] = receipt
+                    if q5_input is not None:
+                        store.assets[asset_id] = {**receipt, "q5_input": q5_input}
+                    elif analyzers.for_task(attempt["task_type"]) is not None:
+                        store.blobs[asset_id] = {"session_id": sid, "parts": parts, "metadata": meta, "received": received}
                     return receipt
 
                 return store.memo(f"{sid}/{aid}/assets", key, fingerprint, create)
@@ -240,7 +323,28 @@ def create_app(guideline_service=None):
 
             def create():
                 job_id = identity("analysis")
-                store.jobs[job_id] = {"session_id": sid, "inputs": body.model_dump()["attempts"], "polls": 0, "cancelled": False}
+                job = store.jobs[job_id] = {
+                    "session_id": sid, "inputs": body.model_dump()["attempts"], "polls": 0, "cancelled": False,
+                }
+                submitted_q5 = {
+                    row.task_type: store.assets[row.asset_id]["q5_input"]
+                    for row in body.attempts if row.task_type in Q5_TASK_TYPES
+                }
+                if submitted_q5:
+                    if not q5_enabled:
+                        job["q5_result"] = {"status": "not_evaluated", "reason": "disabled"}
+                    elif submitted_q5.keys() != Q5_TASK_TYPES:
+                        job["q5_result"] = {"status": "not_evaluated", "reason": "missing_task"}
+                    elif session["scenario"] != "failed":
+                        payload = {**submitted_q5["trail_making_b"], **submitted_q5["delayed_recall"]}
+                        skipped = tmt_recall.not_evaluated_reason(payload)
+                        if skipped:
+                            job["q5_result"] = {"status": "not_evaluated", "reason": skipped}
+                        else:
+                            remaining = SESSION_TTL_SECONDS - (time.monotonic() - session["created"])
+                            task = job["q5_task"] = asyncio.create_task(run_q5(payload, remaining))
+                            q5_tasks.add(task)
+                            task.add_done_callback(q5_tasks.discard)
                 return {"session_id": sid, "analysis_id": job_id, "status": "queued"}
 
             return store.memo(f"{sid}/analyze", key, body.model_dump(), create)
@@ -264,7 +368,9 @@ def create_app(guideline_service=None):
         if job["polls"] == 1:
             return {**base, "status": "processing"}
         if "result" in job:
-            return copy.deepcopy(job["result"])
+            return present_result(job, base)
+        if job.get("analyzing"):
+            return {**base, "status": "processing"}
         fixture = "partial" if scenario == "partial" else "completed"
         result = json.loads((FIXTURES / f"screening_{fixture}.json").read_text(encoding="utf-8"))
         result.update(base)
@@ -274,7 +380,33 @@ def create_app(guideline_service=None):
         for row in rows:
             row["attempt_id"] = by_type[row["task_type"]]
             row["client_attempt_id"] = store.attempts[row["attempt_id"]]["client_attempt_id"]
+        # Real analyzers (backend/app/analyzers/*) replace a Mock row only when enabled and ready.
+        assets_by_attempt = {row["attempt_id"]: row["asset_id"] for row in job["inputs"]}
+        job["analyzing"] = True
+        try:
+            for row in rows:
+                module = analyzers.for_task(row["task_type"])
+                blob = store.blobs.get(assets_by_attempt.get(row["attempt_id"]))
+                if module is None or blob is None:
+                    continue
+                inp = analyzers.AnalyzerInput(
+                    task_type=row["task_type"], protocol_id=store.attempts[row["attempt_id"]]["protocol_id"],
+                    metadata=blob["metadata"], received=blob["received"], parts=blob["parts"])
+                update = await asyncio.to_thread(analyzers.run, module, inp)
+                store.prune()
+                if store.jobs.get(job_id) is not job:
+                    fail(404, "ANALYSIS_NOT_FOUND")
+                if job["cancelled"]:
+                    return {**base, "status": "cancelled"}
+                if update:
+                    row.update(update, analysis_mode="model")
+        finally:
+            job["analyzing"] = False
+        if job["cancelled"]:
+            return {**base, "status": "cancelled"}
         result["task_results"] = rows
+        if any(row.get("analysis_mode") == "model" for row in rows):
+            result["analysis_mode"] = "mixed"
         succeeded = {row["task_type"] for row in rows if row["status"] == "succeeded"}
         for domain in result["domains"]:
             if not succeeded.intersection(domain["supporting_tasks"]):
@@ -283,9 +415,9 @@ def create_app(guideline_service=None):
             result.update(guideline_status="failed", guideline=None)
         result["result_revision"] = revision(approved_snapshot(result))
         job["result"] = result
-        if service.settings.mode == "openai" and scenario != "guideline_error":
+        if service.settings.mode in ("openai", "bedrock") and scenario != "guideline_error":
             generate_guideline(job_id, job)
-        return copy.deepcopy(job["result"])
+        return present_result(job, base)
 
     @app.post("/api/v1/analyses/{job_id}/guideline/retry")
     async def retry_guideline(job_id: str, key: Key):
@@ -295,7 +427,7 @@ def create_app(guideline_service=None):
             if job is None:
                 fail(404, "ANALYSIS_NOT_FOUND")
             result = job.get("result")
-            if job["cancelled"] or result is None or service.settings.mode != "openai":
+            if job["cancelled"] or result is None or service.settings.mode not in ("openai", "bedrock"):
                 fail(409, "GUIDELINE_UNAVAILABLE")
             def retry():
                 if result["guideline_status"] == "failed":
@@ -313,9 +445,10 @@ def create_app(guideline_service=None):
             if job_id not in store.jobs:
                 fail(404, "ANALYSIS_NOT_FOUND")
             store.jobs[job_id]["cancelled"] = True
-            task = store.jobs[job_id].get("guideline_task")
-            if task is not None:
-                task.cancel()
+            for name in ("guideline_task", "q5_task"):
+                task = store.jobs[job_id].get(name)
+                if task is not None and not task.cancelling():
+                    task.cancel()
             return {"analysis_id": job_id, "status": "cancelled"}
 
     @app.delete("/api/v1/sessions/{sid}", status_code=204)

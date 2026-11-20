@@ -3,12 +3,18 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Identifier = Annotated[str, Field(min_length=1, max_length=160, pattern=r"^[a-zA-Z0-9_.:-]+$")]
-TaskType = Literal["clock_drawing", "picture_description", "semantic_fluency"]
+TaskType = Literal["clock_drawing", "picture_description", "semantic_fluency",
+                   "trail_making_b", "delayed_recall"]
+Q5_TASK_TYPES = frozenset({"trail_making_b", "delayed_recall"})
+TMTStatus = Literal["completed", "timed_out", "aborted"]
+TMT_TIME_LIMIT_MS = 300_000
 Scenario = Literal["completed", "partial", "error", "failed", "guideline_error"]
 PROTOCOLS = {
     "clock_drawing": "demo_cdt_v1",
     "picture_description": "demo_picture_audio_v1",
     "semantic_fluency": "demo_fluency_audio_v1",
+    "trail_making_b": "demo_tmt_b_v1",
+    "delayed_recall": "demo_delayed_recall_v1",
 }
 
 
@@ -27,7 +33,7 @@ class SessionCreate(StrictModel):
     plan_id: Identifier
     locale: Literal["ko-KR"]
     consent: Consent
-    expected_task_types: list[TaskType] = Field(min_length=1, max_length=3)
+    expected_task_types: list[TaskType] = Field(min_length=1, max_length=5)
     scenario: Scenario = "completed"
 
     @model_validator(mode="after")
@@ -44,7 +50,7 @@ class SessionReceipt(StrictModel):
 
 class StepInput(StrictModel):
     step_id: Identifier
-    phase: Literal["single"]
+    phase: Literal["single", "learning", "recall"]
     started_elapsed_ms: int = Field(ge=0, strict=True)
     ended_elapsed_ms: int = Field(ge=0, strict=True)
     input_status: Literal["completed"]
@@ -61,13 +67,45 @@ class AttemptCreate(StrictModel):
     task_type: TaskType
     protocol_id: Identifier
     input_status: Literal["completed"]
-    steps: list[StepInput] = Field(min_length=1, max_length=1)
+    steps: list[StepInput] = Field(min_length=1, max_length=2)
 
     @model_validator(mode="after")
     def supported_protocol(self):
         if self.protocol_id != PROTOCOLS[self.task_type]:
             raise ValueError("Unsupported demo protocol")
+        phases = [step.phase for step in self.steps]
+        if self.task_type == "delayed_recall":
+            if phases not in (["learning"], ["learning", "recall"]):
+                raise ValueError("Invalid recall phases")
+            if len(self.steps) == 2:
+                learning, recall = self.steps
+                if learning.step_id == recall.step_id or learning.ended_elapsed_ms > recall.started_elapsed_ms:
+                    raise ValueError("Invalid recall step order")
+        elif phases != ["single"]:
+            raise ValueError("Expected one single-phase step")
         return self
+
+
+class TMTNumbers(StrictModel):
+    tmt_b_status: TMTStatus
+    tmt_b_elapsed_ms: Annotated[int, Field(strict=True, ge=1, le=TMT_TIME_LIMIT_MS)] | None = None
+    tmt_b_commission_errors: Annotated[int, Field(strict=True, ge=0, le=int(float.fromhex("0x1.fffffep127")))] | None = None
+    tmt_b_omission_errors: Annotated[int, Field(strict=True, ge=0, le=int(float.fromhex("0x1.fffffep127")))] | None = None
+
+    @model_validator(mode="after")
+    def validate_timeout(self):
+        if self.tmt_b_status == "timed_out" and self.tmt_b_elapsed_ms not in (None, TMT_TIME_LIMIT_MS):
+            raise ValueError("Timed-out TMT-B must use the time limit")
+        return self
+
+
+RecallCount = Annotated[int, Field(strict=True, ge=0, le=10)]
+
+
+class RecallNumbers(StrictModel):
+    recall_status: Literal["completed", "aborted"]
+    immediate_recall_correct: RecallCount | None = None
+    delayed_recall_correct: RecallCount | None = None
 
 
 class AttemptReceipt(StrictModel):
@@ -93,7 +131,7 @@ class AnalysisInput(StrictModel):
 class AnalysisCreate(StrictModel):
     schema_version: Literal["1.0"]
     analysis_mode: Literal["mock"]
-    attempts: list[AnalysisInput] = Field(min_length=1, max_length=3)
+    attempts: list[AnalysisInput] = Field(min_length=1, max_length=5)
 
 
 class AnalysisReceipt(StrictModel):
@@ -113,6 +151,8 @@ class TaskResult(BaseModel):
     metrics: dict
     quality_flags: list[str]
     model_version: str
+    # "model": REAL_ANALYZERS 로 켠 실제 분석기가 채운 행. "mock": 고정 데모 결과.
+    analysis_mode: Literal["mock", "model"] = "mock"
 
 
 class DomainResult(BaseModel):
@@ -124,15 +164,51 @@ class DomainResult(BaseModel):
     mapping_version: str
 
 
+class Q5Prediction(StrictModel):
+    status: Literal["ok"]
+    task: Literal["Overall"]
+    positive_class: Literal["MCI_or_Dementia"]
+    score: Annotated[float, Field(ge=0, le=1, strict=True)]
+    threshold: Annotated[float, Field(ge=0, le=1, strict=True)]
+    threshold_mode: Literal["selected"]
+    positive: Annotated[bool, Field(strict=True)]
+    tmt_b_status: Literal["completed", "timed_out"]
+
+    @model_validator(mode="after")
+    def match_threshold(self):
+        if self.positive != (self.score >= self.threshold):
+            raise ValueError("Classification does not match the threshold")
+        return self
+
+
+class Q5Success(Q5Prediction):
+    queue_wait_ms: int
+    execution_ms: int
+    quality_flags: list[Literal["app_protocol_differs_from_adni"]] = Field(
+        default_factory=lambda: ["app_protocol_differs_from_adni"])
+
+
+class Q5Unavailable(StrictModel):
+    status: Literal["not_evaluated", "failed"]
+    reason: Literal["disabled", "missing_task", "missing_required_field", "tmt_b_aborted",
+                    "recall_aborted", "session_expired", "queue_timeout", "adapter_timeout", "adapter_error"]
+    queue_wait_ms: int | None = None
+    execution_ms: int | None = None
+
+
+Q5Result = Annotated[Q5Success | Q5Unavailable, Field(discriminator="status")]
+
+
 class AnalysisSnapshot(BaseModel):
     schema_version: Literal["1.0"] = "1.0"
     session_id: str
     analysis_id: str
-    analysis_mode: Literal["mock"] = "mock"
+    analysis_mode: Literal["mock", "mixed"] = "mock"  # mixed: 실제 모델 행이 하나 이상
     status: Literal["queued", "processing", "succeeded", "partial", "failed", "cancelled"]
     protocol_id: str
     expected_task_types: list[TaskType]
     task_results: list[TaskResult] = Field(default_factory=list)
+    q5_result: Q5Result | None = Field(default=None, exclude_if=lambda value: value is None)
     domains: list[DomainResult] = Field(default_factory=list)
     guideline_status: Literal["pending", "succeeded", "failed"] = "pending"
     guideline: dict | None = None
@@ -156,5 +232,5 @@ class ProgramSummary(StrictModel):
 class Health(StrictModel):
     status: Literal["ok"]
     api_version: Literal["1.0"]
-    analysis_mode: Literal["mock"]
-    guideline_mode: Literal["mock", "openai"] = "mock"
+    analysis_mode: Literal["mock", "mixed"]  # mixed: REAL_ANALYZERS 로 켠 실제 분석기가 있음
+    guideline_mode: Literal["mock", "openai", "bedrock"] = "mock"

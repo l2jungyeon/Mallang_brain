@@ -4,6 +4,17 @@
 
 HTTP/multipart로 입력 형식을 검증하고 fixture 결과를 반환한다. analysis_mode는 항상 mock이다. 선택적으로 OpenAI API가 이 Mock 상태를 설명하는 가이드라인을 생성한다. 실제 선별 모델·ASR·DB·로그인은 없다. 퀴즈 실행은 Flutter에서 별도 회차로 진행한다.
 
+## AWS Bedrock(Claude) 가이드라인 — 2026-11-20
+
+`GUIDELINE_MODE=bedrock` 이면 `backend/app/guideline_bedrock.py` 가 Anthropic SDK(`anthropic[bedrock]`, `AnthropicBedrockMantle`)로 Amazon Bedrock 의 Claude 를 부른다. 기본 모델 `anthropic.claude-opus-5-5`, 거절·권한 오류·모델 없음이면 `BEDROCK_FALLBACK_MODEL`(기본 `anthropic.claude-opus-4-8`)로 한 번 더. 지역 `AWS_REGION`(기본 `ap-northeast-2`).
+
+- 패키지: `backend/requirements-llm.txt` (`anthropic[bedrock]`).
+- 자격 증명은 코드·저장소에 두지 않는다. SDK 가 서버의 AWS 자격 증명 체인(EC2 역할 등) 또는 `AWS_BEARER_TOKEN_BEDROCK`(Bedrock API 키)을 찾는다.
+- 서버 실행 설정은 `backend/.env`(git 제외)에 둔다. 팀 도구 `mserve`·`mweb` 이 이 파일을 읽는다. uvicorn 을 직접 띄울 때는 환경변수로 넣는다.
+- LLM 입력은 `approved_snapshot()` 의 허용 목록뿐이다: 검사별 상태와 출처(`model`/`mock`/`not_submitted`=건너뜀), 정수 척도 점수(`POINT_SCALES`, 현재 CDT 0–5), 고정 한계 문구(`FLAG_NOTES`), 영역 평가 근거, TMT-B·회상 묶음(Q5)의 추가 확인 권고 여부. 확률형 출력(음성 p, Q5 score)·ID·원본은 보내지 않는다.
+- 출력 검증: 데이터에 없는 숫자 금지, 예시(mock) 항목엔 예시, 하지 않은 검사·미평가 영역엔 미평가, 진단·질병명 등 금지어.
+- 확인: `GUIDELINE_MODE=bedrock backend/.venv/bin/python -m backend.check_guideline` (합성 미평가 상태로 한 번 호출). 2026-11-20 현재 서버 IAM 역할은 Bedrock 이 명시적으로 거부돼 `LLM_PERMISSION_ERROR`.
+
 ## OpenAI 가이드라인 연결
 
 ### 실패 원인 확인
