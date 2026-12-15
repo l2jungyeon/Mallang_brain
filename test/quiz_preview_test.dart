@@ -18,6 +18,8 @@ import 'training_test_support.dart';
 
 import 'package:mallang_brain/features/programs/training_catalog.dart';
 
+import 'text_finder.dart';
+
 class FakePreviewClock implements MonotonicClock {
   int now = 0;
   @override
@@ -283,13 +285,18 @@ void main() {
     c.tick();
     expect(c.stage, PreviewStage.fixation);
     c.acknowledgeFrame(old);
+    // 단순 반응: 원이 나오기 전에 누르면 틀린 것으로 끝난다(2026-11-30).
     c.choose(0);
-    expect(c.observations, isEmpty);
     expect(c.earlyResponses, 1);
+    expect(c.observations.single.correct, isFalse);
+    expect(c.observations.single.responseMs, isNull);
+    expect(c.stage, PreviewStage.feedback);
+    c.next();
     toResponse(c, clock);
     clock.now += 123;
     c.choose(0);
-    expect(c.observations.single.responseMs, 123);
+    expect(c.observations.last.responseMs, 123);
+    expect(c.observations.last.correct, isTrue);
     c.reset();
     c.acknowledgeFrame(old);
     clock.now += 50000;
@@ -420,8 +427,8 @@ void main() {
             ),
           ),
         );
-        await tester.ensureVisible(find.text('테스트 시작'));
-        await tester.tap(find.text('테스트 시작'));
+        await tester.ensureVisible(findText('테스트 시작'));
+        await tester.tap(findText('테스트 시작'));
         await tester.pump();
         for (
           var i = 0;
@@ -433,14 +440,14 @@ void main() {
           i++
         ) {
           if (fixture.kind == PreviewKind.matrixRotation &&
-              find.text('패턴 기억 완료').evaluate().isNotEmpty) {
-            await tester.ensureVisible(find.text('패턴 기억 완료'));
-            await tester.tap(find.text('패턴 기억 완료'));
+              findText('패턴 기억 완료').evaluate().isNotEmpty) {
+            await tester.ensureVisible(findText('패턴 기억 완료'));
+            await tester.tap(findText('패턴 기억 완료'));
             await tester.pump();
           }
-          if (find.text('읽었어요 · 이야기 가리기').evaluate().isNotEmpty) {
-            await tester.ensureVisible(find.text('읽었어요 · 이야기 가리기'));
-            await tester.tap(find.text('읽었어요 · 이야기 가리기'));
+          if (findText('읽었어요 · 이야기 가리기').evaluate().isNotEmpty) {
+            await tester.ensureVisible(findText('읽었어요 · 이야기 가리기'));
+            await tester.tap(findText('읽었어요 · 이야기 가리기'));
             await tester.pump();
           }
           clock.now += 5000;
@@ -453,15 +460,21 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         if (fixture.kind == PreviewKind.tower) {
-          expect(find.text('목표 배치'), findsOneWidget);
+          expect(findText('목표 배치'), findsOneWidget);
           expect(find.byType(PreviewTower), findsNWidgets(2));
         }
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump();
-        expect(find.textContaining('테스트 중단'), findsOneWidget);
-        tester.binding.handleAppLifecycleStateChanged(
+        // 일시정지 중에는 프레임이 꺼져 화면을 다시 그리지 않는다. 다시 켜진 뒤 중단 안내를 확인한다.
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
           AppLifecycleState.resumed,
-        );
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pump();
+        expect(findTextContaining('테스트 중단'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       },
     );
@@ -471,31 +484,31 @@ void main() {
     'home opens 20-type gallery and choice result displays actual feedback',
     (tester) async {
       await tester.pumpWidget(const MallangApp());
-      final entry = find.text('퀴즈 GUI 미리보기 (개발용)');
+      final entry = findText('퀴즈 GUI 미리보기 (개발용)');
       await tester.ensureVisible(entry);
       await tester.tap(entry);
       await tester.pumpAndSettle();
       expect(
-        find.text('전체 ${PreviewKind.values.length}유형 연속 테스트'),
+        findText('전체 ${PreviewKind.values.length}유형 연속 테스트'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
-        find.text('관계 유추'),
+        findText('관계 유추'),
         300,
         scrollable: find.byType(Scrollable),
       );
-      await tester.ensureVisible(find.text('관계 유추'));
+      await tester.ensureVisible(findText('관계 유추'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('관계 유추'));
+      await tester.tap(findText('관계 유추'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('테스트 시작'));
-      await tester.tap(find.text('테스트 시작'));
+      await tester.ensureVisible(findText('테스트 시작'));
+      await tester.tap(findText('테스트 시작'));
       await tester.pump();
-      await tester.ensureVisible(find.text('자르기'));
-      await tester.tap(find.text('자르기'));
+      await tester.ensureVisible(findText('자르기'));
+      await tester.tap(findText('자르기'));
       await tester.pump();
-      expect(find.text('정답 / 규칙 충족'), findsOneWidget);
-      expect(find.text('정답: 자르기'), findsOneWidget);
+      expect(findText('정답 / 규칙 충족'), findsOneWidget);
+      expect(findText('정답: 자르기'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );

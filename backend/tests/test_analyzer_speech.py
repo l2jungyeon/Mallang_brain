@@ -22,6 +22,24 @@ def wav(name):
     return (speech.MODEL_DIR / f"golden_{name}.wav").read_bytes()
 
 
+def pcm16(y):
+    import io
+    import wave
+
+    import numpy as np
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        w.writeframes((np.clip(y, -1, 1) * 32767).astype("<i2").tobytes())
+    return buf.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def _no_asr(monkeypatch):
+    """전사(Whisper)는 test_speech_asr.py 에서 따로 본다. 여기서는 timing 모델만."""
+    monkeypatch.setenv("SPEECH_ASR", "off")
+
+
 def run(task_type, raw):
     return speech.analyze(AnalyzerInput(task_type=task_type, protocol_id="test", metadata={},
                                         received={}, parts={"audio": raw}))
@@ -55,11 +73,21 @@ def test_task_mapping_and_flags():
     assert "fluency_not_60s" not in sft["quality_flags"]  # 60초 녹음
 
 
-def test_fluency_not_60s_is_not_scored():
-    r = run("semantic_fluency", wav("short"))  # 30초: 학습(60초 고정)과 다른 길이
-    assert r["status"] == "insufficient_data" and r["raw_score"] is None
-    assert "fluency_not_60s" in r["quality_flags"]
+def test_short_fluency_is_scored_with_flag():
+    """시연용으로 일찍 멈춘 유창성(15–55초)도 점수를 내고, 학습 길이와 다르다는 표시를 남긴다."""
+    r = run("semantic_fluency", wav("short"))  # 30초
+    assert r["status"] == "succeeded" and r["raw_score"] is not None
+    assert "fluency_shorter_than_60s" in r["quality_flags"]
+    assert r["metrics"]["recording_seconds"] == 30.0
     assert run("picture_description", wav("short"))["status"] == "succeeded"  # 그림 설명은 자유 길이
+
+
+def test_fluency_under_15s_is_not_scored():
+    raw = wav("fluent")
+    cut = pcm16(speech.decode_wav(raw)[: 16000 * 10])
+    r = run("semantic_fluency", cut)
+    assert r["status"] == "insufficient_data" and r["raw_score"] is None
+    assert "fluency_too_short" in r["quality_flags"]
 
 
 def test_silence_is_not_evaluable_not_zero():
@@ -161,3 +189,23 @@ def test_stimulus_endpoint_serves_only_known_file_outside_repo(api, monkeypatch,
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content == buf.getvalue()
     assert api.get("/api/v1/stimuli/..%2Fsecret").status_code == 404
     assert api.get("/api/v1/stimuli/other").json()["error"]["code"] == "STIMULUS_NOT_FOUND"
+
+
+def test_steady_background_noise_is_reduced_then_scored():
+    """말소리와 15 dB 차이인 일정한 소음(팬·쉬익): 그대로는 쉼을 못 찾지만, 소음을 줄이면 깨끗한 녹음과 가까운 점수."""
+    import numpy as np
+    clean = speech.decode_wav(wav("fluent"))
+    level = 10 ** ((speech.signal_check(clean)["speech_level_dbfs"] - 15) / 20)
+    noisy = clean + np.random.default_rng(3).normal(0, level, len(clean))
+    f_noisy, _, _ = speech.analyze_signal(pcm16(noisy))
+    assert f_noisy["speech_ratio"] > 0.95  # 소음 그대로면 평가 불가였을 녹음
+    r = run("semantic_fluency", pcm16(noisy))
+    assert r["status"] == "succeeded" and "noise_reduction_applied" in r["quality_flags"]
+    assert r["metrics"]["noise_reduction"]["applied"] is True
+    assert abs(r["raw_score"] - golden()["fluent"]["prob"]["SFT"]) < 0.1  # 실험 최대 차이 0.09
+
+
+def test_clean_recording_is_not_denoised():
+    r = run("semantic_fluency", wav("fluent"))
+    assert r["metrics"]["noise_reduction"] == {"applied": False}
+    assert "noise_reduction_applied" not in r["quality_flags"]

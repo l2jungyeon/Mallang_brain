@@ -7,8 +7,10 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:mallang_brain/features/screening/presentation/audio_input_view.dart';
+import 'package:mallang_brain/features/screening/presentation/health_tips.dart';
 import 'package:mallang_brain/features/screening/domain/audio_input.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
+import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 import 'package:mallang_brain/features/screening/domain/screening_module.dart';
 
 import 'cdt_test_support.dart';
@@ -16,13 +18,24 @@ import 'cdt_test_support.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mallang_brain/app/app.dart';
 import 'package:mallang_brain/features/screening/data/mock_screening_module.dart';
-import 'package:mallang_brain/features/screening/data/placeholder_screening_module.dart';
 import 'package:mallang_brain/features/screening/presentation/cdt_input_view.dart';
+import 'package:mallang_brain/features/screening/presentation/model_result_view.dart';
 import 'package:mallang_brain/features/screening/domain/cdt_input.dart';
+
+import 'text_finder.dart';
 
 late Uint8List cdtPng;
 
+Future<void> skipCdtPractice(WidgetTester tester) async {
+  final skip = findText('연습 건너뛰기');
+  if (skip.evaluate().isEmpty) return;
+  await tester.ensureVisible(skip);
+  await tester.tap(skip);
+  await tester.pumpAndSettle();
+}
+
 Future<void> drawOnCanvas(WidgetTester tester) async {
+  await skipCdtPractice(tester);
   final canvas = find.byKey(const Key('cdt_canvas'));
   await tester.ensureVisible(canvas);
   final rect = tester.getRect(canvas);
@@ -44,14 +57,47 @@ class FixtureBundle extends CachingAssetBundle {
   Future<ByteData> load(String key) async => throw UnimplementedError();
 }
 
+/// 스크롤 대신 쪽을 넘기는 화면: [text] 가 보일 때까지 '다음'(없으면 '이전')을 누른다.
+Future<void> revealText(WidgetTester tester, String text) async {
+  Future<bool> turn(String label) async {
+    final button = label == '다음'
+        ? find.widgetWithText(FilledButton, label)
+        : find.widgetWithText(OutlinedButton, label);
+    if (label == '이전' &&
+        button.evaluate().isEmpty &&
+        find.byTooltip('이전').evaluate().isNotEmpty) {
+      // 결과 마지막 쪽은 아래 '이전'이 없고 왼쪽 위 화살표가 이전(2026-11-30).
+      await tester.tap(find.byTooltip('이전'));
+      await tester.pumpAndSettle();
+      return true;
+    }
+    if (button.evaluate().isEmpty ||
+        tester.widget<ButtonStyleButton>(button.first).onPressed == null) {
+      return false;
+    }
+    await tester.tap(button.first);
+    await tester.pumpAndSettle();
+    return true;
+  }
+
+  for (var i = 0; i < 16 && findText(text).evaluate().isEmpty; i++) {
+    if (!await turn('다음')) break;
+  }
+  for (var i = 0; i < 16 && findText(text).evaluate().isEmpty; i++) {
+    if (!await turn('이전')) break;
+  }
+}
+
 Future<void> tapText(WidgetTester tester, String text) async {
-  final finder = find.text(text);
+  await revealText(tester, text);
+  final finder = findText(text);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
-  if (text == '데모 검사 시작' && find.text('학습 단계 확인').evaluate().isNotEmpty) {
-    await tapText(tester, '학습 단계 확인');
+  if (text == '검사 시작하기' && findText('다 외웠어요').evaluate().isNotEmpty) {
+    await tapText(tester, '다 외웠어요');
+    await tapText(tester, '기억나는 단어 없음');
   }
 }
 
@@ -64,12 +110,12 @@ Future<void> recordAndSubmit(WidgetTester tester) async {
     // Fluency can be stopped early (scored as insufficient_data on the
     // server); here the full 60 s limit ends the recording.
     const early = '녹음 정지 (60초 전이면 평가 불가)';
-    expect(find.text(early), findsOneWidget);
+    expect(findText(early), findsOneWidget);
     expect(
       tester
           .widget<ButtonStyleButton>(
             find.ancestor(
-              of: find.text(early),
+              of: findText(early),
               matching: find.bySubtype<ButtonStyleButton>(),
             ),
           )
@@ -82,7 +128,7 @@ Future<void> recordAndSubmit(WidgetTester tester) async {
   } else {
     await tapText(tester, '녹음 정지');
   }
-  await tapText(tester, '녹음 확인');
+  await tapText(tester, '다시 듣기');
   await tapText(tester, '녹음 제출');
 }
 
@@ -96,6 +142,7 @@ Future<void> completeFlow(
       audioFactory: fakeAudioController,
       assets: FixtureBundle(),
       cdtExporter: FakeCdtExporter(cdtPng),
+      screeningPlan: defaultScreeningPlan,
       moduleFactory: (s) =>
           module ??
           MockScreeningModule(
@@ -110,13 +157,16 @@ Future<void> completeFlow(
     ),
   );
   await tapText(tester, '검사 시작');
-  await tapText(tester, '데모 검사 시작');
-  expect(find.text('시계 그리기 (CDT)'), findsOneWidget);
+  await tapText(tester, '검사 시작하기');
+  await revealText(tester, '시계 그리기');
+  expect(findText('시계 그리기'), findsOneWidget);
   await drawOnCanvas(tester);
   await tapText(tester, '그림 제출');
-  expect(find.text('그림 설명'), findsOneWidget);
+  await revealText(tester, '그림 설명');
+  expect(findText('그림 설명'), findsOneWidget);
   await recordAndSubmit(tester);
-  expect(find.text('의미 유창성 (SFT)'), findsOneWidget);
+  await revealText(tester, '동물 이름 말하기');
+  expect(findText('동물 이름 말하기'), findsOneWidget);
   await recordAndSubmit(tester);
 }
 
@@ -145,6 +195,12 @@ class MixedResultModule extends ExpandedResultModule {
       File('assets/mock/screening_completed.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     json['analysis_mode'] = 'mixed';
+    (json['guideline'] as Map<String, dynamic>)
+      ..['mci_level'] = 3
+      ..['mci_reason'] = '말하기 검사와 시계 그림에서 신호가 함께 보였어요.';
+    (json['guideline'] as Map<String, dynamic>)['speech_notes'] = [
+      {'task_type': 'semantic_fluency', 'text': '동물 이름을 쉬지 않고 이어서 떠올리셨어요.'},
+    ];
     for (final row in json['task_results'] as List) {
       if (row['task_type'] == 'semantic_fluency') {
         row.addAll({
@@ -182,6 +238,31 @@ class MixedResultModule extends ExpandedResultModule {
   }
 }
 
+/// Server whose LLM explanation arrives on a later poll: the result screen
+/// waits on a loading screen until it does.
+class PendingGuidelineModule extends MixedResultModule {
+  int calls = 0;
+  bool sawLoading = false;
+  bool sawTips = false;
+  @override
+  Future<ScreeningResult> getStatus(String id) async {
+    calls++;
+    if (calls == 3) {
+      sawLoading = findText('결과 분석 중…').evaluate().isNotEmpty;
+      sawTips = find.byType(HealthTipCard).evaluate().isNotEmpty;
+    }
+    final ready = await super.getStatus(id);
+    if (calls >= 3) return ready;
+    final json = jsonDecode(
+      File('assets/mock/screening_completed.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    json['analysis_mode'] = 'mixed';
+    json['guideline_status'] = 'pending';
+    json['guideline'] = null;
+    return ScreeningResult.fromJson(json);
+  }
+}
+
 /// Server that provides the training picture (served from outside the repo).
 class StimulusMockModule extends MockScreeningModule
     implements PictureStimulusSource {
@@ -210,20 +291,12 @@ void main() {
     expect(picture.protocol.stimulusId, cookieTheftStimulusId);
     expect(picture.toJson()['stimulus_id'], cookieTheftStimulusId);
   });
-  test('placeholder wrapper forwards the server picture', () async {
-    final wrapped = PlaceholderScreeningModule(StimulusMockModule());
-    expect((await wrapped.loadPictureStimulus())?.id, cookieTheftStimulusId);
-    final plain = PlaceholderScreeningModule(
-      MockScreeningModule(delay: Duration.zero),
-    );
-    expect(await plain.loadPictureStimulus(), isNull);
-  });
   testWidgets('built-in park scene stays when no server picture', (
     tester,
   ) async {
     await completeFlow(tester);
     // Default mock module has no picture source: nothing about Cookie Theft.
-    expect(find.textContaining('Cookie Theft'), findsNothing);
+    expect(findTextContaining('Cookie Theft'), findsNothing);
   });
   test('mixed snapshot parses model rows; unknown modes are rejected', () {
     final json = jsonDecode(
@@ -238,61 +311,130 @@ void main() {
     tester,
   ) async {
     await completeFlow(tester, module: MixedResultModule());
-    expect(find.text('실제 모델 분석 포함 · 진단 아님'), findsOneWidget);
-    expect(find.text('데모 결과 · 실제 분석 아님'), findsNothing);
-    expect(find.text('의미 유창성 (SFT) · 모델 분석 완료'), findsOneWidget);
-    expect(find.text('말하기 패턴 지수 0.42 (0–1)'), findsOneWidget);
-    expect(find.text('녹음 60초 · 말한 시간 43% · 0.5초 이상 쉼 24회'), findsOneWidget);
-    expect(find.text('그림 설명 · 평가 불가 · 데이터 부족'), findsOneWidget);
-    expect(find.text('· 녹음이 거의 무음입니다 · 마이크를 확인해주세요'), findsOneWidget);
-    expect(find.text('시계 그리기 (CDT) · 데모 분석 완료'), findsOneWidget);
+    // 맨 위 '선별 참고 결과 · 진단 아님' 줄은 없다(2026-11-30). 진단 아님 안내는
+    // 한눈에 보기 아래 '선별 참고용이며 의학적 진단이 아니에요.'.
+    await revealText(tester, '3단계 · MCI 위험');
+    expect(findText('선별 참고 결과 · 진단 아님'), findsNothing);
+    expect(findTextContaining('선별 참고용이며 의학적 진단이 아니에요.'), findsOneWidget);
+    expect(findText('데모 결과 · 실제 분석 아님'), findsNothing);
+    // 결과 첫 화면: LLM 종합 판정(MCI 선별 단계)과 이유 한 문장.
+    expect(findText('3단계 · MCI 위험'), findsOneWidget);
+    expect(findText('말하기 검사와 시계 그림에서 신호가 함께 보였어요.'), findsOneWidget);
+    await revealText(tester, '동물 이름 말하기 · 분석 완료');
+    expect(findText('동물 이름 말하기 · 분석 완료'), findsOneWidget);
+    await revealText(tester, 'MCI 가능성 0.42 (0–1)');
+    expect(findText('MCI 가능성 0.42 (0–1)'), findsOneWidget);
+    // 결과가 나온 음성 검사는 한계 문구 목록을 숨기고, 말랑이 판단을 같은 쪽에 보여 준다.
+    expect(
+      findText('· ${qualityFlagNotes['threshold_not_calibrated_for_korean']}'),
+      findsNothing,
+    );
+    // 말랑이의 말하기 판단(LLM)은 검사 쪽이 아니라 뒤 '말랑이의 결과 설명'에서
+    // 동물 이름 말하기 카드에 함께 나온다(2026-11-30 사용자 요청).
+    expect(findText('말랑이가 판단한 음성검사'), findsNothing);
+    expect(findText('동물 이름을 쉬지 않고 이어서 떠올리셨어요.'), findsNothing);
+    await revealText(tester, '그림 설명 · 평가 불가 · 데이터 부족');
+    expect(findText('그림 설명 · 평가 불가 · 데이터 부족'), findsOneWidget);
+    await revealText(tester, '· 녹음에 소리가 거의 없어요 · 마이크를 확인해 주세요');
+    expect(findText('· 녹음에 소리가 거의 없어요 · 마이크를 확인해 주세요'), findsOneWidget);
+    await revealText(tester, '시계 그리기 · 데모 분석 완료');
+    expect(findText('시계 그리기 · 데모 분석 완료'), findsOneWidget);
+    // 영역별 결과 줄 아래에 단계를 정한 근거 검사가 나온다.
+    await revealText(tester, '근거: 그림 설명 · 동물 이름 말하기');
+    expect(findText('근거: 그림 설명 · 동물 이름 말하기'), findsOneWidget);
+    await revealText(tester, '동물 이름을 쉬지 않고 이어서 떠올리셨어요.');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('guide_task_semantic_fluency')),
+        matching: findText('동물 이름을 쉬지 않고 이어서 떠올리셨어요.'),
+      ),
+      findsOneWidget,
+    );
   });
   setUpAll(() async {
     cdtPng = await samplePng();
+  });
+  testWidgets('result waits on a loading screen until the explanation', (
+    tester,
+  ) async {
+    final module = PendingGuidelineModule();
+    await completeFlow(tester, module: module);
+    expect(module.sawLoading, isTrue);
+    // 기다리는 동안 뇌 건강 꿀팁을 보여 준다(2026-11-30).
+    expect(module.sawTips, isTrue);
+    await revealText(tester, '3단계 · MCI 위험');
+    expect(findText('3단계 · MCI 위험'), findsOneWidget);
+    expect(findText('결과 분석 중…'), findsNothing);
+  });
+  testWidgets('start screen shows the app name, then home', (tester) async {
+    await tester.pumpWidget(
+      const MallangApp(splashDuration: Duration(milliseconds: 500)),
+    );
+    expect(find.text('말랑뇌'), findsOneWidget);
+    expect(find.text('검사 시작'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('말랑말랑, 오늘의 뇌 건강 체크'), findsNothing);
   });
   testWidgets('result list renders expanded missing tasks as unassessed', (
     tester,
   ) async {
     await completeFlow(tester, module: ExpandedResultModule());
-    expect(find.text('선 잇기 (TMT-B) · 미평가 · 결과 없음'), findsOneWidget);
-    expect(find.text('지연 회상 · 미평가 · 결과 없음'), findsOneWidget);
-    expect(find.text('데모 결과 · 실제 분석 아님'), findsOneWidget);
+    await revealText(tester, '선 잇기 · 미평가 · 결과 없음');
+    expect(findText('선 잇기 · 미평가 · 결과 없음'), findsOneWidget);
+    await revealText(tester, '단어 회상 · 미평가 · 결과 없음');
+    expect(findText('단어 회상 · 미평가 · 결과 없음'), findsOneWidget);
+    await revealText(tester, '데모 결과 · 실제 분석 아님');
+    expect(findText('데모 결과 · 실제 분석 아님'), findsOneWidget);
   });
   testWidgets('three tasks, results, guidelines, programs and fresh start', (
     tester,
   ) async {
     await completeFlow(tester);
-    expect(find.text('데모 결과 · 실제 분석 아님'), findsOneWidget);
-    expect(find.text('일화 기억 (지연 회상) · 미평가'), findsOneWidget);
-    expect(find.text('처리속도 · 미평가'), findsOneWidget);
-    expect(find.text('주의 · 미평가'), findsOneWidget);
-    expect(find.text('가이드라인'), findsOneWidget);
-    expect(find.text('가이드라인 보기'), findsNothing);
+    await revealText(tester, '데모 결과 · 실제 분석 아님');
+    expect(findText('데모 결과 · 실제 분석 아님'), findsOneWidget);
+    await revealText(tester, '일화 기억 (단어 회상) · 미평가');
+    expect(findText('일화 기억 (단어 회상) · 미평가'), findsOneWidget);
+    await revealText(tester, '처리속도 · 미평가');
+    expect(findText('처리속도 · 미평가'), findsOneWidget);
+    await revealText(tester, '주의 · 미평가');
+    expect(findText('주의 · 미평가'), findsOneWidget);
+    await revealText(tester, '말랑이의 결과 설명');
+    expect(findText('말랑이의 결과 설명'), findsOneWidget);
+    expect(findText('가이드라인 보기'), findsNothing);
     await tapText(tester, '인지 건강 프로그램 시작!');
-    expect(find.text('시작!'), findsOneWidget);
-    expect(find.text('인지 프로그램 목록'), findsNothing);
+    await revealText(tester, '시작!');
+    expect(findText('시작!'), findsOneWidget);
+    expect(findText('인지 프로그램 목록'), findsNothing);
     await tapText(tester, '돌아가기');
     await tapText(tester, '홈으로');
     await tapText(tester, '검사 시작');
-    await tapText(tester, '데모 검사 시작');
-    expect(find.text('1 / 3 · Demo protocol'), findsOneWidget);
+    await tapText(tester, '검사 시작하기');
+    await revealText(tester, '1 / 3 단계');
+    expect(findText('1 / 3 단계'), findsOneWidget);
   });
   testWidgets('error fixture retry preserves flow', (tester) async {
     await completeFlow(tester, scenario: '오류 데모 (첫 조회 실패 → 재시도 성공)');
-    expect(find.text('분석 재시도'), findsOneWidget);
-    await tapText(tester, '분석 재시도');
-    expect(find.text('데모 결과 안내'), findsOneWidget);
+    await revealText(tester, '다시 시도');
+    expect(findText('다시 시도'), findsOneWidget);
+    await tapText(tester, '다시 시도');
+    await revealText(tester, '체험용 예시 결과예요');
+    expect(findText('체험용 예시 결과예요'), findsOneWidget);
   });
   testWidgets('partial result and guideline failure stay distinct', (
     tester,
   ) async {
     await completeFlow(tester, scenario: '부분 결과 데모');
-    expect(find.text('일부 결과만 제공됩니다'), findsOneWidget);
-    expect(find.text('의미 유창성 (SFT) · 평가 불가 · 데이터 부족'), findsOneWidget);
-    await tapText(tester, '부분 결과 다시 확인');
-    expect(find.text('일부 결과만 제공됩니다'), findsOneWidget);
+    // 일부 결과 안내 카드·'남은 결과 다시 받기'는 없다(2026-11-30). 빠진 검사는
+    // 검사별 결과에 이유와 함께 나온다.
+    await revealText(tester, '체험용 예시 결과예요');
+    expect(findText('일부 결과만 제공됩니다'), findsNothing);
+    expect(findText('남은 결과 다시 받기'), findsNothing);
+    await revealText(tester, '동물 이름 말하기 · 평가 불가 · 데이터 부족');
+    expect(findText('동물 이름 말하기 · 평가 불가 · 데이터 부족'), findsOneWidget);
+    await revealText(tester, '결과 설명을 만들지 못했어요.\n앞쪽의 검사별·영역별 결과는 그대로 볼 수 있어요.');
     expect(
-      find.text('예시 가이드라인을 불러오지 못했습니다. 검사별 상태와 영역별 결과는 유지됩니다.'),
+      findText('결과 설명을 만들지 못했어요.\n앞쪽의 검사별·영역별 결과는 그대로 볼 수 있어요.'),
       findsOneWidget,
     );
   });
@@ -306,22 +448,25 @@ void main() {
       ),
     );
     await tapText(tester, '검사 시작');
-    await tapText(tester, '데모 검사 시작');
+    await tapText(tester, '검사 시작하기');
     await drawOnCanvas(tester);
-    await tester.ensureVisible(find.text('그림 제출'));
-    await tester.tap(find.text('그림 제출'));
-    await tester.tap(find.text('그림 제출'));
+    await tester.ensureVisible(findText('그림 제출'));
+    await tester.tap(findText('그림 제출'));
+    await tester.tap(findText('그림 제출'));
     await tester.pumpAndSettle();
-    expect(find.text('그림 설명'), findsOneWidget);
+    await revealText(tester, '그림 설명');
+    expect(findText('그림 설명'), findsOneWidget);
     await tester.tap(find.byTooltip('검사 나가기'));
     await tester.pumpAndSettle();
     await tapText(tester, '계속 검사');
-    expect(find.text('그림 설명'), findsOneWidget);
+    await revealText(tester, '그림 설명');
+    expect(findText('그림 설명'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, '검사 중단'));
     await tester.pumpAndSettle();
-    expect(find.text('선별검사 안내'), findsOneWidget);
+    await revealText(tester, '선별검사 안내');
+    expect(findText('선별검사 안내'), findsOneWidget);
   });
   testWidgets('large text remains scrollable without overflow', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
@@ -337,13 +482,15 @@ void main() {
       const MallangApp(audioFactory: fakeAudioController),
     );
     await tapText(tester, '검사 시작');
-    await tapText(tester, '데모 검사 시작');
+    await tapText(tester, '검사 시작하기');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('새 검사 시작'), findsOneWidget);
+    await revealText(tester, '새 검사 시작');
+    expect(findText('새 검사 시작'), findsOneWidget);
     await tapText(tester, '새 검사 시작');
-    expect(find.text('학습 단계 확인'), findsOneWidget);
+    await revealText(tester, '다 외웠어요');
+    expect(findText('다 외웠어요'), findsOneWidget);
   });
   testWidgets(
     'canvas survives rebuild, cancel cannot submit and redraw resets once',
@@ -355,7 +502,8 @@ void main() {
         ),
       );
       await tapText(tester, '검사 시작');
-      await tapText(tester, '데모 검사 시작');
+      await tapText(tester, '검사 시작하기');
+      await skipCdtPractice(tester);
       FilledButton submit() => tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, '그림 제출'),
       );
@@ -371,13 +519,9 @@ void main() {
           .widget<CdtInputView>(find.byType(CdtInputView))
           .drawing;
       expect(drawing.strokes.single.status, CdtStrokeStatus.cancelled);
-      final scroll = Scrollable.of(tester.element(canvas)).position;
-      final before = scroll.pixels;
+      // 화면에 스크롤이 없다: 그리기가 페이지를 움직일 수 없다.
+      expect(Scrollable.maybeOf(tester.element(canvas)), isNull);
       await drawOnCanvas(tester);
-      expect(
-        scroll.pixels,
-        before,
-      ); // Drawing does not scroll the surrounding page.
       final points = drawing.strokes.last.points;
       tester.platformDispatcher.textScaleFactorTestValue = 1.5;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -387,16 +531,17 @@ void main() {
         same(drawing),
       );
       expect(drawing.strokes.last.points, points);
-      await tester.ensureVisible(find.text('다시 그리기'));
-      await tester.tap(find.text('다시 그리기'));
-      await tester.tap(find.text('다시 그리기'));
+      await tester.ensureVisible(findText('다시 그리기'));
+      await tester.tap(findText('다시 그리기'));
+      await tester.tap(findText('다시 그리기'));
       await tester.pumpAndSettle();
       final fresh = tester
           .widget<CdtInputView>(find.byType(CdtInputView))
           .drawing;
       expect(fresh.attemptId, isNot(drawing.attemptId));
       expect(fresh.strokes, isEmpty);
-      expect(find.text('2 / 6 · Demo protocol'), findsOneWidget);
+      await revealText(tester, '2 / 6 단계');
+      expect(findText('2 / 6 단계'), findsOneWidget);
       expect(submit().onPressed, isNull);
     },
   );
@@ -408,24 +553,26 @@ void main() {
         MallangApp(audioFactory: fakeAudioController, cdtExporter: exporter),
       );
       await tapText(tester, '검사 시작');
-      await tapText(tester, '데모 검사 시작');
+      await tapText(tester, '검사 시작하기');
       await drawOnCanvas(tester);
       await tapText(tester, '그림 제출');
-      expect(
-        find.text('PNG 생성에 실패했습니다. 그림은 유지됩니다. 다시 제출해주세요.'),
-        findsOneWidget,
-      );
-      expect(find.text('시계 그리기 (CDT)'), findsOneWidget);
+      expect(findText('저장하지 못했어요. 그림 제출을 다시 눌러 주세요.'), findsOneWidget);
+      await revealText(tester, '시계 그리기');
+      expect(findText('시계 그리기'), findsOneWidget);
       exporter.fail = false;
       await tapText(tester, '그림 제출');
-      expect(find.text('그림 설명'), findsOneWidget);
-      expect(find.text('그림 수집 완료 · 데모 분석'), findsOneWidget);
+      await revealText(tester, '그림 설명');
+      expect(findText('그림 설명'), findsOneWidget);
+      await revealText(tester, '그림 수집 완료 (개발용 확인)');
+      expect(findText('그림 수집 완료 (개발용 확인)'), findsOneWidget);
       await tapText(tester, '수집한 그림 확인');
-      expect(find.text('PNG · 640 × 640'), findsOneWidget);
+      await revealText(tester, 'PNG · 640 × 640');
+      expect(findText('PNG · 640 × 640'), findsOneWidget);
       expect(find.byType(Image), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('그림 설명'), findsOneWidget);
+      await revealText(tester, '그림 설명');
+      expect(findText('그림 설명'), findsOneWidget);
     },
   );
 }

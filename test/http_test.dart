@@ -19,6 +19,7 @@ import 'package:mallang_brain/features/screening/presentation/audio_capture_cont
 import 'audio_test_support.dart';
 import 'cdt_test_support.dart';
 import 'http_test_support.dart';
+import 'text_finder.dart';
 
 ApiClient clientWith(FakeHttpAdapter adapter) {
   final dio = Dio(BaseOptions(baseUrl: 'http://synthetic/api/v1/'));
@@ -247,10 +248,11 @@ void main() {
         audioFactory: fakeAudioController,
       ),
     );
-    await tester.ensureVisible(find.text('검사 시작'));
-    await tester.tap(find.text('검사 시작'));
+    await tester.ensureVisible(findText('검사 시작'));
+    await tester.tap(findText('검사 시작'));
     await tester.pumpAndSettle();
-    final start = find.widgetWithText(FilledButton, '데모 검사 시작');
+    await revealText(tester, '검사 시작하기');
+    final start = find.widgetWithText(FilledButton, '검사 시작하기');
     expect(tester.widget<FilledButton>(start).onPressed, isNull);
     expect(adapter.requests, isEmpty);
     final checkbox = find.byType(CheckboxListTile);
@@ -260,8 +262,8 @@ void main() {
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pumpAndSettle();
-    expect(find.text('학습 단계 확인'), findsOneWidget);
-    expect(find.text('개발용 시나리오 선택'), findsNothing);
+    expect(findText('다 외웠어요'), findsOneWidget);
+    expect(findText('개발용 시나리오 선택'), findsNothing);
     // After consent only the picture-stimulus GET may run: no user input sent.
     expect(
       adapter.requests.map((r) => '${r.method} ${r.path} ${r.data}'),
@@ -287,4 +289,17 @@ class LeasedModule implements ScreeningModule, SessionRequestLifecycle {
   Future<ScreeningResult> getStatus(String id) => throw UnimplementedError();
   @override
   Future<void> cancel(String id) async {}
+}
+
+/// 스크롤 대신 쪽을 넘기는 화면: [text] 가 보일 때까지 '다음'을 누른다.
+Future<void> revealText(WidgetTester tester, String text) async {
+  for (var i = 0; i < 16 && findText(text).evaluate().isEmpty; i++) {
+    final next = find.widgetWithText(FilledButton, '다음');
+    if (next.evaluate().isEmpty ||
+        tester.widget<FilledButton>(next.first).onPressed == null) {
+      break;
+    }
+    await tester.tap(next.first);
+    await tester.pumpAndSettle();
+  }
 }

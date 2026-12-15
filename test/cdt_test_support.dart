@@ -15,6 +15,8 @@ class ManualCdtClock implements CdtClock {
 }
 
 void drawLine(CdtDrawingController drawing) {
+  // 검사 흐름의 손가락 연습은 motor_check_test 에서 확인한다. 여기서는 건너뛴다.
+  drawing.skipPractice();
   drawing.pointer(event: CdtPointerEvent.down, pointerId: 1, x: 40, y: 80);
   drawing.pointer(event: CdtPointerEvent.move, pointerId: 1, x: 160, y: 80);
   drawing.pointer(event: CdtPointerEvent.up, pointerId: 1, x: 280, y: 80);

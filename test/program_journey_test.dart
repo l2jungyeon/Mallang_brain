@@ -15,6 +15,8 @@ import 'package:mallang_brain/features/programs/preview/quiz_preview_trials.dart
 import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
+import 'text_finder.dart';
+
 class _Clock implements MonotonicClock {
   int now = 0;
   @override
@@ -254,23 +256,64 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('인지 프로그램 목록'), findsNothing);
+      expect(findText('인지 프로그램 목록'), findsNothing);
       await _tap(tester, '시작!');
-      expect(find.text('연습 시작'), findsNothing);
-      expect(find.text('더 쉽게'), findsNothing);
-      expect(find.text('조금 더 어렵게'), findsNothing);
+      expect(findText('연습 시작'), findsNothing);
+      expect(findText('더 쉽게'), findsNothing);
+      expect(findText('조금 더 어렵게'), findsNothing);
       await _tap(tester, '활동 시작');
       for (var i = 0; i < 6; i++) {
         await _tap(tester, '자르기');
-        expect(find.text('더 쉽게'), findsNothing);
-        expect(find.text('조금 더 어렵게'), findsNothing);
+        expect(findText('더 쉽게'), findsNothing);
+        expect(findText('조금 더 어렵게'), findsNothing);
         await _tap(tester, i == 5 ? '활동 결과 보기' : '다음 문제');
       }
       await _tap(tester, '다음 활동');
-      expect(find.text('오늘 활동 완료'), findsOneWidget);
+      // '수준 1 → 1' 목록 대신 말랑이의 짧은 설명(체험 저장소라 정해진 문장).
+      expect(findText('말랑이의 한마디'), findsOneWidget);
+      expect(findTextContaining('가지 활동에서'), findsOneWidget);
+      expect(findTextContaining('수준'), findsNothing);
       expect(repository.loads, 1);
       await _tap(tester, '새 회차 시작');
-      expect(find.text('시작!'), findsOneWidget);
+      expect(findText('시작!'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'showcase button runs one question per type, skips activity summary, keeps regular history untouched',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final history = MemoryProgramHistoryRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: ProgramJourneyScreen(
+            repository: _Repository(),
+            clock: _Clock(),
+            content: _OneType(),
+            history: history,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, '시연용');
+      // 몇 번째 활동인지는 글('시연 1 / 1') 대신 길 지도(2026-11-30).
+      expect(find.bySemanticsLabel('오늘 활동 1개 중 1번째'), findsOneWidget);
+      expect(find.byKey(const ValueKey('roadmap_current')), findsOneWidget);
+      await _tap(tester, '활동 시작');
+      await _tap(tester, '자르기');
+      expect(findText('활동 결과 보기'), findsNothing);
+      await _tap(tester, '시연 결과 보기');
+      expect(findText('활동 완료'), findsNothing);
+      expect(findText('시연 완료!'), findsOneWidget);
+      expect(findText('맞힘 1 · 틀림 0'), findsOneWidget);
+      expect(history.exposures(PreviewKind.analogy), 0);
+      await _tap(tester, '처음으로');
+      expect(findText('시작!'), findsOneWidget);
+      expect(findText('시연용'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -303,7 +346,7 @@ void main() {
         ),
       );
       await _tap(tester, '열기');
-      expect(find.text('시작!'), findsNothing);
+      expect(findText('시작!'), findsNothing);
       repository.fail = false;
       await _tap(tester, '다시 불러오기');
       await _tap(tester, '시작!');
@@ -311,20 +354,20 @@ void main() {
       await tester.tap(find.byTooltip('활동 나가기'));
       await tester.pumpAndSettle();
       await _tap(tester, '화면으로 돌아가기');
-      expect(find.textContaining('테스트 중단'), findsOneWidget);
+      expect(findTextContaining('테스트 중단'), findsOneWidget);
       await _tap(tester, '이 활동 다시 시작');
       await _tap(tester, '활동 시작');
       await tester.tap(find.byTooltip('활동 나가기'));
       await tester.pumpAndSettle();
       await _tap(tester, '중단하기');
-      expect(find.text('열기'), findsOneWidget);
+      expect(findText('열기'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
 }
 
 Future<void> _tap(WidgetTester tester, String label) async {
-  final f = find.text(label);
+  final f = findText(label);
   await tester.ensureVisible(f);
   await tester.tap(f);
   await tester.pumpAndSettle();

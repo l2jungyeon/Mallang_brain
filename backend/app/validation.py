@@ -6,7 +6,8 @@ import struct
 
 from PIL import Image
 
-from .models import Q5_TASK_TYPES, RecallNumbers, TMTNumbers
+from .models import Q5_TASK_TYPES, RecallDetailInput, RecallNumbers, TMTNumbers
+from .recall_detail import analyze_recall_detail
 
 MAX_FILE = 10 * 1024 * 1024
 
@@ -136,14 +137,25 @@ def validate_asset(meta, parts, session, attempt):
     require(meta["attempt_id"] == attempt["client_attempt_id"])
     require(meta["task_type"] == attempt["task_type"] and meta["protocol_id"] == attempt["protocol_id"])
     require(meta["input_status"] == "completed" and meta["steps"] == attempt["steps"])
+    task_type = attempt["task_type"]
+    has_recall_detail = "recall_detail" in meta
+    require(not has_recall_detail or task_type == "delayed_recall")
     if attempt["task_type"] in Q5_TASK_TYPES:
         require(not parts and "cdt_metadata" not in meta and "audio_metadata" not in meta)
-        if attempt["task_type"] == "trail_making_b":
+        if task_type == "trail_making_b":
             numbers = TMTNumbers.model_validate(meta["q5_input"])
-        else:
-            numbers = RecallNumbers.model_validate(meta["q5_input"])
-            require(numbers.recall_status == "aborted" or len(attempt["steps"]) == 2)
-        return {"kind": "numeric", "q5_input": numbers.model_dump()}
+            return {"kind": "numeric", "q5_input": numbers.model_dump()}
+        numbers = RecallNumbers.model_validate(meta["q5_input"])
+        require(numbers.recall_status == "aborted" or len(attempt["steps"]) == 2)
+        received = {"kind": "numeric", "q5_input": numbers.model_dump()}
+        if has_recall_detail:
+            require(numbers.recall_status == "completed" and len(attempt["steps"]) == 2)
+            responses = RecallDetailInput.model_validate(meta["recall_detail"])
+            detail = analyze_recall_detail(attempt["protocol_id"], responses.immediate_response, responses.delayed_response)
+            if (len(detail.immediate.correct_words) == numbers.immediate_recall_correct
+                    and len(detail.delayed.correct_words) == numbers.delayed_recall_correct):
+                received["recall_detail"] = detail
+        return received
     if attempt["task_type"] == "clock_drawing":
         require(set(parts) == {"image", "strokes"} and "audio_metadata" not in meta)
         return validate_cdt(meta["cdt_metadata"], parts["image"], parts["strokes"], attempt)

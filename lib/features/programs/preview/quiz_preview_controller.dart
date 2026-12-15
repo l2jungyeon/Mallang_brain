@@ -287,6 +287,12 @@ class QuizPreviewController extends ChangeNotifier {
     if (_closed || !active) return;
     if (stage != PreviewStage.response || !presented) {
       earlyResponses++;
+      // 단순 반응: 원이 나오기 전에 누르면 틀린 것으로 끝낸다(2026-11-30 사용자 요청).
+      if (spec.kind == PreviewKind.simpleReaction &&
+          const {PreviewStage.rest, PreviewStage.fixation}.contains(stage)) {
+        _record(correct: false, commission: true, early: true);
+        return;
+      }
       notice = '표적이 나온 뒤 반응하세요.';
       notifyListeners();
       return;
@@ -334,6 +340,28 @@ class QuizPreviewController extends ChangeNotifier {
       return;
     }
     _record(responseMs: clock.elapsedMs - _phaseStart);
+  }
+
+  /// 그림 이름 떠올리기: 소리 내어 말한 이름을 적으면 정답과 맞춰 채점한다
+  /// (2026-11-30 사용자 요청). 띄어쓰기·문장부호는 무시하고, 정답 이름이 들어
+  /// 있으면 맞음('바나나예요'도 맞음).
+  void answerName(String text, {int? expectedRevision}) {
+    if (expectedRevision != null && expectedRevision != revision) return;
+    final answer = trial.answerText;
+    if (_closed ||
+        stage != PreviewStage.response ||
+        !presented ||
+        !trial.selfCheck ||
+        answer == null) {
+      return;
+    }
+    String norm(String v) => v.replaceAll(RegExp(r'[\s.,!?~·]'), '');
+    final said = norm(text);
+    if (said.isEmpty) return;
+    _record(
+      correct: said.contains(norm(answer)),
+      responseMs: clock.elapsedMs - _phaseStart,
+    );
   }
 
   void tapGrid(int cell, {int? expectedRevision}) {
@@ -481,7 +509,7 @@ class QuizPreviewController extends ChangeNotifier {
       selectedPeg = null;
     } else if (pegs[peg].length >= towerCapacities[peg]) {
       illegalMoves++;
-      notice = '이 기둥은 가득 찼습니다. 다른 기둥을 선택하세요.';
+      notice = '기둥이 가득 찼어요.\n다른 기둥을 고르세요.';
     } else {
       pegs[peg].add(pegs[selectedPeg!].removeLast());
       selectedPeg = null;
@@ -509,8 +537,9 @@ class QuizPreviewController extends ChangeNotifier {
     bool commission = false,
     bool lureFalseAlarm = false,
     PreviewResponseStatus status = PreviewResponseStatus.answered,
+    bool early = false,
   }) {
-    if (stage != PreviewStage.response) return;
+    if (stage != PreviewStage.response && !early) return;
     _observations.add(
       PreviewObservation(
         trial: index + 1,

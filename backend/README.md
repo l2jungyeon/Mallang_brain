@@ -1,77 +1,41 @@
-# FastAPI 개발 서버 · Mock 분석과 OpenAI 가이드라인
+# FastAPI 개발 서버 · 검사 분석과 가이드라인
 
-2026-10-30 사용자 선택 8C로 **실제 OpenAI 요청은 보류**한다. 아래 실호출·인증·네트워크 진단 명령은 재개 후 참고이며 지금 실행하지 않는다. 현재 검증/시연은 `GUIDELINE_MODE=mock`과 합성 provider를 사용한다. 코드 구현과 실제 생성 성공은 구분한다. 선택 1A에 따라 문항은 앱 번들로 공급하고, 일반 사용자 로그인·개인 기록 DB·관리자 웹·외부 운영 배포는 현재 개발 범위에 넣지 않는다. [확정표](../project_resources/development_plan/00_DECISIONS.md).
+LLM 가이드라인은 **AWS Bedrock의 Claude만** 사용한다(2026-11-21, OpenAI 경로 삭제). 기본 `GUIDELINE_MODE=mock`은 고정 설명이며 외부 호출이 없다.
 
-HTTP/multipart로 입력 형식을 검증하고 fixture 결과를 반환한다. analysis_mode는 항상 mock이다. 선택적으로 OpenAI API가 이 Mock 상태를 설명하는 가이드라인을 생성한다. 실제 선별 모델·ASR·DB·로그인은 없다. 퀴즈 실행은 Flutter에서 별도 회차로 진행한다.
+HTTP로 입력을 검증한다. 기본은 Mock이고 `REAL_ANALYZERS` 설정에 따라 CDT·음성 분석을 실행한다. Q5는 값에 `tmt_recall`을 명시해야 활성화되며 `all` 단독으로는 켜지지 않는다. TMT-B와 즉시·지연 회상 수치는 `metadata.q5_input`으로 보내며, 통합 결과는 `q5_result`로 제공한다. 사용자 활동은 Flutter에서 진행한다. [EC2 실행과 포트 포워딩](../project_resources/docs/11_E2E_TEST_PLAN.md#8-aws-ec2-개발-서버-검증)
 
-## AWS Bedrock(Claude) 가이드라인 — 2026-11-20
+## 영역 판정 규칙 — screening_rules_v1 (2026-11-21)
 
-`GUIDELINE_MODE=bedrock` 이면 `backend/app/guideline_bedrock.py` 가 Anthropic SDK(`anthropic[bedrock]`, `AnthropicBedrockMantle`)로 Amazon Bedrock 의 Claude 를 부른다. 기본 모델 `anthropic.claude-opus-5-5`, 거절·권한 오류·모델 없음이면 `BEDROCK_FALLBACK_MODEL`(기본 `anthropic.claude-opus-4-8`)로 한 번 더. 지역 `AWS_REGION`(기본 `ap-northeast-2`).
+`backend/app/domain_rules.py`가 실제 입력(모델 결과, 앱이 잰 TMT-B·회상 수치)으로 영역 수준을 정한다: 시계 그리기 모델 점수 0–1 추가 확인 권장·2–3 연습 권장(NHATS), 즉시+지연 회상 합계 ≤3 추가 확인 권장(NHATS), TMT-B 300초 미완료 추가 확인 권장(ADNI), Q5 양성 연습 권장. 음성 모델은 판정하지 않고 `reference_only`. Mock 행은 판정하지 않는다. 근거·한계: [11_DOMAIN_RULES.md](../project_resources/development_plan/11_DOMAIN_RULES.md).
+
+## AWS Bedrock(Claude) 가이드라인
+
+팀원용 사용 안내(비용·끄는 법·테스트·오류 코드): [14_LLM_GUIDELINE](../project_resources/docs/14_LLM_GUIDELINE.md).
+
+`GUIDELINE_MODE=bedrock` 이면 `backend/app/guideline_bedrock.py` 가 Anthropic SDK(`anthropic[bedrock]`, `AsyncAnthropicBedrockMantle`)로 Amazon Bedrock 의 Claude 를 부른다. 기본 모델 `anthropic.claude-opus-5-5`, 거절·권한 오류·모델 없음이면 `BEDROCK_FALLBACK_MODEL`(기본 `anthropic.claude-opus-4-8`)로 한 번 더 시도한다. Structured Outputs(JSON schema)와 `effort=low`를 쓴다.
 
 - 패키지: `backend/requirements-llm.txt` (`anthropic[bedrock]`).
 - 자격 증명은 코드·저장소에 두지 않는다. SDK 가 서버의 AWS 자격 증명 체인(EC2 역할 등) 또는 `AWS_BEARER_TOKEN_BEDROCK`(Bedrock API 키)을 찾는다.
-- 서버 실행 설정은 `backend/.env`(git 제외)에 둔다. 팀 도구 `mserve`·`mweb` 이 이 파일을 읽는다. uvicorn 을 직접 띄울 때는 환경변수로 넣는다.
-- LLM 입력은 `approved_snapshot()` 의 허용 목록뿐이다: 검사별 상태와 출처(`model`/`mock`/`not_submitted`=건너뜀), 정수 척도 점수(`POINT_SCALES`, 현재 CDT 0–5), 고정 한계 문구(`FLAG_NOTES`), 영역 평가 근거, TMT-B·회상 묶음(Q5)의 추가 확인 권고 여부. 확률형 출력(음성 p, Q5 score)·ID·원본은 보내지 않는다.
-- 출력 검증: 데이터에 없는 숫자 금지, 예시(mock) 항목엔 예시, 하지 않은 검사·미평가 영역엔 미평가, 진단·질병명 등 금지어.
-- 확인: `GUIDELINE_MODE=bedrock backend/.venv/bin/python -m backend.check_guideline` (합성 미평가 상태로 한 번 호출). 2026-11-20 현재 서버 IAM 역할은 Bedrock 이 명시적으로 거부돼 `LLM_PERMISSION_ERROR`.
+- 서버 실행 설정은 `backend/.env`(git 제외)에 둔다. `mserve`·`mweb` 이 이 파일을 읽는다. uvicorn 을 직접 띄울 때는 `set -a; . backend/.env; set +a` 후 실행한다.
+- LLM 입력은 `approved_snapshot()` 의 허용 목록뿐이다: 검사별 상태와 출처(`model`/`mock`/`measured`/`not_submitted`), 정수 척도 점수(`POINT_SCALES`, 현재 CDT 0–5), 고정 한계 문구(`FLAG_NOTES`), 영역 상태·근거(`model`/`measured`/`mock`)·권장 단계(`follow_up`/`practice`/`none`), Q5 추가 확인 권고 여부, 앱이 잰 선 잇기(걸린 시간·순서 실수·못 이은 동그라미)·회상(바로/나중에 떠올린 개수) 값(`measures`, 2026-11-24). 실제로 채점된 CDT가 있으면 사용자가 그린 시계 그림(640×640 PNG)을 이미지로 함께 보내 `drawing_note`(그림 이야기)를 받는다(판정 보류·예시는 보내지 않음, 끄려면 `GUIDELINE_SEND_DRAWING=0`). 음성·전사문·회상 단어·확률·ID는 보내지 않는다. 프롬프트 `result_guideline_ko_v4`.
+- 출력 검증: 데이터에 없는 숫자 금지(그림 설명은 시계 숫자 1~12 추가 허용, 쓸 수 있는 숫자는 요청에 함께 적어 보냄), 예시(mock) 항목엔 예시, 하지 않은 검사·미평가 영역엔 미평가, 진단·질병명 등 금지어("진단이 아니에요" 같은 부정 표현은 허용). 걸린 이유는 `guideline_check_failed field=… banned=… numbers=…`로만 기록(문장 내용은 기록하지 않음).
+- 모델(게이트웨이, 2026-11-24): 기본 `bedrock-haiku`(약 5초, 그림 포함 약 10~13초) → 형식·검증 실패·연결/5xx 오류면 `bedrock-claude-sonnet-5`. 일부 게이트웨이 모델이 JSON을 ```json 블록으로 감싸 보내는 것도 받는다.
+- 한 job당 자동 생성 한 번, 수동 재시도는 Idempotency-Key로 중복을 막고 최초 포함 최대 3회.
+- 확인: `set -a; . backend/.env; set +a; backend/.venv/bin/python -m backend.check_guideline` (합성 미평가 상태로 한 번 호출, 자격 증명 값은 출력하지 않음).
+- **수업용 게이트웨이 (2026-11-21 기본 설정)**: `LLM_GATEWAY_URL=https://bedrock.nxtcloud.kr`이 있으면 AWS 자격 증명 대신 NxtCloud LLM 게이트웨이(Bedrock 중계, Anthropic 호환)로 같은 요청을 보낸다. 키는 `LLM_API_KEY`(sk-…, `backend/.env`에만). 모델은 게이트웨이 별칭 `bedrock-claude-opus-5` → 거절(400/403)·거부 시 `bedrock-claude-opus-4-8`. 키로 열린 Claude 별칭(11-21 확인): opus-5, opus-4-8, sonnet-5, haiku(5.5). `claude-…` 원래 이름은 403. 422(한도 소진)는 `LLM_QUOTA_EXHAUSTED`. 키가 없으면 `LLM_NOT_CONFIGURED`이고 요청을 보내지 않는다.
+- 11-21 확인: 게이트웨이로 `bedrock-claude-opus-5` 생성·검증 통과(약 13초). 결과 한 번에 Opus 5 기준 대략 몇 센트가 키 주인 한도에서 빠진다. `mserve`·`mweb`도 `backend/.env`를 읽으므로 LLM이 필요 없을 때는 `GUIDELINE_MODE=mock`을 앞에 붙여 실행한다.
+- **AWS 직접 연결은 안 됨**: 서버 역할 `SafeRole-inha-capstone-18`이 Bedrock(Mantle·InvokeModel·모델 목록) 전부 `403 AccessDenied`. 해결은 둘 중 하나 — (1) 관리자가 이 역할에 Bedrock 호출 권한(`bedrock:InvokeModel` 등, Mantle 엔드포인트 권한 포함)을 붙이거나, (2) Bedrock 콘솔에서 API 키를 발급해 `backend/.env`에 `AWS_BEARER_TOKEN_BEDROCK=…`로 넣는다(git 제외 파일, 채팅·문서에 값 금지).
 
-## OpenAI 가이드라인 연결
-
-### 실패 원인 확인
-
-앱 결과의 오류 코드를 확인한다. 기존 앱은 서로 다른 실패를 같은 문구로 표시했으므로 Flutter Hot Reload 후 현재 결과를 확인할 수 있다. 아래의 세분화된 HTTP 오류 분류는 서버 재시작 후 적용한다. 키를 설정한 서버 터미널에서 재시작하며 키 값이나 원본 요청/응답을 공유하지 않는다.
-
-| 코드 | 의미·조치 |
+| 오류 코드 | 의미·조치 |
 |---|---|
-| LLM_AUTH_ERROR / LLM_PERMISSION_ERROR | 유효한 새 키·프로젝트/API 권한 확인 |
-| LLM_QUOTA_EXHAUSTED | API 잔액·결제·프로젝트/조직 사용 한도 확인. 반복 재시도로 해결되지 않음 |
-| LLM_RATE_LIMIT | 일시적인 요청 제한. 기다린 뒤 제한된 재시도 |
-| LLM_MODEL_UNAVAILABLE / LLM_REQUEST_ERROR | 모델 접근 가능 여부 또는 요청 형식 확인 |
-| LLM_TIMEOUT / LLM_CONNECTION_ERROR / LLM_PROVIDER_ERROR | 제한 시간·서버→OpenAI 네트워크·제공업체 실패 확인 |
-| LLM_INCOMPLETE / LLM_REFUSED | 답변 미완성·생성 거절. 출력 예산/모델 설정 확인 |
-| LLM_INVALID_OUTPUT / LLM_FACT_MISMATCH / LLM_UNSAFE_OUTPUT | 반환된 설명이 형식·검사 상태·표현 검증에서 거부됨. 실제 원인을 확인한 뒤 검증/프롬프트를 보완하며 임의로 검증을 끄지 않음 |
-
-OpenAI 공식 [오류 코드 안내](https://developers.openai.com/api/docs/guides/error-codes)에 따라 429의 일시 제한과 잔액/한도를 구분한다. 서버가 OpenAI 모드라는 사실만으로 개별 생성 성공을 뜻하지 않는다. tool shell의 환경변수와 사용자가 실행한 서버 터미널의 환경변수도 서로 다르다.
-
-### 설정과 실행
-
-프로젝트 루트의 서버용 PowerShell에서 설정한다. 기존 venv를 그대로 사용하며 새 OpenAI SDK 의존성은 없다. 아래 모델은 Structured Outputs 문서의 지원 모델 예시이며 실제 계정의 접근 가능 여부는 별도다. 모델은 환경변수로 바꿀 수 있다. 키를 채팅·Flutter·dart-define·저장소에 넣지 않는다.
-
-```powershell
-$openaiSecret = Read-Host 'OpenAI API 키' -AsSecureString
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', $openaiSecret).Password
-$env:OPENAI_MODEL = 'gpt-4o-mini'
-$env:GUIDELINE_MODE = 'openai'
-backend/.venv/Scripts/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log --log-level warning
-```
-
-별도 앱 터미널에서 다음을 실행한다. 실행 중인 이전 서버/앱은 먼저 종료하고 재실행한다.
-
-```powershell
-flutter run -d emulator-5554 --dart-define=ANALYSIS_MODE=http --dart-define=API_BASE_URL=http://10.0.2.2:8000
-```
-
-검사 결과가 먼저 표시되고 가이드라인 생성 상태가 갱신된다. 성공 시 **OpenAI 생성 가이드라인 · 입력은 Mock 데모 결과**가 보인다. 키/모델이 없으면 LLM_NOT_CONFIGURED, 인증/요청 제한/시간초과/거절/응답 검증 실패는 별도 안전 코드와 정적 안내로 남긴다. 가이드라인만 재시도하며 검사 업로드·점수는 재생성하지 않는다.
-
-기본 GUIDELINE_MODE=mock은 고정 예시를 사용하며 외부 호출이 없다. Flutter ANALYSIS_MODE=mock도 서버에 연결하지 않는다. [.env.example](.env.example)은 설정 이름 참고용이며 자동 로드하지 않는다. 설정 변경은 서버 재시작이 필요하고 기존 메모리 세션은 복원되지 않는다.
-
-OpenAI에는 검사 종류/상태와 영역 ID/상태만 보낸다. 세션/사용자 ID·그림·음성·전사·입력 파일·원문 문항·API 키는 입력 JSON에서 제외한다. 공식 [Responses API/Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)의 strict JSON Schema와 store=false를 사용하고 서버에서 ID·미평가·길이·금지 표현을 추가 검증한다. store=false를 제공업체의 완전 무보관 보장으로 해석하지 않는다. 이런 검사는 임상 검증이나 모든 표현의 의미적 안전 보장이 아니다.
-
-한 job당 자동 생성 한 번, 동시 조회는 같은 작업을 사용한다. 수동 재시도는 Idempotency-Key로 중복을 막고 최초 포함 최대 3회다. 한 요청은 약 42초 이내 제한하며 외부 HTTP를 자동 재시도하지 않는다. 취소/세션 삭제/TTL/서버 종료 시 진행 중인 로컬 요청을 취소한다. 이미 제공업체가 수신한 요청의 원격 취소나 과금 취소는 보장하지 않는다. API 사용 비용은 해당 OpenAI 계정에 발생한다.
+| LLM_NOT_CONFIGURED | 모델 설정 또는 자격 증명 없음 |
+| LLM_PERMISSION_ERROR / LLM_AUTH_ERROR | IAM 권한 또는 Bedrock API 키 확인 |
+| LLM_MODEL_UNAVAILABLE | 해당 리전·계정에서 모델 미제공 |
+| LLM_RATE_LIMIT / LLM_TIMEOUT / LLM_CONNECTION_ERROR / LLM_PROVIDER_ERROR | 일시 제한·시간 초과·네트워크·제공자 오류 |
+| LLM_INCOMPLETE / LLM_REFUSED | 답변 미완성·생성 거절 |
+| LLM_INVALID_OUTPUT / LLM_FACT_MISMATCH / LLM_UNSAFE_OUTPUT | 생성된 설명이 형식·검사 상태·표현 검증에서 거부됨. 검증을 끄지 않고 원인을 고친다 |
 
 ## 실행 · 프로젝트 루트 PowerShell
-
-### LLM_REQUEST_ERROR 진단
-
-키 없는 두 경로가 JSON 401이면 기본 연결은 동작한다. 그다음 `backend/.venv/Scripts/python -m backend.check_guideline --auth-only`로 같은 터미널의 키를 사용한 읽기 전용 GET models를 한 번 확인한다. 생성 비용은 없으며 키/모델 목록/응답 원문은 출력하지 않는다. 200은 모델 목록 조회 인증 성공이며 특정 모델의 생성 권한까지 보장하지 않는다. 401은 키 인증 실패, 403은 권한 제한일 수 있다. 인증 요청만 400/non_json이면 인증 헤더와 네트워크 필터를 추가 확인한다. key_shape는 실제 유효성 검증이 아니라 공백/비ASCII 및 키 접두사 중복의 형태 확인이다. 반복 접두사가 true이면 키를 이어 붙이지 않았는지 확인한다. 키 값은 공유하지 않는다.
-
-`reason=non_json`은 응답 본문을 JSON으로 해석하지 못했다는 뜻이며 OpenAI 자체 오류인지 중간 네트워크 응답인지 확정할 수 없다. 먼저 `backend/.venv/Scripts/python -m backend.check_guideline --network-only`로 사용자 터미널의 경로를 확인한다. 이 옵션은 키를 읽거나 전송하지 않으며 생성 호출/비용이 없다. 프록시·인증서 환경변수의 존재 여부만 출력하고 GET models/POST responses에 인증 없는 요청을 보낸다. JSON 401이면 인증 없는 요청에 대한 정상적인 API 응답이다. 400 non_json이 계속되면 VPN/프록시/보안 게이트웨이 등 경로를 점검하되 TLS 검증을 끄거나 보안 설정을 임의로 우회하지 않는다. 이 확인이 성공해도 실제 키·유료 생성 성공을 보장하지 않는다.
-
-앱 검사를 반복하지 않고 확인하려면 키/모델을 설정한 터미널에서 `backend/.venv/Scripts/python -m backend.check_guideline`을 실행한다. 서버가 터미널을 점유 중이면 Ctrl+C 후 실행할 수 있다. 이 명령은 고정된 미평가 데모 상태로 실제 OpenAI 요청을 **한 번** 보내며 API 사용 비용이 발생할 수 있다. 사용자 검사 파일을 읽지 않고 원문 응답/생성문/키를 출력하지 않는다. `guideline_check` 결과와 실패 시 `guideline_provider_rejected` 한 줄만 출력한다. 자동 재시도는 없다. 서버 재시작이나 새 검사 없이 최신 코드로 진단할 수 있다.
-
-진단 로그의 `reason`은 오류 메시지의 고정 패턴을 로컬에서 분류한 힌트다. `schema_rejected`, `unsupported_parameter`, `unsupported_value`, `model_access`, `organization_verification`, `region_restriction`, `quota_or_billing`, `invalid_key`, `context_length`, `invalid_request_format` 등을 표시한다. `non_json`/`unexpected_json`은 응답 형식이 예상과 다르다는 뜻이며 `unclassified`는 아직 원인을 모른다는 뜻이다. 이 힌트를 확정 원인으로 간주하지 않으며 원문은 기록하지 않는다.
-
-이 코드는 제공업체 HTTP 400을 뜻하며 코드만으로 원인을 확정할 수 없다. 서버는 경고 수준에서 `guideline_provider_rejected http_status=400 code=… param=…` 한 줄을 출력한다. code/param은 코드에 정의한 허용 목록만 출력하고 나머지는 `other`로 대체한다. 제공업체 message·요청/응답 원문·키·사용자 입력은 출력하지 않는다. 예를 들어 `code=invalid_json_schema param=text.format.schema`라면 출력 스키마를 확인한다. `other`는 상세 원인이 확인되지 않았다는 뜻이다.
 
 변경된 Python 코드는 Flutter Hot Reload로 반영되지 않는다. 기존 서버를 Ctrl+C로 종료하고 환경변수가 설정된 같은 터미널에서 재시작한 뒤 새 검사로 확인한다. 서버 재시작은 기존 메모리 세션을 삭제한다. 실패 시 위 진단 한 줄만 공유하며 API 키나 원문을 공유하지 않는다. 자동 재시도나 모델 변경으로 요청 오류를 숨기지 않는다.
 

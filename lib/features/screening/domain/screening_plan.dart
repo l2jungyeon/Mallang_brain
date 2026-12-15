@@ -22,13 +22,13 @@ class ScreeningPlan {
     required this.id,
     required this.steps,
     this.demoOnly = false,
-    this.allowPlaceholderSteps = false,
+    this.collectsQ5 = false,
     this.delayProtocol = const DelayProtocol(),
   });
   final String id;
   final List<ScreeningStep> steps;
   final bool demoOnly;
-  final bool allowPlaceholderSteps;
+  final bool collectsQ5;
   final DelayProtocol delayProtocol;
   Set<ScreeningTaskType> get taskTypes => steps.map((s) => s.taskType).toSet();
   int get taskCount => taskTypes.length;
@@ -38,49 +38,37 @@ class ScreeningCapability {
   const ScreeningCapability({
     required this.taskType,
     required this.phases,
-    required this.inputReady,
-    required this.analysisReady,
-    this.placeholder = false,
+    this.requiresQ5Collection = false,
   });
   final ScreeningTaskType taskType;
   final Set<ScreeningPhase> phases;
-  final bool inputReady;
-  final bool analysisReady;
-  final bool placeholder;
+
+  /// TMT-B·회상은 앱에서 Q5 수치만 수집하므로 Q5 수집 계획에서만 실행한다.
+  final bool requiresQ5Collection;
 }
 
 const screeningCapabilities = <ScreeningCapability>[
   ScreeningCapability(
     taskType: ScreeningTaskType.clockDrawing,
     phases: {ScreeningPhase.single},
-    inputReady: true,
-    analysisReady: true,
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.pictureDescription,
-    placeholder: false,
     phases: {ScreeningPhase.single},
-    inputReady: true,
-    analysisReady: true,
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.semanticFluency,
-    placeholder: false,
     phases: {ScreeningPhase.single},
-    inputReady: true,
-    analysisReady: true,
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.trailMakingB,
-    phases: {},
-    inputReady: false,
-    analysisReady: false,
+    phases: {ScreeningPhase.single},
+    requiresQ5Collection: true,
   ),
   ScreeningCapability(
     taskType: ScreeningTaskType.delayedRecall,
-    phases: {},
-    inputReady: false,
-    analysisReady: false,
+    phases: {ScreeningPhase.learning, ScreeningPhase.recall},
+    requiresQ5Collection: true,
   ),
 ];
 
@@ -94,6 +82,9 @@ class ScreeningPlanValidation {
 ScreeningPlanValidation validateScreeningPlan(ScreeningPlan plan) {
   final errors = <String>[];
   if (plan.steps.isEmpty) errors.add('Empty plan');
+  if (plan.collectsQ5 && !plan.demoOnly) {
+    errors.add('Q5 collection requires a demo plan');
+  }
   errors.addAll(validateStructure(plan));
   final ids = <String>{};
   for (final step in plan.steps) {
@@ -101,22 +92,11 @@ ScreeningPlanValidation validateScreeningPlan(ScreeningPlan plan) {
     final capability = screeningCapabilities.firstWhere(
       (c) => c.taskType == step.taskType,
     );
-    final placeholderAllowed =
-        plan.demoOnly &&
-        plan.allowPlaceholderSteps &&
-        ((step.taskType == ScreeningTaskType.trailMakingB &&
-                step.phase == ScreeningPhase.single) ||
-            (step.taskType == ScreeningTaskType.delayedRecall &&
-                {
-                  ScreeningPhase.learning,
-                  ScreeningPhase.recall,
-                }.contains(step.phase)));
-    if (!capability.phases.contains(step.phase) && !placeholderAllowed) {
+    if (!capability.phases.contains(step.phase)) {
       errors.add('${step.taskType.id} ${step.phase.name} 입력 미구현');
     }
-    if ((!capability.inputReady || !capability.analysisReady) &&
-        !placeholderAllowed) {
-      errors.add('${step.taskType.id} capability 미지원');
+    if (capability.requiresQ5Collection && !plan.collectsQ5) {
+      errors.add('${step.taskType.id} Q5 수집 계획 필요');
     }
     if (step.phase == ScreeningPhase.recall && step.requires.isEmpty) {
       errors.add('회상 단계에는 학습 선행 조건이 필요합니다');
@@ -359,7 +339,7 @@ const defaultScreeningPlan = ScreeningPlan(
       stepId: 'cdt',
       taskType: ScreeningTaskType.clockDrawing,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_cdt_v1',
+      protocolId: 'cdt_1110_v1',
     ),
     ScreeningStep(
       stepId: 'picture_description',
@@ -390,7 +370,7 @@ const fiveTaskStructurePlan = ScreeningPlan(
       stepId: 'cdt',
       taskType: ScreeningTaskType.clockDrawing,
       phase: ScreeningPhase.single,
-      protocolId: 'demo_cdt_v1',
+      protocolId: 'cdt_1110_v1',
     ),
     ScreeningStep(
       stepId: 'picture_description',
@@ -420,10 +400,10 @@ const fiveTaskStructurePlan = ScreeningPlan(
   ],
 );
 
-final fiveTaskRuntimePlan = ScreeningPlan(
-  id: 'demo_five_tasks_runtime_v1',
+final fiveTaskQ5DemoPlan = ScreeningPlan(
+  id: 'demo_five_tasks_q5_v1',
   demoOnly: true,
-  allowPlaceholderSteps: true,
+  collectsQ5: true,
   steps: fiveTaskStructurePlan.steps,
 );
 

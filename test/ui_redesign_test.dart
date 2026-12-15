@@ -18,6 +18,7 @@ import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'audio_test_support.dart';
 import 'cdt_test_support.dart';
 import 'widget_test.dart' as flow;
+import 'text_finder.dart';
 
 ScreeningResult fixtureResult() => ScreeningResult.fromJson(
   jsonDecode(File('assets/mock/screening_completed.json').readAsStringSync())
@@ -97,7 +98,7 @@ void main() {
         home: const PageLayout(title: title, children: []),
       ),
     );
-    final finder = find.text(title);
+    final finder = findText(title);
     final paragraph = tester.renderObject<RenderParagraph>(finder);
     expect(paragraph.textScaler.scale(20), 40);
     final lines = paragraph.getBoxesForSelection(
@@ -113,7 +114,7 @@ void main() {
   });
 
   testWidgets(
-    'program before screening opens the actual six-step instructions',
+    'home before screening has no program button; start opens six steps',
     (tester) async {
       smallScreen(tester);
       await tester.pumpWidget(
@@ -122,24 +123,36 @@ void main() {
           cdtExporter: FakeCdtExporter(flow.cdtPng),
         ),
       );
-      await flow.tapText(tester, '인지 건강 프로그램');
-      expect(find.text('선별검사 안내'), findsOneWidget);
+      expect(findText('인지 건강 프로그램'), findsNothing);
+      expect(find.byType(OutlinedButton), findsNothing);
+      await flow.tapText(tester, '검사 시작');
+      await flow.revealText(tester, '선별검사 안내');
+      expect(findText('선별검사 안내'), findsOneWidget);
       expect(find.byType(ProgramJourneyScreen), findsNothing);
-      expect(find.text('5개 검사 · 6개 진행 단계'), findsOneWidget);
-      await tester.ensureVisible(find.text('데모 검사 시작'));
-      await tester.tap(find.text('데모 검사 시작'));
+      await flow.revealText(tester, '6단계로 진행해요');
+      expect(findText('6단계로 진행해요'), findsOneWidget);
+      await flow.revealText(tester, '검사 시작하기');
+      await tester.ensureVisible(findText('검사 시작하기'));
+      await tester.tap(findText('검사 시작하기'));
       await tester.pumpAndSettle();
-      expect(find.text('1 / 6 · Demo protocol'), findsOneWidget);
-      expect(find.text('미평가 · 실제 입력 없음'), findsOneWidget);
-      await flow.tapText(tester, '학습 단계 확인');
-      expect(find.text('2 / 6 · Demo protocol'), findsOneWidget);
+      await flow.revealText(tester, '1 / 6 단계');
+      expect(findText('1 / 6 단계'), findsOneWidget);
+      await flow.revealText(tester, '단어를 한 번씩 읽고 기억해 주세요.');
+      expect(findText('단어를 한 번씩 읽고 기억해 주세요.'), findsOneWidget);
+      await flow.tapText(tester, '다 외웠어요');
+      await flow.revealText(tester, '방금 본 단어 떠올리기');
+      expect(findText('방금 본 단어 떠올리기'), findsOneWidget);
+      await flow.tapText(tester, '기억나는 단어 없음');
+      await flow.revealText(tester, '2 / 6 단계');
+      expect(findText('2 / 6 단계'), findsOneWidget);
       await flow.drawOnCanvas(tester);
       await flow.tapText(tester, '그림 제출');
       await flow.tapText(tester, '녹음 시작');
       await flow.tapText(tester, '녹음 정지');
-      await flow.tapText(tester, '녹음 확인');
+      await flow.tapText(tester, '다시 듣기');
       await flow.tapText(tester, '녹음 제출');
-      expect(find.text('4 / 6 · Demo protocol'), findsOneWidget);
+      await flow.revealText(tester, '4 / 6 단계');
+      expect(findText('4 / 6 단계'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
@@ -165,7 +178,7 @@ void main() {
       await flow.tapText(tester, '돌아가기');
       await flow.tapText(tester, '홈으로');
       await flow.tapText(tester, '검사 시작');
-      await flow.tapText(tester, '데모 검사 시작');
+      await flow.tapText(tester, '검사 시작하기');
       await tester.tap(find.byTooltip('검사 나가기'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, '검사 중단'));
@@ -181,9 +194,10 @@ void main() {
       expect(resumed.history!.level(activity.kind), 1);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
+      // 새 앱(결과 없음)의 홈에는 프로그램 버튼이 없다.
       await tester.pumpWidget(const MallangApp());
-      await flow.tapText(tester, '인지 건강 프로그램');
-      expect(find.text('선별검사 안내'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(findText('인지 건강 프로그램'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -193,7 +207,8 @@ void main() {
     (tester) async {
       smallScreen(tester);
       await flow.completeFlow(tester, scenario: '부분 결과 데모');
-      expect(find.text('의미 유창성 (SFT) · 평가 불가 · 데이터 부족'), findsOneWidget);
+      await flow.revealText(tester, '동물 이름 말하기 · 평가 불가 · 데이터 부족');
+      expect(findText('동물 이름 말하기 · 평가 불가 · 데이터 부족'), findsOneWidget);
       await flow.tapText(tester, '인지 건강 프로그램 시작!');
       await flow.tapText(tester, '시작!');
       await flow.tapText(tester, '활동 시작');
@@ -263,7 +278,7 @@ void main() {
     await flow.tapText(tester, '그림 제출');
     await flow.recordAndSubmit(tester);
     await flow.recordAndSubmit(tester);
-    await tester.ensureVisible(find.text('데모 결과 · 실제 분석 아님'));
+    await tester.ensureVisible(findText('데모 결과 · 실제 분석 아님'));
     await tester.pumpAndSettle();
     await example(tester, 'result');
     await tester.pumpWidget(

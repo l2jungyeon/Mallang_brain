@@ -16,6 +16,7 @@ import 'package:mallang_brain/features/screening/domain/models.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
 import 'training_test_support.dart';
+import 'text_finder.dart';
 
 class ProgramClock implements MonotonicClock {
   int now = 0;
@@ -85,6 +86,91 @@ void response(QuizPreviewController c, ProgramClock clock) {
   }
   expect(c.stage, PreviewStage.response);
   c.acknowledgeFrame(c.revision);
+}
+
+/// 세션의 모든 블록을 실제 컨트롤러로 정답 처리하며 끝까지 진행한다.
+void runSessionToEnd(AdaptiveProgramSession s, ProgramClock clock) {
+  while (!s.completed) {
+    final a = s.block.activity;
+    final c = QuizPreviewController(
+      a.spec,
+      clock: clock,
+      suppliedTrials: s.trials,
+      nextTrial: s.makeTrial,
+      onObservation: s.observe,
+      onLearningTrialCompleted: s.learnedTrial,
+      onResponsePresented: s.responsePresented,
+      protocol: const PreviewProtocol(
+        limitGeneralResponses: false,
+        responseMs: 12000,
+      ),
+    );
+    c.start();
+    for (
+      var guard = 0;
+      guard < 1000 && c.stage != PreviewStage.completed;
+      guard++
+    ) {
+      if (c.stage == PreviewStage.ready) c.start();
+      if (c.stage == PreviewStage.feedback) {
+        c.next();
+        continue;
+      }
+      c.acknowledgeFrame(c.revision);
+      if (c.stage != PreviewStage.response) {
+        if (c.stage == PreviewStage.learning && c.trial.manualLearning) {
+          c.completeStudy();
+        } else if (a.kind == PreviewKind.matrixRotation &&
+            c.stage == PreviewStage.learning) {
+          c.completePatternLearning();
+        } else {
+          clock.now += 4000;
+          c.tick();
+        }
+        continue;
+      }
+      if (completeAddedTraining(c)) {
+        // Interactive new types must meet their real completion conditions.
+      } else if (a.kind == PreviewKind.freeRecall) {
+        c.recall(c.trial.learning.join(' '));
+      } else if (a.kind == PreviewKind.pairedRecall) {
+        c.recall(c.trial.answerText!);
+      } else if (a.kind == PreviewKind.corsi) {
+        for (final p in c.expectedSequence) {
+          c.tapPosition(p);
+        }
+      } else if (a.kind == PreviewKind.tower) {
+        var solved = false;
+        for (var from = 0; from < 3 && !solved; from++) {
+          for (var to = 0; to < 3 && !solved; to++) {
+            if (from == to ||
+                c.pegs[from].isEmpty ||
+                c.pegs[to].length >= towerCapacities[to]) {
+              continue;
+            }
+            final next = [
+              for (final p in c.pegs) [...p],
+            ];
+            next[to].add(next[from].removeLast());
+            if (jsonEncode(next) == jsonEncode(c.trial.goal)) {
+              c.tapPeg(from);
+              c.tapPeg(to);
+              solved = true;
+            }
+          }
+        }
+        expect(solved, true);
+      } else if (c.trial.go) {
+        c.choose(c.trial.answer!);
+      } else {
+        clock.now += 12000;
+        c.tick();
+      }
+    }
+    expect(c.stage, PreviewStage.completed, reason: a.id);
+    c.dispose();
+    s.finishBlock();
+  }
 }
 
 void main() {
@@ -219,87 +305,7 @@ void main() {
       clock: clock,
     );
     addTearDown(s.dispose);
-    while (!s.completed) {
-      final a = s.block.activity;
-      final c = QuizPreviewController(
-        a.spec,
-        clock: clock,
-        suppliedTrials: s.trials,
-        nextTrial: s.makeTrial,
-        onObservation: s.observe,
-        onLearningTrialCompleted: s.learnedTrial,
-        onResponsePresented: s.responsePresented,
-        protocol: const PreviewProtocol(
-          limitGeneralResponses: false,
-          responseMs: 12000,
-        ),
-      );
-      c.start();
-      for (
-        var guard = 0;
-        guard < 1000 && c.stage != PreviewStage.completed;
-        guard++
-      ) {
-        if (c.stage == PreviewStage.ready) c.start();
-        if (c.stage == PreviewStage.feedback) {
-          c.next();
-          continue;
-        }
-        c.acknowledgeFrame(c.revision);
-        if (c.stage != PreviewStage.response) {
-          if (c.stage == PreviewStage.learning && c.trial.manualLearning) {
-            c.completeStudy();
-          } else if (a.kind == PreviewKind.matrixRotation &&
-              c.stage == PreviewStage.learning) {
-            c.completePatternLearning();
-          } else {
-            clock.now += 4000;
-            c.tick();
-          }
-          continue;
-        }
-        if (completeAddedTraining(c)) {
-          // Interactive new types must meet their real completion conditions.
-        } else if (a.kind == PreviewKind.freeRecall) {
-          c.recall(c.trial.learning.join(' '));
-        } else if (a.kind == PreviewKind.pairedRecall) {
-          c.recall(c.trial.answerText!);
-        } else if (a.kind == PreviewKind.corsi) {
-          for (final p in c.expectedSequence) {
-            c.tapPosition(p);
-          }
-        } else if (a.kind == PreviewKind.tower) {
-          var solved = false;
-          for (var from = 0; from < 3 && !solved; from++) {
-            for (var to = 0; to < 3 && !solved; to++) {
-              if (from == to ||
-                  c.pegs[from].isEmpty ||
-                  c.pegs[to].length >= towerCapacities[to]) {
-                continue;
-              }
-              final next = [
-                for (final p in c.pegs) [...p],
-              ];
-              next[to].add(next[from].removeLast());
-              if (jsonEncode(next) == jsonEncode(c.trial.goal)) {
-                c.tapPeg(from);
-                c.tapPeg(to);
-                solved = true;
-              }
-            }
-          }
-          expect(solved, true);
-        } else if (c.trial.go) {
-          c.choose(c.trial.answer!);
-        } else {
-          clock.now += 12000;
-          c.tick();
-        }
-      }
-      expect(c.stage, PreviewStage.completed, reason: a.id);
-      c.dispose();
-      s.finishBlock();
-    }
+    runSessionToEnd(s, clock);
     expect(
       s.records
           .where((r) => !r.observation.practice)
@@ -311,6 +317,68 @@ void main() {
     expect(s.records.every((r) => r.success != false), true);
     expect(s.memories['m']!.actualDelayMs, greaterThan(0));
     expect(s.records.map((r) => r.id).toSet().length, s.records.length);
+  });
+
+  test('showcase plan runs the six chosen types once each, in order, across six domains', () {
+    final plan = AdaptiveProgramPlan.showcasePlan();
+    expect(plan.showcase, isTrue);
+    expect(showcaseKinds, hasLength(6));
+    expect(plan.blocks.map((b) => b.activity.kind), showcaseKinds);
+    expect(
+      plan.blocks.every(
+        (b) => b.effectiveTrials == 1 && b.phase == ProgramBlockPhase.activity,
+      ),
+      isTrue,
+    );
+    expect(plan.blocks.map((b) => b.activity.domain).toSet(), hasLength(6));
+    expect(plan.expectedSeconds, 6 * 20);
+
+    final clock = ProgramClock();
+    final s = AdaptiveProgramSession(
+      plan,
+      MemoryProgramHistoryRepository(),
+      clock: clock,
+    );
+    addTearDown(s.dispose);
+    runSessionToEnd(s, clock);
+    expect(s.records.map((r) => r.kind), showcaseKinds);
+  });
+  test('showcase plan skips unsupported kinds and splits delayed recall into learn and recall', () {
+    final supported = programActivities
+        .where((a) => a.kind != PreviewKind.stroop)
+        .toList();
+    final plan = AdaptiveProgramPlan.showcasePlan(
+      activities: supported,
+      kinds: const [
+        PreviewKind.analogy,
+        PreviewKind.stroop,
+        PreviewKind.freeRecall,
+        PreviewKind.corsi,
+      ],
+    );
+    expect(plan.blocks.map((b) => b.id), [
+      'showcase_freeRecall_learn',
+      'showcase_analogy',
+      'showcase_corsi',
+      'showcase_freeRecall_recall',
+    ]);
+    expect(plan.expectedSeconds, 3 * 20);
+    final clock = ProgramClock();
+    final s = AdaptiveProgramSession(
+      plan,
+      MemoryProgramHistoryRepository(),
+      clock: clock,
+    );
+    addTearDown(s.dispose);
+    runSessionToEnd(s, clock);
+    expect(s.memories.values.single.actualDelayMs, greaterThan(0));
+    expect(
+      () => AdaptiveProgramPlan.showcasePlan(
+        activities: supported,
+        kinds: const [PreviewKind.stroop],
+      ),
+      throwsStateError,
+    );
   });
   test('focus changes selected activities and proportion, all domains still covered', () {
     final history = MemoryProgramHistoryRepository();
@@ -788,8 +856,8 @@ void main() {
             ),
           ),
         );
-        await tester.ensureVisible(find.text('활동 시작'));
-        await tester.tap(find.text('활동 시작'));
+        await tester.ensureVisible(findText('활동 시작'));
+        await tester.tap(findText('활동 시작'));
         await tester.pump();
         final button = find.byKey(const ValueKey('preview_choice_0'));
         final position = tester.getRect(button);
@@ -817,7 +885,8 @@ void main() {
         expect(tester.getRect(button), position);
         await tester.tap(button);
         await tester.pump();
-        expect(find.text('정답 / 규칙 충족'), findsOneWidget);
+        // 두뇌 활동 결과 상자: '맞았어요!' 아래 정답·반응 속도(2026-11-30).
+        expect(findText('맞았어요!'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       },
     );

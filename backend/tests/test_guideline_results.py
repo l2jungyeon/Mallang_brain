@@ -15,7 +15,7 @@ from backend.app.main import create_app
 from backend.tests.test_guidelines import FakeProvider, finish, start_job
 
 PRIMARY, FALLBACK = "anthropic.claude-opus-5-5", "anthropic.claude-opus-4-8"
-SETTINGS = GuidelineSettings("bedrock", PRIMARY, "", timeout_seconds=80, region="ap-northeast-2",
+SETTINGS = GuidelineSettings("bedrock", PRIMARY, timeout_seconds=80, region="ap-northeast-2",
                              fallback_model=FALLBACK)
 CDT_ROW = {"task_type": "clock_drawing", "status": "succeeded", "analysis_mode": "model",
            "scoring_system": "nhats_cdt_0_5", "raw_score": 4.0, "max_score": 5.0, "attempt_id": "att_private",
@@ -64,7 +64,8 @@ def test_snapshot_sends_point_scale_scores_and_fixed_notes_only():
     assert tasks["clock_drawing"] == {"task_type": "clock_drawing", "status": "succeeded", "source": "model",
                                       "score": 4, "max_score": 5,
                                       "notes": ["연구용 모델의 참고 결과", "종이에 그린 시계 그림으로 학습한 모델"]}
-    assert "score" not in tasks["semantic_fluency"]  # 확률형 출력은 숫자를 보내지 않는다
+    assert "score" not in tasks["semantic_fluency"]  # 정수 척도 점수 칸은 CDT 만
+    assert tasks["semantic_fluency"]["speech_pattern_index"] == 0.42  # 음성 모델 출력은 지수로 보낸다(11-25 결정)
     assert tasks["semantic_fluency"]["notes"] == ["한국어 기준값은 아직 맞추지 않음"]
     assert tasks["picture_description"] == {"task_type": "picture_description", "status": "succeeded",
                                             "source": "mock"}
@@ -75,16 +76,19 @@ def test_snapshot_sends_point_scale_scores_and_fixed_notes_only():
     assert domains["attention"] == {"domain_id": "attention", "status": "not_evaluated"}
     assert snapshot["analysis_mode"] == "mixed" and snapshot["scores_available"] is True
     text = json.dumps(snapshot, ensure_ascii=False)
-    for private in ("sess_private", "att_private", "0.42", "class_probabilities", "cdt_ens10_v1",
+    for private in ("sess_private", "att_private", "class_probabilities", "cdt_ens10_v1",
                     "positive_class", "demo_example", "mock_analysis"):
         assert private not in text
 
 
-def test_snapshot_paired_tmt_recall_sends_follow_up_flag_without_numbers():
+def test_snapshot_paired_tmt_recall_sends_follow_up_flag_and_model_output():
+    # 2026-11-28: MCI 종합 판정(LLM)을 위해 Q5 모델 출력(점수·기준선)도 보낸다.
     snapshot = approved_snapshot(result(q5_result={"status": "ok", "task": "Overall", "score": 0.73,
-                                                   "threshold": 0.5, "positive": True}))
-    assert snapshot["paired_tmt_recall"] == {"status": "evaluated", "follow_up_suggested": True}
-    assert "0.73" not in json.dumps(snapshot)
+                                                   "threshold": 0.5, "positive": True,
+                                                   "positive_class": "MCI_or_Dementia"}))
+    assert snapshot["paired_tmt_recall"] == {"status": "evaluated", "follow_up_suggested": True,
+                                             "model_score": 0.73, "threshold": 0.5,
+                                             "separates": "정상 vs MCI·치매"}
     missing = approved_snapshot(result(q5_result={"status": "not_evaluated", "reason": "missing_task"}))
     assert missing["paired_tmt_recall"] == {"status": "not_evaluated"}
 
@@ -98,8 +102,13 @@ def test_validate_allows_data_scores_only_and_requires_labels():
         (("task_notes", 1), "그림 설명을 잘했어요.", "LLM_FACT_MISMATCH"),    # 예시인데 '예시' 없음
         (("task_notes", 3), "선 잇기를 했어요.", "LLM_FACT_MISMATCH"),        # 하지 않은 검사인데 '미평가' 없음
         (("task_notes", 0), "정상 범위의 참고 결과예요.", "LLM_UNSAFE_OUTPUT"),
-        (("domain_guidance", 1), "언어 능력이 좋아요.", "LLM_FACT_MISMATCH"),
     ]
+    # 영역 설명은 LLM 이 쓴 글을 버리고 서버가 규칙 결과로 쓴다(v11).
+    payload = good_output(snapshot)
+    payload["domain_guidance"][1]["text"] = "언어 능력이 좋아요."
+    domains = validate_output(payload, snapshot)["domain_guidance"]
+    assert [d["domain_id"] for d in domains] == [d["domain_id"] for d in snapshot["domains"]]
+    assert all("언어 능력" not in d["text"] for d in domains)
     for (key, index), text, code in cases:
         payload = good_output(snapshot)
         payload[key][index]["text"] = text
@@ -177,13 +186,30 @@ def test_bedrock_falls_back_to_second_model(first):
      "LLM_PERMISSION_ERROR"),
     ([message(stop="refusal"), message(stop="refusal")], "LLM_REFUSED"),
     ([message(stop="max_tokens")], "LLM_INCOMPLETE"),
-    ([message()], "LLM_INVALID_OUTPUT"),
+    ([message(), message()], "LLM_INVALID_OUTPUT"),
     ([anthropic.CredentialsError("private-message")], "LLM_NOT_CONFIGURED"),
 ])
 def test_bedrock_failures_are_safe_codes(plan, code, caplog):
     with pytest.raises(GuidelineFailure, match=code):
         asyncio.run(provider(plan).generate(approved_snapshot(result())))
     assert "private-message" not in caplog.text
+
+
+def test_fenced_json_from_gateway_is_accepted():
+    snapshot = approved_snapshot(result())
+    fenced = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(
+        type="text", text="```json\n" + json.dumps(good_output(snapshot), ensure_ascii=False) + "\n```")])
+    p = provider([fenced])
+    assert asyncio.run(p.generate(snapshot))["_model"] == PRIMARY
+
+
+def test_invalid_or_mismatched_primary_output_falls_back():
+    snapshot = approved_snapshot(result())
+    bad_fact = dict(good_output(snapshot), overall_summary="모든 검사가 정상입니다.")
+    for first in (message(), message(bad_fact)):
+        p = provider([first, message(good_output(snapshot))])
+        assert asyncio.run(p.generate(snapshot))["_model"] == FALLBACK
+        assert [c["model"] for c in p.client().messages.calls] == [PRIMARY, FALLBACK]
 
 
 def test_service_with_bedrock_records_provider_model_and_mixed_input():
@@ -211,3 +237,42 @@ def test_bedrock_settings_from_env_and_api_flow(monkeypatch):
         assert final["guideline_status"] == "succeeded" and fake.calls == 1
         assert final["guideline"]["provider"] == "bedrock"
         assert final["guideline"]["result_revision"] == first["result_revision"]
+
+
+GATEWAY = GuidelineSettings("bedrock", "bedrock-claude-opus-5", timeout_seconds=80, region="ap-northeast-2",
+                            fallback_model="bedrock-claude-opus-4-8", gateway_url="https://bedrock.nxtcloud.kr")
+
+
+def test_gateway_settings_from_env(monkeypatch):
+    monkeypatch.setenv("GUIDELINE_MODE", "bedrock")
+    monkeypatch.setenv("LLM_GATEWAY_URL", "https://bedrock.nxtcloud.kr/")
+    for name in ("BEDROCK_MODEL", "BEDROCK_FALLBACK_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    s = GuidelineSettings.from_env()
+    assert (s.gateway_url, s.model, s.fallback_model) == (
+        "https://bedrock.nxtcloud.kr", "bedrock-haiku", "bedrock-claude-sonnet-5")
+    assert "LLM_API_KEY" not in repr(s)
+
+
+def test_gateway_without_key_is_not_configured_and_sends_nothing(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with pytest.raises(GuidelineFailure, match="LLM_NOT_CONFIGURED"):
+        asyncio.run(BedrockGuidelineProvider(GATEWAY).generate(approved_snapshot(result())))
+
+
+def test_gateway_client_uses_gateway_url_and_key_from_env(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "sk-private-test")
+    client = BedrockGuidelineProvider(GATEWAY).client()
+    assert isinstance(client, anthropic.AsyncAnthropic)
+    assert str(client.base_url).startswith("https://bedrock.nxtcloud.kr")
+    assert client.max_retries == 0
+
+
+def test_gateway_unopened_model_falls_back_and_budget_is_quota():
+    snapshot = approved_snapshot(result())
+    p = BedrockGuidelineProvider(GATEWAY, client=FakeClient([
+        status_error(anthropic.BadRequestError, 400), message(good_output(snapshot))]))
+    assert asyncio.run(p.generate(snapshot))["_model"] == "bedrock-claude-opus-4-8"
+    p = BedrockGuidelineProvider(GATEWAY, client=FakeClient([status_error(anthropic.UnprocessableEntityError, 422)]))
+    with pytest.raises(GuidelineFailure, match="LLM_QUOTA_EXHAUSTED"):
+        asyncio.run(p.generate(snapshot))

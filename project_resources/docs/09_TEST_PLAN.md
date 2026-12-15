@@ -1,6 +1,6 @@
 # 테스트 계획 — 말랑뇌 만들기
 
-작성일: 2026-11-07, 한국 시간. [요구사항](01_REQUIREMENTS.md), [확정 사항](../development_plan/00_DECISIONS.md), [4주 개발 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md), 실제 `test/`·`backend/tests/`·콘텐츠 검증 도구를 대조했다. **테스트 설계 문서이며 이번에 앱 테스트를 실행했다는 보고가 아니다.** 수행 결과는 [검증 기록](05_DECISIONS_AND_CHECKS.md)에 날짜·빌드와 함께 남긴다.
+작성일: 2026-11-07, 한국 시간. [요구사항](01_REQUIREMENTS.md), [확정 사항](../development_plan/00_DECISIONS.md), [다음 개발 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md), 실제 `test/`·`backend/tests/`·콘텐츠 검증 도구를 대조했다. **테스트 설계 문서이며 이번에 앱 테스트를 실행했다는 보고가 아니다.** 수행 결과는 [검증 기록](05_DECISIONS_AND_CHECKS.md)에 날짜·빌드와 함께 남긴다.
 
 추가 명세: [use case·BDD 인수 조건](10_USE_CASES.md), [E2E 경계·18개 전체 흐름](11_E2E_TEST_PLAN.md), [요구사항 추적·상태 전이·조합·위험/변경 영향 분석](12_SOFTWARE_ENGINEERING.md). 이 문서의 32개 기능/계약·10개 수동 사례는 유지하고, 사용자 목적·실제 기기 전체 경로는 추가 명세와 연결한다. 기존 widget·controller live HTTP 통과를 기기 E2E 통과로 집계하지 않는다.
 
@@ -12,11 +12,11 @@
 
 | 검증 범위 | 포함 조건 | 통과로 주장할 수 있는 내용 |
 |---|---|---|
-| D3 · 현재 기본선 | CDT·그림 설명·SFT 실제 수집 + TMT-B/회상 준비 화면 + 로컬/HTTP Mock | 3종 입력·2종 미평가·프로그램 흐름. 5종 실제 입력 완료를 뜻하지 않음 |
-| D5 · 다음 개발 목표 | TMT-B·학습/회상 수집기, 합의된 demo/team protocol·회상 응답 방식·새 HTTP 계약 구현 후 | 5종 입력 수집·전송과 Mock 분석 흐름. 분석 미지원은 미평가 |
-| M · 실제 모델 추가 | 팀 모델·실행 환경·입출력/점수 의미·검증 예제 확보 후 | 제공된 검사별 추론·계약 통합 성공. 미제공 모델과 임상 타당성은 별도 |
+| D3 · 3종 회귀 | CDT·그림 설명·SFT 입력과 로컬/HTTP Mock, TMT-B·회상 생략 | 3종 입력과 나머지 미평가·프로그램 흐름 |
+| D5 · 현재 데모 입력 | CDT·음성 2종과 TMT-B·학습/회상 데모 입력, HTTP 수치 계약 | 5종 입력과 결과·프로그램 흐름. 팀 프로토콜과 실기기는 별도 판정 |
+| M · 실제 모델 | 활성화한 CDT·음성 분석기 및 명시적으로 활성화한 Q5 | 검사별 모델 추론·결과 표시. 임상 타당성은 별도 |
 
-현재는 D3이며 D5·M은 계획이다. D5가 미완성이면 D3 시연으로 명시하고 D5 완료 판정은 보류한다. 실제 OpenAI 생성·인증·네트워크 진단 요청, 일반 사용자 로그인, 개인 기록 DB, 스토어 출시·운영 배포는 이번 필수 검증 범위에서 제외한다. 설명은 고정 데모·합성 provider로 검증한다. 콘텐츠 DB는 도입 시에만 migration/import/export를 추가하고, 현재는 파일·번들을 검사한다.
+D5 앱 입력과 로컬 Q5 HTTP를 구현하고 합성 Q5 브라우저 경로를 확인했다. AWS 웹 전체와 Android 실기기의 D3/D5/M 결과는 실행 범위에 맞춰 기록한다. 기본 시연은 고정 설명과 번들 콘텐츠를 사용한다. 실제 LLM, 개인 기록 DB, 로그인, 운영 배포는 별도 범위다.
 
 ## 2. 기존 검증과 보강할 부분
 
@@ -25,15 +25,15 @@
 | 영역 | 확인한 기존 테스트·도구 | 보강 계획 |
 |---|---|---|
 | 검사 상태·CDT·녹음 | [screening_test.dart](../../test/screening_test.dart), [cdt_test.dart](../../test/cdt_test.dart), [audio_test.dart](../../test/audio_test.dart), [widget_test.dart](../../test/widget_test.dart). 중복/늦은 응답·PNG·WAV·권한 fake·정리 포함 | 실기기 권한/마이크/OS 중단, 여러 세션 간 격리 확인 |
-| 5검사 구조 | [extensibility_test.dart](../../test/extensibility_test.dart), [placeholder_analysis_test.dart](../../test/placeholder_analysis_test.dart). 6단계→5입력·선행 학습·시간 구조·준비 화면 제외 포함 | 실제 TMT/회상 collector와 payload는 신규. 시간 경계값·새 입력 유실 방지 추가 |
-| HTTP·서버 | [http_test.dart](../../test/http_test.dart), [http_live_test.dart](../../test/http_live_test.dart), [test_api.py](../../backend/tests/test_api.py). 동의·idempotency·업로드 소유권·취소·만료·OpenAPI 포함 | 5종 실제 입력 계약, 서버 재시작·업로드/조회 중 단절의 앱 복구, 실기기 접속 |
+| 5검사 구조 | [extensibility_test.dart](../../test/extensibility_test.dart), [skip_test.dart](../../test/skip_test.dart). 6단계→5입력·선행 학습·시간 구조·건너뛰기 포함 (placeholder 경로는 11-21 삭제) | [Q5 입력 테스트](../../test/q5_input_test.dart)의 시간 초과·수치 제출에 더해 실기기 터치·키보드 확인 |
+| HTTP·서버 | [http_test.dart](../../test/http_test.dart), [http_live_test.dart](../../test/http_live_test.dart), [test_api.py](../../backend/tests/test_api.py). 동의·idempotency·업로드 소유권·취소·만료·OpenAPI 포함 | 5종 수치 계약은 live 사례 있음. 서버 재시작·업로드/조회 중 단절의 앱 복구와 실기기 접속 확인 |
 | 설명 | [guideline_test.dart](../../test/guideline_test.dart), [test_guidelines.py](../../backend/tests/test_guidelines.py). 합성 생성·조회/실패/재시도·내용/출처 검증 포함 | 실제 결과 계약이 바뀔 때 snapshot 확장. 설명 실패로 검사/추천을 다시 실행하지 않는지 확인 |
 | 프로그램·콘텐츠 | [adaptive_program_test.dart](../../test/adaptive_program_test.dart), [program_journey_test.dart](../../test/program_journey_test.dart), [quiz_preview_test.dart](../../test/quiz_preview_test.dart), [training_pack_test.dart](../../test/training_pack_test.dart) | 29유형·지원 수준·고정 seed의 검사표, 300단위 정적 검사와 사람 검수의 범위 구분 |
 | UI·앱 상태 | [ui_redesign_test.dart](../../test/ui_redesign_test.dart). 320×640·글자 2배·최근 결과/수준 재사용 포함 | 실제 Android의 확대·터치·TalkBack·프로세스 종료와 화면 이동 구분 |
 | 웹 검토·공개 파일 | [콘텐츠 도구](../../cognitive_health_data/README.md), Python `test_*.py`, [브라우저 검사](../../cognitive_health_data/review/tests/browser-smoke.html) | 앱 변경 후 추출본 버전 확인, 콘텐츠 의미 검수. 웹 성공을 모바일 입력/타이밍 성공으로 대체하지 않음 |
 | 자동 실행 | [Pages workflow](../../.github/workflows/quiz-review-pages.yml)는 Python 콘텐츠/정적 사이트 검증·배포용 | Flutter·서버·live HTTP 전체 CI는 이 workflow가 실행하지 않음. 별도 PR 검증 작업은 후속이며 이 문서에서 구현한 것으로 간주하지 않음 |
 
-현재 live HTTP는 6개 실행 사례이고 URL 미지정 시 건너뛴다. 그중 ‘five-task controller’ 사례는 **3종만 업로드하고 2종은 미평가**를 확인한다. D5 구현 후에도 이 D3 회귀를 남기고, 실제 5종 전송 사례를 별도로 추가한다. 추출 전용 테스트 1개도 기본 실행에서는 건너뛰므로 추출 도구 실행 결과를 따로 기록한다.
+11월 20일 기록은 로컬 live HTTP 8개 통과다. URL 미지정 시 live HTTP는 건너뛴다. 3종 입력 회귀와 5종 수치 계약·Q5 모델 실행 사례를 구분한다. 추출 전용 테스트도 실행 여부를 따로 기록한다.
 
 ## 3. 테스트 환경·입력·반복 원칙
 
@@ -146,7 +146,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 flutter test test/http_live_test.dart --dart-define=TEST_API_BASE_URL=http://127.0.0.1:8000
 ```
 
-health 성공은 앱 검사 성공을 뜻하지 않는다. 지정 URL에서 실제 suite가 실행됐는지 확인한다. 현재 D3 live 사례 6개가 실행/통과한 기록을 남기고, D5에서는 새 사례도 별도로 집계한다. 서버 없는 기본 `flutter test`의 live 건너뜀은 HTTP 통과로 계산하지 않는다. 장애 주입·서버 재시작 확인은 별도 전용 서버에서 수행한다.
+health 성공은 앱 검사 성공을 뜻하지 않는다. 지정 URL에서 실제 suite가 실행됐는지 확인한다. D3, D5 수치 계약, 실제 Q5 실행 범위를 시험 환경과 함께 기록한다. 서버 없는 기본 `flutter test`의 live 건너뜀은 HTTP 통과로 계산하지 않는다. 장애 주입·서버 재시작 확인은 별도 전용 서버에서 수행한다.
 
 ### C. 콘텐츠/생성기 변경 시 추출·웹 검토
 
@@ -168,17 +168,7 @@ flutter build apk --debug
 
 ## 7. 개발 일정에 배치
 
-테스트 작성·관련 회귀는 기능 구현 시간에 포함한다. 4주차에 처음 테스트를 시작하지 않는다. 1명 기준 일정에 별도 인력의 동시 작업을 가정하지 않는다.
-
-| 시점 | 우선 실행/보강 | 주차별 종료 조건 |
-|---|---|---|
-| 1주차 · 11/09~11/13 | D3 기본선, FLOW/CDT/AUD 회귀, 신규 TMT-01/02·MEM 선행 조건, 실기기 권한/입력 초기 점검 | TMT 규칙·기대값·D3 영향 확인. 회상 방식 미정은 대기. 기본선 실패가 있으면 원인과 수정 범위 기록 |
-| 2주차 · 11/16~11/20 | MEM-01~03, D5 API-01~05·OpenAPI·새 live 사례, 중단/정리 | 합의된 5종 payload가 실제 왕복하고 입력 유실/가짜 평가 없음. D5 미구현/자료 대기면 D5 완료 판정 보류 |
-| 3주차 · 11/23~11/27 | CAT·REC·ADP·RES·LLM·웹 추출 버전, 유형별 검사표 | 300단위 자동 검사·29유형 지원 범위 기록, 결과별 추천·난이도 회귀. 사람 검수한 ID와 미검수 목록 분리 |
-| 4주차 · 11/30~12/04 | 전체 앱/서버·live HTTP·최신 APK, MAN-01~10·UI·DATA·PERF | 시연 범위의 필수 테스트·확인한 기기·결함 목록을 근거로 시연 여부 판정. 실패 수정 후 관련 suite와 영향 범위를 재검증 |
-| M 자료 수령 후 | 모델별 전처리·실제 추론·출력/버전·부분/실패·임시 원본 정리·실제 결과→설명/추천 | 팀 기대값과 비교한 검사별 증거 필요. 숫자 허용오차는 모델 의미/자료에 따라 합의. 기본 일정과 별도 재산정 |
-
-자동 CI 보강 시에는 Pages 배포와 분리된 PR/수동 검증에서 Flutter·서버·콘텐츠·로컬 HTTP를 실행하도록 설계한다. SDK/의존성·외부 네트워크가 필요한 준비 단계를 명시하고 실제 LLM 요청을 넣지 않는다. 이번 작업은 CI 구현·실행이나 원격 배포를 포함하지 않는다.
+[다음 개발 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md)에서 우선순위·담당·예상 작업일을 관리한다. 검증은 AWS 웹 기준선과 Android 실기기, 실제 모델·검사 규칙별 검증, 추천·콘텐츠·가이드라인 회귀 순으로 연결한다. 각 작업에서 관련 테스트와 영향 범위를 함께 실행한다. Pages 배포 및 실제 LLM은 별도 범위다.
 
 ## 8. 시작·통과·중단 기준
 

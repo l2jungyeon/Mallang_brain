@@ -2,6 +2,7 @@
 import asyncio
 import copy
 import hashlib
+import hmac
 import json
 import os
 import struct
@@ -18,16 +19,34 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .models import (AnalysisCreate, AnalysisReceipt, AnalysisSnapshot, AssetReceipt,
                      AttemptCreate, AttemptReceipt, SessionCreate, SessionReceipt,
-                     ProgramSummary, Health, Q5_TASK_TYPES, RecallNumbers, TMTNumbers)
+                     ProgramSummary, Health, Q5_TASK_TYPES, RecallDetailInput, RecallNumbers, TMTNumbers)
 from .validation import MAX_FILE, parse_json, validate_asset
 from .guidelines import GuidelineService, approved_snapshot, revision
-from . import analyzers
+from .guideline_mock import mock_guideline
+from .program_summary import ProgramSummaryRequest, ProgramSummaryResponse, summarize as summarize_program
+from . import analyzers, domain_rules
 from .analyzers import tmt_recall
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "assets" / "mock"
 # 그림 설명 자극 이미지(저작권 자료)는 저장소·APK 밖에 두고 서버가 넘겨준다. 없으면 앱은 자체 그림을 쓴다.
 STIMULI = {"cookie_theft_bdae_v1": "cookie_theft"}
+
+
+def program_catalogue():
+    return json.loads((FIXTURES / "programs.json").read_text(encoding="utf-8"))
+
+
+def apply_domain_rules(result, job, q5_result=None):
+    """실제 입력(모델 결과·앱이 잰 수치)으로 영역을 판정한다. 규칙과 근거: backend/app/domain_rules.py."""
+    domain_rules.apply(result, job.get("measures"), q5_result, program_catalogue())
+
+
+def guideline_result(result, job, q5_result):
+    return {**result, "measures": job.get("measures"), "q5_result": q5_result,
+            "recall_detail": job.get("recall_detail")}
+
+
 STIMULUS_MAX = 5 * 1024 * 1024
 SESSION_TTL_SECONDS = 600
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=240)]
@@ -72,6 +91,26 @@ class BodyLimit:
             return await receive()
 
         await self.app(scope, bounded_receive, send)
+
+
+class AccessToken:
+    """APP_ACCESS_TOKEN 이 있으면 /api/v1/* 요청에 같은 X-App-Token 헤더를 요구한다(본문을 읽기 전에 거절).
+
+    HTTPS 공개 주소에서 '아무나 두드리는 것'을 막는 수준이다. 토큰은 APK에서 꺼낼 수 있으므로
+    사용자 인증이 아니다. 연결 확인용 GET /api/v1/health 는 열어 둔다. 비어 있으면(개발·테스트) 검사하지 않는다.
+    """
+    def __init__(self, app, token=""):
+        self.app = app
+        self.token = token.encode()
+
+    async def __call__(self, scope, receive, send):
+        if (not self.token or scope["type"] != "http" or not scope["path"].startswith("/api/v1/")
+                or (scope["method"] in ("GET", "HEAD") and scope["path"] == "/api/v1/health")):
+            return await self.app(scope, receive, send)
+        supplied = dict(scope.get("headers") or []).get(b"x-app-token", b"")
+        if not hmac.compare_digest(supplied, self.token):
+            return await JSONResponse({"error": {"code": "UNAUTHORIZED", "retryable": False}}, 401)(scope, receive, send)
+        await self.app(scope, receive, send)
 
 
 class Store:
@@ -139,6 +178,8 @@ def create_app(guideline_service=None):
 
     app = FastAPI(title="Mallang Brain development Mock API", version="1.0.0", lifespan=lifespan)
     app.add_middleware(BodyLimit)
+    # 나중에 추가한 미들웨어가 바깥쪽: 토큰 검사가 업로드 본문 버퍼링보다 먼저.
+    app.add_middleware(AccessToken, token=os.getenv("APP_ACCESS_TOKEN", "").strip())
     store = app.state.store = Store()
     service = app.state.guideline_service = guideline_service or GuidelineService()
 
@@ -151,20 +192,39 @@ def create_app(guideline_service=None):
             q5_result = task.result()
             job["q5_result"] = q5_result
             del job["q5_task"]
+            apply_domain_rules(job["result"], job, q5_result)
             # LLM 입력(approved_snapshot)에 Q5 결과가 들어가므로 revision 도 Q5 포함 값으로 맞춘다.
-            job["result"]["result_revision"] = revision(approved_snapshot({**job["result"], "q5_result": q5_result}))
+            job["result"]["result_revision"] = revision(approved_snapshot(
+                guideline_result(job["result"], job, q5_result)))
         result = copy.deepcopy(job["result"])
         if q5_result is not None:
             result["q5_result"] = q5_result
             if q5_result["status"] == "ok":
                 result["analysis_mode"] = "mixed"
+        if service.settings.mode == "mock" and result["guideline_status"] == "succeeded":
+            snapshot = approved_snapshot(guideline_result(result, job, q5_result))
+            result["guideline"] = mock_guideline(result["guideline"], snapshot)
         return result
+
+    def clock_image(job):
+        """채점된 실제 CDT 그림만 LLM 그림 설명에 보낸다(판정 보류·예시 결과는 보내지 않음). 끄려면 GUIDELINE_SEND_DRAWING=0."""
+        if os.getenv("GUIDELINE_SEND_DRAWING", "1") == "0":
+            return None
+        assets = {row["attempt_id"]: row["asset_id"] for row in job.get("inputs", [])}
+        for row in job["result"].get("task_results", []):
+            if (row.get("task_type") == "clock_drawing" and row.get("status") == "succeeded"
+                    and row.get("analysis_mode") == "model"):
+                blob = store.blobs.get(assets.get(row.get("attempt_id")))
+                image = blob["parts"].get("image") if blob else None
+                return image if isinstance(image, bytes) else None
+        return None
 
     def generate_guideline(job_id, job):
         job["guideline_attempts"] = job.get("guideline_attempts", 0) + 1
         job["result"].update(guideline_status="pending", guideline=None, guideline_error_code=None)
-        approved = copy.deepcopy(job["result"])
+        result = copy.deepcopy(job["result"])
         q5_task = job.get("q5_task")
+        image = clock_image(job)
 
         async def generate():
             # TMT-B·회상(Q5) 결과가 아직 계산 중이면 끝난 뒤 LLM 입력에 넣는다.
@@ -177,9 +237,10 @@ def create_app(guideline_service=None):
             if q5_result is None and q5_task is not None and q5_task.done() and not q5_task.cancelled() \
                     and q5_task.exception() is None:
                 q5_result = q5_task.result()
+            approved = guideline_result(result, job, q5_result)
             if q5_result is not None:
-                approved["q5_result"] = q5_result
-            update = await service.generate(approved)
+                apply_domain_rules(approved, job, q5_result)
+            update = await (service.generate(approved, image=image) if image else service.generate(approved))
             if store.jobs.get(job_id) is job and not job["cancelled"]:
                 job["result"].update(update)
 
@@ -254,11 +315,20 @@ def create_app(guideline_service=None):
         openapi_extra={"x-q5-metadata-schema": {
             "description": (
                 "JSON object at metadata.q5_input for a numeric attempt, without file parts. "
-                "A supplied timed-out duration must be 300000 ms. All five measurements must be "
+                "A supplied timed-out duration must be 300000 ms. Early termination requires "
+                "tmt_b_elapsed_ms=300000 (model time score), tmt_b_actual_elapsed_ms=1..299999, "
+                "at least five commission errors, and 1..25 omissions. All five measurements must be "
                 "present and non-null for Q5 to run. A measured zero is valid for counts. "
                 "Completed recall requires learning and recall steps."
             ),
             "oneOf": [TMTNumbers.model_json_schema(), RecallNumbers.model_json_schema()],
+        }, "x-recall-detail-metadata-schema": {
+            "description": (
+                "Optional JSON object at metadata.recall_detail, alongside metadata.q5_input. "
+                "Only completed delayed_recall with both steps may include it. "
+                "If the recall counts disagree with q5_input, only the detail is discarded."
+            ),
+            "schema": RecallDetailInput.model_json_schema(),
         }},
     )
     async def upload(sid: str, aid: str, key: Key, request: Request,
@@ -291,6 +361,7 @@ def create_app(guideline_service=None):
             except (ValueError, KeyError, TypeError, IndexError, OSError, OverflowError, struct.error):
                 fail(422, "INPUT_ASSET_MISMATCH")
             q5_input = received.pop("q5_input", None)
+            recall_detail = received.pop("recall_detail", None)
             fingerprint = {"metadata": meta, "sha256": {k: hashlib.sha256(v).hexdigest() for k, v in parts.items()}}
             async with store.lock:
                 store.session(sid)  # Cancellation/deletion may race with upload validation.
@@ -301,6 +372,8 @@ def create_app(guideline_service=None):
                     store.assets[asset_id] = receipt
                     if q5_input is not None:
                         store.assets[asset_id] = {**receipt, "q5_input": q5_input}
+                        if recall_detail is not None:
+                            store.assets[asset_id]["recall_detail"] = recall_detail
                     elif analyzers.for_task(attempt["task_type"]) is not None:
                         store.blobs[asset_id] = {"session_id": sid, "parts": parts, "metadata": meta, "received": received}
                     return receipt
@@ -330,6 +403,12 @@ def create_app(guideline_service=None):
                     row.task_type: store.assets[row.asset_id]["q5_input"]
                     for row in body.attempts if row.task_type in Q5_TASK_TYPES
                 }
+                # 앱이 잰 TMT-B·회상 수치(검증 완료). 영역 판정 규칙이 Q5 모델 사용 여부와 관계없이 쓴다.
+                job["measures"] = submitted_q5
+                for row in body.attempts:
+                    if row.task_type == "delayed_recall":
+                        job["recall_detail"] = store.assets[row.asset_id].get("recall_detail")
+                        break
                 if submitted_q5:
                     if not q5_enabled:
                         job["q5_result"] = {"status": "not_evaluated", "reason": "disabled"}
@@ -411,11 +490,13 @@ def create_app(guideline_service=None):
         for domain in result["domains"]:
             if not succeeded.intersection(domain["supporting_tasks"]):
                 domain.update(status="not_evaluated", level=None)
+        apply_domain_rules(result, job, job.get("q5_result"))
         if scenario == "guideline_error":
             result.update(guideline_status="failed", guideline=None)
-        result["result_revision"] = revision(approved_snapshot(result))
+        result["result_revision"] = revision(approved_snapshot(
+            guideline_result(result, job, job.get("q5_result"))))
         job["result"] = result
-        if service.settings.mode in ("openai", "bedrock") and scenario != "guideline_error":
+        if service.settings.mode == "bedrock" and scenario != "guideline_error":
             generate_guideline(job_id, job)
         return present_result(job, base)
 
@@ -427,7 +508,7 @@ def create_app(guideline_service=None):
             if job is None:
                 fail(404, "ANALYSIS_NOT_FOUND")
             result = job.get("result")
-            if job["cancelled"] or result is None or service.settings.mode not in ("openai", "bedrock"):
+            if job["cancelled"] or result is None or service.settings.mode != "bedrock":
                 fail(409, "GUIDELINE_UNAVAILABLE")
             def retry():
                 if result["guideline_status"] == "failed":
@@ -445,6 +526,7 @@ def create_app(guideline_service=None):
             if job_id not in store.jobs:
                 fail(404, "ANALYSIS_NOT_FOUND")
             store.jobs[job_id]["cancelled"] = True
+            store.jobs[job_id].pop("recall_detail", None)
             for name in ("guideline_task", "q5_task"):
                 task = store.jobs[job_id].get(name)
                 if task is not None and not task.cancelling():
@@ -457,9 +539,14 @@ def create_app(guideline_service=None):
             store.delete(sid)
         return Response(status_code=204)
 
+    @app.post("/api/v1/program-summaries", response_model=ProgramSummaryResponse)
+    async def program_summary(body: ProgramSummaryRequest):
+        """인지 건강 프로그램 한 회차를 마친 뒤 '오늘 활동 완료' 쪽의 짧은 설명(활동 기록만 받는다)."""
+        return await summarize_program(service, body)
+
     @app.get("/api/v1/programs", response_model=list[ProgramSummary])
     async def programs(domain_id: str | None = None):
-        rows = json.loads((FIXTURES / "programs.json").read_text(encoding="utf-8"))
+        rows = program_catalogue()
         return [row for row in rows if domain_id is None or domain_id in row["domain_ids"]]
 
     @app.get("/api/v1/programs/{program_id}", response_model=ProgramSummary)

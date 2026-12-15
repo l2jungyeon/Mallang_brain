@@ -123,7 +123,7 @@ DB는 콘텐츠만 저장하기로 확정했다. 개인 검사/활동/가이드�
 
 원본 값은 구현 의도 확인용이며 앱의 임상 규준으로 채택하지 않는다.
 
-- [TOL 코드](../../cognitive_health_data/references/sources/pebl/battery/tol/tol.pbl): Start의 변형 선택, Trial의 목표 비교와 이동 기록.
+- [TOL 코드](../../cognitive_health_data/references/sources/pebl/battery/tol/TOL.pbl): Start의 변형 선택, Trial의 목표 비교와 이동 기록.
 - [Vigilance 코드](../../cognitive_health_data/references/sources/pebl/battery/vigilance/vigilance.pbl), [영문 지시](../../cognitive_health_data/references/sources/pebl/battery/vigilance/translations/vigilance.pbl-en.json).
 - [Spatial Cueing 코드](../../cognitive_health_data/references/sources/jspsych-timelines/packages/spatial-cueing/src/index.ts): Direction/Validity, fixation/cue/stimulus timeline.
 - [PCPT 코드](../../cognitive_health_data/references/sources/pebl/battery/pcpt/pcpt.pbl): 구현/미구현 type 구분, targetletters/foilletter.
@@ -184,7 +184,7 @@ OpenAI 설명 경계도 채팅 요청으로 연결했다. GuidelineService/Respo
 
 ## 4단계 당시 구현 기록 — 이후 OpenAI·연속 활동은 위 절 우선
 
-ApiScreeningModule/ApiClient·FastAPI/OpenAPI를 추가해 실제 업로드·ID 매핑·상태 조회·같은 키 재시도·취소/세션 삭제를 연결했다. 입력 파일은 업로드 settle 이후 정리한다. TaskResult/DomainResult의 모델·매핑 버전/제한과 추천을 보존하며 주입형 typed ProgramRepository의 API 목록/상세를 사용한다. 표시용 guideline을 검사하지만 독립 LLM adapter·비동기 설명 controller·실제 분석 모드·게임 실행은 후속이다. 서버는 검증 후 원본을 버리는 단일 프로세스 메모리 Mock이며 DB/배포용 보관은 없다. [실행/계약 snapshot](../../backend/README.md) · [일정](07_DEVELOPMENT_SCHEDULE.md).
+ApiScreeningModule/ApiClient·FastAPI/OpenAPI를 추가해 실제 업로드·ID 매핑·상태 조회·같은 키 재시도·취소/세션 삭제를 연결했다. 입력 파일은 업로드 settle 이후 정리한다. TaskResult/DomainResult의 모델·매핑 버전/제한과 추천을 보존하며 주입형 typed ProgramRepository의 API 목록/상세를 사용한다. 표시용 guideline을 검사하지만 독립 LLM adapter·비동기 설명 controller·실제 분석 모드·게임 실행은 후속이다. 서버는 검증 후 원본을 버리는 단일 프로세스 메모리 Mock이며 DB/배포용 보관은 없다. [실행/계약 snapshot](../../backend/README.md) · [일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md).
 
 ## 1. 최초 확장성 점검 — 아래 구현 전 상태
 

@@ -29,7 +29,7 @@ class ProgramJourneyPlan {
     ScreeningResult? result,
   ) {
     final available = catalogue.expand((p) => p.domains).toSet();
-    final priority = <String>{};
+    final priority = <String>{...?result?.ruleFocusDomains};
     for (final recommendation
         in result?.recommendations ?? <ProgramRecommendation>[]) {
       // A server recommendation must reference an available catalogue item.

@@ -1,6 +1,46 @@
 # 말랑뇌 만들기 — 개발 진행 현황
 
-갱신일: **2026-11-08 (한국 시간)**. 아래 최신 오류 복구·설계/검증 명세와 실제 검증 결과를 먼저 따른다. 이전 날짜의 문서 정리/미실행 기록은 당시 이력이다. 구현, 자동 검증, 사용자 수동 확인은 구분한다. 앱은 치매·MCI 확진 도구가 아니며 현재 스크리닝 분석은 Mock이다.
+갱신일 2026-11-20 (UTC). 아래는 저장소 코드와 당일 기록에서 확인한 범위다. 세부 완료 조건과 실행 증거는 [로드맵](project_resources/docs/04_ROADMAP.md#q5-앱-연동-계획--2026-11-20)을 참고한다.
+
+## 현재 개발 현황
+
+| 영역 | 구현 상태 | 남은 검증 |
+|---|---|---|
+| 검사 입력 | 5종·6단계. 단어 학습·즉시 회상 → 시계 그리기(CDT) → 그림 설명 → 의미 유창성 → TMT-B → 지연 회상. 건너뛴 검사는 미평가이며 전부 건너뛰면 서버 호출 없이 결과를 표시한다. | Android의 좁은 화면·큰 글씨·한국어 키보드·녹음 권한·중단/복귀 확인. TMT-B·회상은 팀 프로토콜 확정 전 데모다. |
+| 실제 분석 | FastAPI에 CDT·음성 분석기가 연결됐고, Q5는 TMT-B·회상 수치 5개를 받아 별도 결과를 반환한다. 회상 텍스트는 앱에서 채점하고 서버에는 수치만 보낸다. 검사별 실제 모델·Mock·미평가 출처를 표시한다. | 현재 빌드로 CDT·음성·Q5를 함께 수행하고 부분 입력·실패·모델별 제한 문구를 확인한다. 앱과 학습 데이터 사이의 측정 차이 및 임상 타당성은 별도다. |
+| 설명 | 고정 설명과 OpenAI·Bedrock 어댑터가 있다. 서버는 허용된 요약만 제공하며 검사 결과와 설명의 상태를 나눠 표시한다. | Bedrock은 서버 권한 거부 기록이 있어 실제 생성 성공 미확인. 시연 기준은 고정 설명이다. |
+| 인지 활동 | 7영역·29유형, 번들 300개 콘텐츠·검증 단위. 검사 결과에 따라 회차를 구성하고 활동 유형별 수준은 앱 실행 중 유지한다. | 대표 문항·추천 매핑·난이도·회차 완료·재진입 확인. 사람 대상 표현·난이도 검토는 별도다. |
+
+11월 20일 구현 기록은 Flutter 206개 통과·9개 건너뜀, 별도 로컬 live HTTP 8개 및 백엔드 143개 통과, Flutter analyze 통과다. 로컬 Chromium에서는 CDT·음성을 건너뛰고 합성 입력으로 Q5의 수치 제출·실제 결과·프로그램 시작을 확인했다. 외부 PC부터 웹 전체 회차까지의 AWS 검증과 Android 실기기 E2E는 미확인이다.
+
+다음 우선순위는 **AWS 웹과 Android 실기기에서 시연 전체 흐름을 검증하는 것**이다. [실행 순서·담당·완료 기준](project_resources/development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md) · [AWS·Android E2E 절차](project_resources/docs/11_E2E_TEST_PLAN.md)
+
+## 결과 화면·MCI 선별 단계 개편 — 2026-11-28 (이정연)
+
+휴대폰 서버(HTTPS `mallang-api`)와 APK(`build/device/mallang-https-release.apk`)에 모두 반영했다. 프롬프트 `result_guideline_ko_v11`.
+
+**사용자에게 보이는 것**
+- 앱 이름 **말랑뇌**, 켤 때 1.6초 시작 화면(말랑이+이름).
+- 결과 첫 화면에 **MCI 선별 단계 1 정상 / 2 주의 / 3 MCI 위험 + 이유 한 문장**. LLM이 모든 입력(모델 출력·시계 그림·음성 전사·선 잇기·회상 수치·영역 신호)을 종합해 판정한다(LLM-as-a-judge, 검증 전).
+- 분석이 끝나도 말랑이 설명이 오기 전까지는 가운데 '결과 분석 중…' 로딩 화면(실패·90초 초과면 결과를 바로 보여 줌).
+- 음성 결과는 **"MCI 가능성 0.62 (0–1)"** 한 줄 + '말랑이가 판단한 음성검사'(LLM이 전사문만 보고 쓴 2~3문장). 한계 문구·녹음 길이 줄은 개발 정보로만.
+- 결과 쪽 정리(17→12쪽 안팎): '영역별 안내'·'어떻게 정했나요?' 쪽 삭제, 영역별 결과 줄마다 `근거: 시계 그리기 2점 · 선 잇기·단어 회상 종합`, 검사별 설명은 '말랑이의 결과 설명'에 이어서 한 문장씩.
+
+**규칙이 바뀐 것 (모델 담당 확인)**
+- **음성 기준값 0.5**: 음성 모델 값 ≥0.5 → 언어·의미 기억 '연습 권장'(<0.5 신호 없음). 이제 활동 추천에 반영된다(`domain_rules.py`).
+- **Q5 점수·기준선도 LLM에 보낸다**(종합 판정용). 희상 테스트 기대값 1개 갱신 — 이희상 확인 부탁.
+- LLM 글에 "MCI" 허용. 정상·위험·치매·진단 등은 여전히 금지(라벨은 앱 고정 문구).
+- 영역 설명 문장은 LLM이 아니라 서버가 규칙 결과로 쓴다(응답 모양은 그대로).
+
+**고친 버그**
+- 앱이 프롬프트 v10 이상 설명을 버려 결과가 '작성 중'에 멈추던 문제(`models.dart` 버전 식). 앱 테스트가 서버 `PROMPT_VERSION`을 읽어 받는지 확인하도록 추가.
+- 시계 설명에 그림 속 숫자(12 등)를 쓰면 검증 실패 → Sonnet 재호출로 시간이 두 배가 되던 문제.
+
+**속도** (합성 입력 측정): LLM 설명 25~33초(재호출 포함) → 10~17초. 서버를 켠 직후 첫 CDT 분석은 모델 로딩으로 약 53초(`CDT_PRELOAD=1` 이면 시작과 함께 로딩).
+
+**검증**: 백엔드 213, Flutter 250 통과, analyze 통과. HTTPS 서버에 합성 5종 세션 → v11 설명·MCI 단계 수신 확인. 실기기 사람 음성 E2E는 아직.
+
+**주의**: 세 모델 서버(mweb/mserve)는 각 약 5GB — 띄운 채 백엔드 pytest·APK 빌드를 돌리면 메모리 부족으로 서버가 죽는다. 상세 규칙은 `START.md` 2장 'LLM 결과 설명' 절.
 
 ## 10주차 Progress — 2026-11-02 ~ 2026-11-08
 
@@ -281,7 +321,7 @@ flutter run --dart-define=ANALYSIS_MODE=mock
 ## 9. 관련 문서·코드
 
 - [README](README.md) · [로드맵](project_resources/docs/04_ROADMAP.md) · [검증 기록](project_resources/docs/05_DECISIONS_AND_CHECKS.md)
-- [종합 개발 계획](project_resources/development_plan/README.md) · [일정 안내](project_resources/docs/07_DEVELOPMENT_SCHEDULE.md) · [UI 가이드](project_resources/docs/08_UI_DESIGN_GUIDE.md)
+- [종합 개발 계획](project_resources/development_plan/README.md) · [다음 개발 일정](project_resources/development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md) · [UI 가이드](project_resources/docs/08_UI_DESIGN_GUIDE.md)
 - [아키텍처](project_resources/docs/02_ARCHITECTURE.md) · [API 계약](project_resources/docs/03_API_CONTRACT.md) · [모듈 연결 설계](project_resources/docs/06_MODULE_INTEGRATION.md)
 - [추천·난이도 정책](lib/features/programs/adaptive_program.dart) · [콘텐츠 공급](lib/features/programs/adaptive_content.dart) · [회차 상태](lib/features/programs/adaptive_session.dart) · [프로그램 화면](lib/features/programs/program_journey_screen.dart)
 - [서버 API](backend/app/main.py) · [OpenAI 어댑터](backend/app/guidelines.py)

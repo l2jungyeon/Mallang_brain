@@ -11,6 +11,9 @@ import '../domain/models.dart';
 import '../domain/screening_module.dart';
 import 'platform_audio.dart' show readCapturedAudio;
 
+/// Upper bound for one result read while real models run on the server.
+const analysisReceiveTimeout = Duration(seconds: 90);
+
 class ApiScreeningModule
     implements
         ScreeningModule,
@@ -112,6 +115,9 @@ class ApiScreeningModule
             'client_session_id': s.input.sessionId,
             'plan_id': s.input.protocolId,
             ...attempt.toMetadataJson(),
+            if (attempt.type == ScreeningTaskType.delayedRecall &&
+                attempt.recallDetail != null)
+              'recall_detail': attempt.recallDetail!.toJson(),
           };
           final parts = <String, Uint8List>{};
           if (attempt.type == ScreeningTaskType.clockDrawing) {
@@ -133,13 +139,19 @@ class ApiScreeningModule
             if (parts['audio']!.length != capture.file.byteLength) {
               throw const ApiFailure('INPUT_FILE_CHANGED');
             }
-          } else {
-            throw const ApiFailure('UNSUPPORTED_TASK');
+          } else if (attempt.type == ScreeningTaskType.trailMakingB
+              ? attempt.tmtBInput == null
+              : attempt.recallInput == null) {
+            throw const ApiFailure('MISSING_INPUT');
           }
           s.checkActive();
           uploads.add(_Upload(attempt, jsonEncode(metadata), parts));
         }
         s.uploads = uploads;
+        // Keep a single upload copy for retry until the server acknowledges it.
+        for (final upload in uploads) {
+          upload.attempt.recallDetail = null;
+        }
       }
       final health = await client.get('health', token: s.token);
       if (health is! Map ||
@@ -147,10 +159,7 @@ class ApiScreeningModule
           !supportedAnalysisModes.contains(health['analysis_mode'])) {
         throw const ApiFailure('UNSUPPORTED_SERVER');
       }
-      _guidelineEnabled = const [
-        'openai',
-        'bedrock',
-      ].contains(health['guideline_mode']);
+      _guidelineEnabled = health['guideline_mode'] == 'bedrock';
       if (s.serverId == null) {
         final response = await client.create(
           'sessions',
@@ -210,6 +219,7 @@ class ApiScreeningModule
             throw const ApiFailure('RESPONSE_IDENTITY_MISMATCH');
           }
           s.assetIds[attempt.id] = _id(response, 'asset_id');
+          upload.metadata = null;
         }
       }
       if (s.analysisId == null) {
@@ -262,7 +272,13 @@ class ApiScreeningModule
   Future<ScreeningResult> getStatus(String analysisId) async {
     final s = _jobs[analysisId];
     if (s == null || s.released) throw const ApiFailure('CANCELLED');
-    final json = await client.get('analyses/$analysisId', token: s.token);
+    // The server runs the real analyzers inside this request (CDT on CPU,
+    // speech features), so it may take far longer than a plain read.
+    final json = await client.get(
+      'analyses/$analysisId',
+      token: s.token,
+      receiveTimeout: analysisReceiveTimeout,
+    );
     if (s.released) throw const ApiFailure('CANCELLED');
     try {
       final body = Map<String, dynamic>.from(json as Map);
@@ -341,10 +357,10 @@ class _Submission {
 class _Upload {
   _Upload(this.attempt, this.metadata, this.parts);
   final TaskAttempt attempt;
-  final String metadata;
+  String? metadata;
   final Map<String, Uint8List> parts;
   FormData form() => FormData.fromMap({
-    'metadata': metadata,
+    'metadata': metadata!,
     for (final entry in parts.entries)
       entry.key: MultipartFile.fromBytes(
         entry.value,

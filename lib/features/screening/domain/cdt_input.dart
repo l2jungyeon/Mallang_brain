@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// A drawing/export configuration, not a clinical scoring protocol.
+/// 시계 그리기 지시·그림판 설정. NHATS 방식처럼 숫자와 '11시 10분' 바늘을 그리게 한다.
+/// 앱 손가락 입력은 학습 자료(종이 스캔)와 다르므로 임상 채점 기준을 그대로 옮긴 것은 아니다.
 class CdtProtocol {
   const CdtProtocol();
-  final String id = 'demo_cdt_v1';
-  final String instruction = '원과 숫자, 바늘을 넣어 시계를 자유롭게 그려주세요. 지정 시각은 정하지 않습니다.';
+  final String id = 'cdt_1110_v1';
+  final String instruction = '시계를 그리고 숫자를 모두 넣은 뒤, 바늘이 11시 10분을 가리키게 그려 주세요.';
   final double logicalWidth = 320;
   final double logicalHeight = 320;
   final int exportWidth = 640;
@@ -76,6 +77,7 @@ class CdtDrawingSnapshot {
     required this.durationMs,
     required List<CdtStroke> strokes,
     required List<String> qualityFlags,
+    this.motorCheck,
   }) : strokes = List.unmodifiable(strokes),
        qualityFlags = List.unmodifiable(qualityFlags);
   final String attemptId;
@@ -83,6 +85,9 @@ class CdtDrawingSnapshot {
   final int durationMs;
   final List<CdtStroke> strokes;
   final List<String> qualityFlags;
+
+  /// 그리기 전 조작 연습 결과(motor_check.dart). 건너뛰었거나 없으면 null.
+  final Map<String, Object?>? motorCheck;
   bool get hasDrawing => strokes.any(
     (s) => s.status == CdtStrokeStatus.completed && s.points.isNotEmpty,
   );
@@ -104,6 +109,7 @@ class CdtDrawingSnapshot {
     'coordinate_space': 'normalized_0_1',
     'timestamp_origin': 'task_start_monotonic_ms',
     'quality_flags': qualityFlags,
+    'motor_check': ?motorCheck,
   };
   String get strokesJson => jsonEncode({
     ...metadata,

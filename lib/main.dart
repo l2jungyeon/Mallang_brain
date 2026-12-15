@@ -6,7 +6,12 @@ import 'app/app_config.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    runApp(MallangApp(config: AppConfig.fromEnvironment()));
+    runApp(
+      MallangApp(
+        config: AppConfig.fromEnvironment(),
+        splashDuration: const Duration(milliseconds: 1600),
+      ),
+    );
   } on FormatException catch (error) {
     runApp(
       MaterialApp(

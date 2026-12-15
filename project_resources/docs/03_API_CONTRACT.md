@@ -1,10 +1,20 @@
 # 03. Flutter ↔ FastAPI API 계약 — 4단계 개발 구현
 
+2026-11-20 현재 계약은 [OpenAPI 스냅샷](../../backend/openapi.json)을 기준으로 확인한다. TMT-B·회상 수치는 파일 파트 없이 `metadata.q5_input`을 사용한다. `q5_result`는 두 검사를 묶어 표시하며 비활성화·입력 누락 등은 미평가 사유로 반환한다. 스냅샷은 `mock|mixed`, 실제 분석 출처가 있는 검사 행은 `analysis_mode: model|mock`를 사용한다. Bedrock과 설명 입력의 허용 목록은 [백엔드 실행 안내](../../backend/README.md)를 참고한다. 아래 날짜별 계약은 변경 이력이다.
+
+## TMT-B 사용자 선택 조기 종료 — 2026-11-29
+
+- `metadata.q5_input.tmt_b_status = early_terminated`를 지원한다. 검사 시도는 수치가 수집된 제출이므로 바깥 `input_status`는 기존대로 `completed`다.
+- 조기 종료에는 `tmt_b_elapsed_ms = 300000`(Q5 시간 점수), `tmt_b_actual_elapsed_ms`(확인 시점의 실제 시간, 1–299999ms), 수행 오류 5회 이상, 미연결 노드 1–25개가 필요하다. 기존 완료·시간 초과·중단 입력은 같은 형식으로 받는다.
+- Q5는 기존 5개 수치로 추론한다. 성공 응답의 `q5_result.tmt_b_status`로 조기 종료를 식별하며 `quality_flags`에 `tmt_b_early_termination_reference_only`를 포함한다. 이 경우 분류 출력은 참고용으로만 사용한다.
+
 ## DB 범위 결정 — 2026-10-30
 
 DB는 콘텐츠만 저장한다. 개인별 검사/활동 이력·수준·가이드라인·익명 수행 통계 저장 API는 개발 범위에서 제외한다. 아래 개인 기록·program-attempts 관련 과거 제안을 구현 대상으로 사용하지 않는다. 현재 분석 생성/조회/취소·세션 삭제 endpoint는 임시 처리 계약으로 유지한다. 선택 1A·2A에 따라 콘텐츠는 개발용 파일/export로 앱에 포함하며 런타임 다운로드용 콘텐츠 API는 추가하지 않는다. 실제 OpenAI 외부 요청은 선택 8C로 보류한다. 이번 문서 변경으로 endpoint·schema·OpenAPI 구현을 바꾸지 않았다. [콘텐츠 DB 계획](../development_plan/07_DATA_AND_PERSISTENCE.md), [확정표](../development_plan/00_DECISIONS.md).
 
-## Mock 결과의 OpenAI 가이드라인
+## Mock 결과의 LLM 가이드라인
+
+(2026-11-21) OpenAI 경로는 삭제했다. `GUIDELINE_MODE`는 `mock`(고정 설명)과 `bedrock`(AWS Bedrock의 Claude)만 받는다. 아래 OpenAI 문장은 당시 기록이며 현재 동작은 [backend README](../../backend/README.md)를 따른다. 영역 판정 규칙(`screening_rules_v1`)은 [11_DOMAIN_RULES](../development_plan/11_DOMAIN_RULES.md).
 
 분석 출처 analysis_mode=mock은 유지한다. GUIDELINE_MODE=mock(default)은 고정 예시, openai는 실제 OpenAI Responses 요청을 사용한다. GET health의 guideline_mode가 이를 표시한다. LLM은 서버가 만든 allowlist snapshot(5종 검사 상태, 7영역 상태, 점수 없음)만 받으며 원본·사용자 ID·지표·추천 ID를 보내거나 생성하지 않는다.
 
@@ -16,13 +26,13 @@ OpenAI 키/모델은 서버 환경에만 두며 계정별 접근·비용·실제
 
 ## 4단계 실제 계약 · 2026-10-16
 
-5개 검사 화면의 placeholder는 HTTP 입력이 아니다. 앱의 PlaceholderScreeningModule이 실제 수집한 CDT·그림 설명·의미 유창성 3종만 동일 session/plan ID로 전달한다. 서버 expected_task_types도 이 3종이며, 앱에서 TMT-B·지연 회상을 not_evaluated로 합쳐 5종 결과를 표시한다. 성공한 3종과 미평가 2종이 섞이면 전체 상태는 partial이다. placeholder용 asset·분석 점수는 생성하지 않으며 HTTP 실패는 그대로 전달한다.
+(2026-11-21 정정) placeholder 경로(PlaceholderScreeningModule)는 삭제했다. 앱은 5종 모두 실제 입력을 받아 CDT·음성은 파일, TMT-B·회상은 `metadata.q5_input` 수치로 같은 session에 보낸다. 건너뛴 검사만 보내지 않고 미평가·건너뜀으로 합친다. 아래 3종 전송 설명은 10-16 당시 기록이다.
 
 실제 구현은 [backend/app](../../backend/app), [OpenAPI snapshot](../../backend/openapi.json), [ApiScreeningModule](../../lib/features/screening/data/api_screening_module.dart)이다. schema_version/API 결과는 1.0, 분석 출처는 mock만 지원한다. 아래 과거 v0.1 예시보다 이 절과 snapshot이 우선한다. 서버/앱 실행은 [backend README](../../backend/README.md)를 따른다.
 
 | 경로 (/api/v1) | 현재 요청/응답 |
 |---|---|
-| GET /health | status=ok, api_version=1.0, analysis_mode=mock, guideline_mode=mock 또는 openai |
+| GET /health | status=ok, api_version=1.0, analysis_mode=mock, guideline_mode=mock 또는 bedrock |
 | POST /sessions | schema_version, client_session_id, plan_id, expected_task_types, locale=ko-KR, scenario, consent → server session_id |
 | POST /sessions/{sid}/attempts | client_attempt_id, task_type, protocol_id, input_status=completed, steps(현재 single 1개) → server attempt_id |
 | POST /sessions/{sid}/attempts/{aid}/assets | metadata 문자열 JSON + image/strokes 또는 audio multipart → asset_id와 검증 형식 receipt |
@@ -37,7 +47,7 @@ OpenAI 키/모델은 서버 환경에만 두며 계정별 접근·비용·실제
 
 업로드 동의는 upload_allowed=true와 consent_version=demo_upload_v1이다. 앱의 전송 동의는 현재 검사 화면에서 시작하는 세션에 적용하며 홈에서 새 검사 안내로 진입하면 초기화된다. 동의 전 입력 bytes를 보내지 않는다. metadata는 TaskAttempt.toMetadataJson에 client_session_id/plan_id를 더한 로컬 입력 envelope다. 중첩 audio_metadata의 session/attempt ID는 client ID를 유지하고 외부 route/analysis에는 server ID를 쓴다. 임시 path는 전송하지 않는다.
 
-검사 3종의 subset/재배열은 expected_task_types 순서대로 처리한다. 현재 protocol은 demo_cdt_v1/demo_picture_audio_v1/demo_fluency_audio_v1이다. TMT/회상과 real 분석은 거절한다. 입력 receipt·자산·소유 세션/검사/protocol/step을 검증하고 누락 결과는 미평가다.
+검사 3종의 subset/재배열은 expected_task_types 순서대로 처리한다. 현재 protocol은 cdt_1110_v1(2026-11-23, 이전 demo_cdt_v1)/demo_picture_audio_v1/demo_fluency_audio_v1이다. TMT/회상과 real 분석은 거절한다. 입력 receipt·자산·소유 세션/검사/protocol/step을 검증하고 누락 결과는 미평가다.
 
 MIME은 image/png, application/json(strokes), audio/wav. 본문 13 MiB/생성 JSON 128 KiB, 개별 PNG/WAV 10 MiB, strokes 2 MiB, metadata 128,000자다. PNG 640×640·정규화/단조 stroke 시간·완료 획, WAV PCM16 16 kHz mono·실제 header duration/bytes/metadata 일치를 검증한다. PD 최대 120초/SFT 30초+2초는 개발 규칙이며 음성/임상 품질 판정이 아니다.
 
@@ -82,7 +92,7 @@ completed는 유효 capture와 단일 attempt/step 기록을 요구한다. 재�
 
 `ScreeningModule.submit/getStatus/cancel` 경계는 유지한다. `SessionInput.toMetadataJson()`은 로컬 metadata serializer이며 HTTP 업로드 구현은 아니다. PNG는 기존 attempt의 메모리 bytes, stroke JSON은 같은 attempt의 snapshot으로 유지한다.
 
-관계: session_id → plan_id → task_type별 attempt_id → steps[].step_id/phase. attempt의 protocol_id는 검사 protocol이며, 동일 검사의 모든 단계는 같은 protocol을 사용한다. 현재 Dart의 `SessionInput.protocolId`는 기존 호환 필드로 plan ID를 보관하며 serializer는 `plan_id`로 출력한다. 기본 session 계획은 demo_three_tasks_v1, CDT 검사 protocol은 demo_cdt_v1이다.
+관계: session_id → plan_id → task_type별 attempt_id → steps[].step_id/phase. attempt의 protocol_id는 검사 protocol이며, 동일 검사의 모든 단계는 같은 protocol을 사용한다. 현재 Dart의 `SessionInput.protocolId`는 기존 호환 필드로 plan ID를 보관하며 serializer는 `plan_id`로 출력한다. 기본 session 계획은 demo_three_tasks_v1, CDT 검사 protocol은 cdt_1110_v1이다. CDT 업로드 metadata 에는 선택 필드 `motor_check`(연습 결과: policy·status·attempts·smoothing·circle/line 점수)와 `quality_flags`(`smoothing_applied`, `motor_check_failed`, `motor_check_skipped` 등)가 들어갈 수 있다. `motor_check_failed`면 실제 CDT 분석기는 `insufficient_data`로 점수 없이 돌려준다.
 
 ```json
 {
@@ -142,7 +152,7 @@ CDT metadata 예:
 ```json
 {
   "schema_version": "1.0",
-  "protocol_id": "demo_cdt_v1",
+  "protocol_id": "cdt_1110_v1",
   "task_type": "clock_drawing",
   "duration_ms": 45000,
   "canvas": {"logical_width": 320, "logical_height": 320, "export_width": 640, "export_height": 640},

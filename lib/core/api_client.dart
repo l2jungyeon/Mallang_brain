@@ -9,9 +9,14 @@ class ApiFailure implements Exception {
   String toString() => 'API 처리 실패 ($code)';
 }
 
+/// HTTPS 공개 서버의 앱 접근 토큰(`--dart-define=APP_ACCESS_TOKEN=…`). 서버의
+/// APP_ACCESS_TOKEN 과 같아야 한다. 사용자 인증이 아니라 아무나 두드리는 것을 막는 수준
+/// (APK에서 꺼낼 수 있음). 비어 있으면 헤더를 보내지 않는다(개발 서버·adb reverse).
+const appAccessToken = String.fromEnvironment('APP_ACCESS_TOKEN');
+
 /// No interceptors/logging and no implicit local-Mock fallback.
 class ApiClient {
-  ApiClient(String baseUrl, {Dio? dio})
+  ApiClient(String baseUrl, {Dio? dio, String accessToken = appAccessToken})
     : dio =
           dio ??
           Dio(
@@ -21,15 +26,29 @@ class ApiClient {
               sendTimeout: const Duration(seconds: 20),
               receiveTimeout: const Duration(seconds: 10),
               followRedirects: false,
+              headers: {if (accessToken.isNotEmpty) 'X-App-Token': accessToken},
             ),
           );
   final Dio dio;
 
-  Future<dynamic> get(String path, {CancelToken? token}) =>
-      _send('GET', path, token: token);
+  Future<dynamic> get(
+    String path, {
+    CancelToken? token,
+    Duration? receiveTimeout,
+  }) => _send('GET', path, token: token, receiveTimeout: receiveTimeout);
   Future<dynamic> delete(String path) => _send('DELETE', path);
-  Future<dynamic> post(String path, {Object? data, CancelToken? token}) =>
-      _send('POST', path, data: data, token: token);
+  Future<dynamic> post(
+    String path, {
+    Object? data,
+    CancelToken? token,
+    Duration? receiveTimeout,
+  }) => _send(
+    'POST',
+    path,
+    data: data,
+    token: token,
+    receiveTimeout: receiveTimeout,
+  );
 
   /// Retries only transport failures with the SAME key and fresh multipart body.
   Future<dynamic> create(
@@ -53,13 +72,18 @@ class ApiClient {
     Object? data,
     String? key,
     CancelToken? token,
+    Duration? receiveTimeout,
   }) async {
     try {
       if (token?.isCancelled == true) throw const ApiFailure('CANCELLED');
       final response = await dio.request<dynamic>(
         path,
         data: data,
-        options: Options(method: method, headers: {'Idempotency-Key': ?key}),
+        options: Options(
+          method: method,
+          headers: {'Idempotency-Key': ?key},
+          receiveTimeout: receiveTimeout,
+        ),
         cancelToken: token,
       );
       return response.data;

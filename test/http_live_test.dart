@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:mallang_brain/features/screening/data/placeholder_screening_module.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +8,7 @@ import 'package:mallang_brain/core/api_client.dart';
 import 'package:mallang_brain/features/programs/program_repository.dart';
 import 'package:mallang_brain/features/screening/data/api_screening_module.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
+import 'package:mallang_brain/features/screening/domain/q5_input.dart';
 import 'package:mallang_brain/features/screening/domain/audio_input.dart';
 import 'package:mallang_brain/features/screening/domain/audio_ports.dart';
 import 'package:mallang_brain/features/screening/data/wav_validator.dart';
@@ -20,6 +20,10 @@ import 'http_test_support.dart';
 import 'audio_test_support.dart';
 
 const baseUrl = String.fromEnvironment('TEST_API_BASE_URL');
+const q5Enabled = bool.fromEnvironment('TEST_Q5_ENABLED');
+// Mock-fixture contract suite. With all real models on, run
+// http_models_live_test.dart instead (statuses come from the models).
+const realModels = bool.fromEnvironment('TEST_REAL_MODELS');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,18 +32,82 @@ void main() {
     png = await samplePng();
     HttpOverrides.global = null;
   });
+  for (final skipTmt in [false, true]) {
+    test(
+      'Q5 numeric-only controller submission (skip TMT: $skipTmt)',
+      () async {
+        final client = ApiClient(baseUrl);
+        final controller = ScreeningController(
+          ApiScreeningModule(client, uploadAllowed: true),
+          plan: fiveTaskQ5DemoPlan,
+        );
+        try {
+          controller.start();
+          final recallId = controller.currentAttempt!.id;
+          final learningId = controller.currentStep!.stepId;
+          controller.submitRecall(recallId, learningId, '우산, 사과, 우산');
+          for (var i = 0; i < 3; i++) {
+            controller.skipCurrent(controller.currentStep!.stepId);
+          }
+          if (skipTmt) {
+            controller.skipCurrent(controller.currentStep!.stepId);
+          } else {
+            controller.submitTmtB(
+              controller.currentAttempt!.id,
+              const TmtBInput(
+                elapsedMs: 83422,
+                commissionErrors: 1,
+                omissionErrors: 0,
+                timedOut: false,
+              ),
+            );
+          }
+          controller.submitRecall(recallId, learningId, '기차');
+          expect(controller.currentStep!.phase, ScreeningPhase.recall);
+          controller.submitRecall(recallId, controller.currentStep!.stepId, '');
+          final deadline = DateTime.now().add(const Duration(seconds: 30));
+          while (controller.stage == SessionStage.processing &&
+              DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          expect(controller.stage, SessionStage.result);
+          final result = controller.result!;
+          expect(result.tasks, hasLength(5));
+          expect(
+            result.tasks.where((t) => t.status == TaskStatus.skipped),
+            hasLength(skipTmt ? 4 : 3),
+          );
+          expect(controller.attempts.first.recallInput?.toJson(), {
+            'recall_status': 'completed',
+            'immediate_recall_correct': 2,
+            'delayed_recall_correct': 0,
+          });
+          expect(result.q5Result?.failed, isFalse);
+          expect(
+            result.q5Result?.followUpSuggested,
+            q5Enabled && !skipTmt ? isA<bool>() : isNull,
+          );
+        } finally {
+          controller.dispose();
+          await controller.cleanup;
+          client.dio.close();
+        }
+      },
+      skip: baseUrl.isEmpty || realModels
+          ? 'requires local synthetic fixture server and TEST_API_BASE_URL'
+          : false,
+    );
+  }
   test(
-    'five-task controller reaches HTTP result without uploading placeholders',
+    'five-task controller uploads CDT/audio and Q5 numbers over HTTP',
     () async {
       final directory = await Directory.systemTemp.createTemp(
         'mallang_controller_synthetic_',
       );
       final client = ApiClient(baseUrl);
       final controller = ScreeningController(
-        PlaceholderScreeningModule(
-          ApiScreeningModule(client, uploadAllowed: true),
-        ),
-        plan: fiveTaskRuntimePlan,
+        ApiScreeningModule(client, uploadAllowed: true),
+        plan: fiveTaskQ5DemoPlan,
         cdtExporter: FakeCdtExporter(png),
         audioFactory: (context) => AudioCaptureController(
           context: context,
@@ -51,10 +119,8 @@ void main() {
       );
       try {
         controller.start();
-        controller.completeDemo(
-          ScreeningTaskType.delayedRecall,
-          expectedStepId: 'delayed_recall_learning',
-        );
+        final recallId = controller.currentAttempt!.id;
+        controller.submitRecall(recallId, 'delayed_recall_learning', '우산 사과');
         await completeClock(controller);
         for (var i = 0; i < 2; i++) {
           final audio = controller.audio!;
@@ -64,27 +130,34 @@ void main() {
           expect(audio.stage, AudioStage.captured);
           await controller.submitAudio(controller.currentAttempt!.id);
         }
-        controller.completeDemo(
-          ScreeningTaskType.trailMakingB,
-          expectedStepId: 'trail_making_b',
+        controller.submitTmtB(
+          controller.currentAttempt!.id,
+          const TmtBInput(
+            elapsedMs: 83422,
+            commissionErrors: 1,
+            omissionErrors: 0,
+            timedOut: false,
+          ),
         );
-        controller.completeDemo(
-          ScreeningTaskType.delayedRecall,
-          expectedStepId: 'delayed_recall_recall',
-        );
+        controller.submitRecall(recallId, 'delayed_recall_recall', '우산');
         final deadline = DateTime.now().add(const Duration(seconds: 10));
         while (controller.stage == SessionStage.processing &&
             DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
         expect(controller.stage, SessionStage.result);
-        expect(controller.result!.status, JobStatus.partial);
-        expect(controller.result!.tasks.length, 5);
+        final result = controller.result!;
+        // Q5 off: TMT-B/recall rows stay not evaluated → partial.
+        // Q5 on: the numbers produce q5_result and the job succeeds.
         expect(
-          controller.result!.tasks
-              .where((t) => t.status == TaskStatus.notEvaluated)
-              .length,
-          2,
+          result.status,
+          q5Enabled ? JobStatus.succeeded : JobStatus.partial,
+        );
+        expect(result.tasks.length, 5);
+        expect(result.q5Result?.failed, isFalse);
+        expect(
+          result.q5Result?.followUpSuggested,
+          q5Enabled ? isA<bool>() : isNull,
         );
         expect(
           controller.attempts.where((a) => a.audioInput != null).length,
@@ -98,7 +171,7 @@ void main() {
         client.dio.close();
       }
     },
-    skip: baseUrl.isEmpty
+    skip: baseUrl.isEmpty || realModels
         ? 'requires local synthetic fixture server and TEST_API_BASE_URL'
         : false,
   );
@@ -182,7 +255,7 @@ void main() {
           client.dio.close();
         }
       },
-      skip: baseUrl.isEmpty
+      skip: baseUrl.isEmpty || realModels
           ? 'requires local synthetic fixture server and TEST_API_BASE_URL'
           : false,
     );

@@ -39,7 +39,7 @@ class SyntheticHttpInput {
         id: '${sid}_${task.id}',
         type: task,
         protocolId: task == ScreeningTaskType.clockDrawing
-            ? 'demo_cdt_v1'
+            ? 'cdt_1110_v1'
             : audioProtocol.id,
       );
       final start = index * 2000;

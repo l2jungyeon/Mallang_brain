@@ -5,6 +5,33 @@ import 'preview/quiz_preview_content.dart';
 import 'preview/quiz_preview_trials.dart';
 import 'training_catalog.g.dart';
 
+/// 단어 자유 회상에서 기억할 단어 수(난이도 하·중·상). 예전 1·2·3개는 너무 적었다
+/// (2026-11-30 사용자 요청). 묶음 하나가 5단어라 이웃 묶음까지 이어 쓴다(모두 다른 단어).
+const freeRecallWordCounts = [4, 6, 8];
+
+/// 보면서 모양 채우기의 (격자 한 변, 채울 칸 수)(난이도 하·중·상). 칸들이 이어진 모양으로
+/// 만든다(2026-11-30 사용자 요청: 1~3칸 점은 너무 쉬웠다). 어르신이 누르기 쉽게 4×4 까지만.
+const gridCopyShapes = [(3, 4), (4, 6), (4, 8)];
+
+/// [size]×[size] 격자 안에서 [count]칸이 위아래·옆으로 이어진 모양(같은 seed → 같은 모양).
+List<int> connectedShape(int size, int count, Random random) {
+  final cells = {random.nextInt(size * size)};
+  while (cells.length < count) {
+    final edge = <int>[
+      for (final c in cells)
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+          if (c % size + dx >= 0 &&
+              c % size + dx < size &&
+              c ~/ size + dy >= 0 &&
+              c ~/ size + dy < size &&
+              !cells.contains(c + dx + dy * size))
+            c + dx + dy * size,
+    ];
+    cells.add(edge[random.nextInt(edge.length)]);
+  }
+  return cells.toList()..sort();
+}
+
 /// Preprocessed local content. This boundary never downloads or translates data.
 class TrainingCatalog {
   static final Map<String, dynamic> _aliases =
@@ -83,9 +110,15 @@ class TrainingCatalog {
         text = '${words[probe * 2]}와 함께 나온 단어는 무엇인가요?';
         answerText = words[probe * 2 + 1];
       case PreviewKind.freeRecall:
+        final next = pool[(seed + 1) % pool.length]['stimulus'] as Map;
         learning = recallOnly
             ? List.of(learnedWords ?? (throw StateError('Learning required')))
-            : List<String>.from(p['words'] as List).take(level + 1).toList();
+            : ([
+                    ...List<String>.from(p['words'] as List),
+                    ...List<String>.from(next['words'] as List),
+                  ]..shuffle(random))
+                  .take(freeRecallWordCounts[level.clamp(0, 2)])
+                  .toList();
         text = '앞에서 학습한 단어를 떠올려 입력해 주세요.';
       case PreviewKind.recognition:
         final words = List<String>.from(p['words'] as List);
@@ -99,8 +132,9 @@ class TrainingCatalog {
         choices = ['보았어요', '보지 않았어요'];
         answer = old ? 0 : 1;
       case PreviewKind.gridCopy:
-        final positions = List.generate(size * size, (i) => i)..shuffle(random);
-        reference = positions.take(level + 1).toList()..sort();
+        final (side, count) = gridCopyShapes[level.clamp(0, 2)];
+        size = side;
+        reference = connectedShape(size, count, random);
         text = '목표 모양을 보면서 빈 격자의 같은 칸을 채워 주세요.';
       case PreviewKind.netPuzzle:
         size = p['matrix_size'] as int;
@@ -128,7 +162,7 @@ class TrainingCatalog {
         final count = 1 + seed % (level == 0 ? 2 : 3);
         final shape = circle ? '●' : '▲';
         text =
-            '${shapeRule ? '현재 규칙: 모양' : '현재 규칙: 개수'}\n${List.filled(count, shape).join(' ')}';
+            '${shapeRule ? '규칙: 모양' : '규칙: 개수'}\n${List.filled(count, shape).join(' ')}';
         choices = shapeRule ? ['원', '삼각형'] : ['1개', '2개', if (level > 0) '3개'];
         answer = shapeRule ? (circle ? 0 : 1) : count - 1;
       case PreviewKind.visualSearch:

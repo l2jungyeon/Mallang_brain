@@ -178,7 +178,7 @@ class LocalProgramContentRepository implements ProgramContentRepository {
             ? learnedWords!
             : (List<String>.of(
                 koreanRecallWords,
-              )..shuffle(random)).take(level + 1).toList();
+              )..shuffle(random)).take(freeRecallWordCounts[level]).toList();
         t = PreviewTrial(
           condition: phase == ProgramBlockPhase.learning
               ? '단어를 기억해 두세요'

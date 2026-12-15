@@ -1,5 +1,7 @@
 # End-to-end 테스트 계획
 
+2026-11-20 보강. 5종 데모 입력과 Q5 수치 계약이 앱에 연결됐다. 실행 순서는 [최신 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md), 로컬 브라우저 증거와 외부 SSH·포트 포워딩은 [AWS EC2 개발 서버 검증](#8-aws-ec2-개발-서버-검증)을 참고한다.
+
 작성일: 2026-11-07, 한국 시간. [use case](10_USE_CASES.md)의 사용자 목표를 Android 화면·플랫폼 입력·분석 경계·프로그램 완료까지 연결해 검증한다. [테스트 총괄](09_TEST_PLAN.md)의 D3/D5/M 범위·데이터 처리 원칙·P0/P1 기준을 따른다. **18개 E2E 시나리오를 설계한 문서이며 E2E 코드 구현·실행·기기 통과 보고가 아니다.**
 
 ## 1. E2E의 경계와 현재 준비 수준
@@ -13,7 +15,7 @@
 
 현재 `test/widget_test.dart`는 `audioFactory`·exporter·module 등의 fake를 주입하고, `test/http_live_test.dart`는 controller와 합성 입력으로 실제 HTTP를 확인한다. 이들은 중요한 통합 검증이지만 실제 플랫폼의 사용자 조작 전체를 대신하지 않는다. `integration_test/`와 `pubspec.yaml`의 `integration_test` 의존성은 현재 없다. E2E runner·실행 workflow를 이미 갖춘 것으로 기록하지 않는다.
 
-현재 기본 앱은 moduleFactory 미주입 시 `fiveTaskRuntimePlan`을 사용하지만, moduleFactory를 주입하는 기존 화면 테스트는 기본 3단계 계획으로 바뀐다. 자동화 때 단순한 module fake 주입으로 실제 6단계 경로를 시험했다고 판정하지 않는다. 테스트에서 실행한 실제 계획 ID·단계 수·입력 capability를 확인한다.
+현재 기본 앱은 moduleFactory 미주입 시 `fiveTaskQ5DemoPlan`(5종 실제 입력, TMT-B·회상은 Q5 수치)을 사용하지만, moduleFactory를 주입하는 기존 화면 테스트는 기본 3단계 계획으로 바뀐다. 자동화 때 단순한 module fake 주입으로 실제 6단계 경로를 시험했다고 판정하지 않는다. 테스트에서 실행한 실제 계획 ID·단계 수를 확인한다.
 
 ```mermaid
 sequenceDiagram
@@ -36,7 +38,7 @@ sequenceDiagram
     A-->>U: 회차 요약·다음 수준
 ```
 
-HTTP 모드에서 문항이 번들에 있다는 사실은 카탈로그 요청까지 오프라인이라는 뜻이 아니다. 카탈로그 실패는 명시적인 오류·재시도로 확인한다. 기본 서버는 업로드 형식을 검증한 후 receipt/hash를 보관하며 실제 원본 추론은 수행하지 않는다.
+HTTP 모드에서 문항이 번들에 있다는 사실은 카탈로그 요청까지 오프라인이라는 뜻이 아니다. 카탈로그 실패는 명시적인 오류·재시도로 확인한다. 기본 Mock 서버는 업로드를 검증해 receipt/hash를 보관한다. 실제 CDT·음성 분석을 켠 검사는 추론 입력을 세션 메모리에서 사용하고, Q5는 검사 수치만 사용한다.
 
 ## 2. 실행 준비와 테스트 데이터
 
@@ -119,11 +121,27 @@ E2E-01/02는 다음을 처음부터 회차 완료까지 수행한다. 화면 이
 
 ## 7. 일정·시연 판정
 
-- **1주차:** D3 E2E-01/04/05/06 기기 문제 조기 확인, 테스트 진입/장애 주입의 부족 목록 작성. TMT/회상 기대값 준비.
-- **2주차:** 입력/API 구현 후 E2E-16 준비, E2E-02/07/08/13. 조건부 D5를 미구현 상태에서 통과 처리하지 않음.
-- **3주차:** E2E-09/10/11/12와 웹 검토, 대표 활동·콘텐츠 버전·fixture 검수. harness가 없으면 준비 대기로 표시.
-- **4주차:** 선택 범위의 E2E 회귀·최신 APK·emulator/실기기·E2E-14/15·시연 리허설. M은 자료 도착 후 별도 일정.
+시연 일정과 작업 순서는 [다음 개발 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md)을 따른다. Android 검증은 현재 시연 범위의 정상·오류·권한·중단 사례를 우선한다.
 
 시연 범위에 적용되는 P0의 모든 필수 변형이 실제 통과하고 주요 사용자 경로를 막는 P1 결함이 없어야 한다. D3의 로컬/HTTP를 모두 시연한다면 두 범위를 각각 확인한다. 한 경계의 단위/widget/live HTTP 성공을 기기 E2E 성공으로 대체하지 않는다. 필수 사례의 준비 대기·건너뜀·미실행은 완료가 아니다. 특정 모드·D5/M이 범위에서 빠지면 그 이유와 미지원 표시를 명시한다.
 
 입력/결과 유실·다른 세션 혼입·개인 데이터/키 노출·출처 오표시·가짜 정상 결과는 해당 시연 중단 사유다. 실패 수정 후 관련 기능/계약과 E2E 경로를 재검증한다. 실기기 미확인은 실기기 시연 완료가 아니며, 성능/고령자 검수/임상 타당성은 각자의 미확인 상태를 유지한다.
+
+## 8. AWS EC2 개발 서버 검증
+
+Android 실기기(release·debug APK, 무선 디버깅, 실제 모델 서버) 실행 순서와 자주 나는 문제는 [13_DEVICE_APK_TEST](13_DEVICE_APK_TEST.md)를 따른다.
+
+2026-11-20 갱신. 로컬 Chromium에서 CDT·음성을 건너뛰고 Q5 실제 결과와 프로그램 시작까지 확인한 기록이 있다. 아래 외부 PC 접속·전체 회차와 Android 기기 검증은 각각 실행한다.
+
+| ID | 단계 | 통과 기준 |
+|---|---|---|
+| EC2-01 | 개발 PC에서 기존 SSH 호스트로 접속한다. VS Code **Remote-SSH: Connect to Host...**로 연결한 뒤 `/home/ubuntu/work/chaeuk/Mallang_brain`을 열고 원격 터미널에서 `pwd`, `command -v flutter dart mlock mserve mweb`, `backend/.venv/bin/python --version`을 확인한다. | 프로젝트 경로와 원격 SDK가 확인된다. 접속 시간 초과는 서버 주소·SSH 접속 IP 허용 상태를 AWS 담당자와 확인한다. |
+| EC2-02 | `GUIDELINE_MODE=mock mserve mock`을 실행한다. VS Code **Ports**에서 서버 `8010`을 포워딩하고 PC에서 표시된 주소의 `/api/v1/health`를 연다. | HTTP 200과 Mock 분석·가이드라인 모드를 기록한다. |
+| EC2-03 | 원격 터미널에서 `GUIDELINE_MODE=mock backend/.venv/bin/python -m pytest backend/tests -q`를 실행한다. Flutter 분석·기본 테스트와 `flutter test test/http_live_test.dart --dart-define=TEST_API_BASE_URL=http://127.0.0.1:8010`을 실행한다. | 실패 및 필수 HTTP 사례의 건너뜀이 없다. Q5 사례는 기본 서버에서 미평가를 확인하고, 실제 추론은 EC2-05에서 확인한다. |
+| EC2-04 | `GUIDELINE_MODE=mock mweb http`로 웹을 실행하고 서버 `8011`을 로컬 `8011`로 포워딩한다. 로컬 브라우저에서 동의 → 5종 데모 입력 → 결과 → 활동 1회 완료 → 다음 회차 진입을 확인한다. 부분·전체 건너뜀과 API 실패 후 재시도도 확인한다. | Mock·미평가 표시, 녹음 제출, 회차 결과, 재시도 동작을 확인한다. 마이크 접근은 브라우저에서 허용하고 테스트용 발화만 사용한다. |
+| EC2-05 | 실제 모델 시연 범위에서 합성 입력을 쓴다. CDT·음성 웹 검증은 `GUIDELINE_MODE=mock mweb http all`로 실행한다. Q5 HTTP 검증은 기존 본인 서버를 종료한 뒤 `GUIDELINE_MODE=mock mserve tmt_recall`을 실행하고 EC2-03의 live 명령에 `--dart-define=TEST_Q5_ENABLED=true`를 추가해 실행한다. | 검사별 출처·제한을 기록한다. Q5는 통합 결과, 누락/불완전 입력의 미평가, 회상 응답 원문이 없는 수치 계약을 확인한다. `all`은 Q5의 명시 활성화 조건을 충족하지 않는다. |
+| EC2-06 | Android debug APK를 새로 빌드해 기기에서 접근 가능한 테스트 API 주소로 실행한다. 위 Android 시나리오 중 시연 범위를 재실행한다. | 기기·OS·빌드·API 경로를 기록하고 터치, 키보드, 마이크 권한/중단·재시도까지 확인한다. |
+
+Flutter 테스트와 APK 빌드 전 `mlock claim .build "EC2 검증"`으로 잠그고 종료 후 `mlock release .build`를 실행한다. 포트가 사용 중이면 실행 주체를 확인한다. 웹 빌드는 API 주소에 로컬 `8011`을 사용하므로 다른 로컬 포트에 자동 매핑됐다면 VS Code에서 `8011`로 맞춘다. Android의 API 경로는 기기에서 직접 확인한다. VS Code의 Codex 로그인·개인 터미널 설정은 [서버 가이드](../../말랑뇌서버가이드.md)를 따른다.
+
+날짜·Git HEAD·로컬 변경 여부·기기·모드·통과/실패/미실행·재현 조건을 [검증 기록](05_DECISIONS_AND_CHECKS.md)에 남긴다. 외부 PC AWS 기본 검증은 EC2-01~04를 모두 통과했을 때 완료로 기록한다. 실제 추론과 Android 실기기 판정은 EC2-05·06에 각각 남긴다.

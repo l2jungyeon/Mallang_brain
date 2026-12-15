@@ -238,7 +238,7 @@
           }
         },
         "x-q5-metadata-schema": {
-          "description": "JSON object at metadata.q5_input for a numeric attempt, without file parts. A supplied timed-out duration must be 300000 ms. All five measurements must be present and non-null for Q5 to run. A measured zero is valid for counts. Completed recall requires learning and recall steps.",
+          "description": "JSON object at metadata.q5_input for a numeric attempt, without file parts. A supplied timed-out duration must be 300000 ms. Early termination requires tmt_b_elapsed_ms=300000 (model time score), tmt_b_actual_elapsed_ms=1..299999, at least five commission errors, and 1..25 omissions. All five measurements must be present and non-null for Q5 to run. A measured zero is valid for counts. Completed recall requires learning and recall steps.",
           "oneOf": [
             {
               "additionalProperties": false,
@@ -247,7 +247,8 @@
                   "enum": [
                     "completed",
                     "timed_out",
-                    "aborted"
+                    "aborted",
+                    "early_terminated"
                   ],
                   "title": "Tmt B Status",
                   "type": "string"
@@ -290,6 +291,20 @@
                     }
                   ],
                   "title": "Tmt B Omission Errors"
+                },
+                "tmt_b_actual_elapsed_ms": {
+                  "anyOf": [
+                    {
+                      "exclusiveMaximum": 300000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Measured time at user confirmation, supplied only for early_terminated.",
+                  "title": "Tmt B Actual Elapsed Ms"
                 }
               },
               "required": [
@@ -343,6 +358,38 @@
               "type": "object"
             }
           ]
+        },
+        "x-recall-detail-metadata-schema": {
+          "description": "Optional JSON object at metadata.recall_detail, alongside metadata.q5_input. Only completed delayed_recall with both steps may include it. If the recall counts disagree with q5_input, only the detail is discarded.",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "version": {
+                "const": "1",
+                "title": "Version",
+                "type": "string"
+              },
+              "immediate_response": {
+                "description": "At most 2048 UTF-8 bytes and 250 recall tokens. Empty is a submitted zero.",
+                "maxLength": 1024,
+                "title": "Immediate Response",
+                "type": "string"
+              },
+              "delayed_response": {
+                "description": "At most 2048 UTF-8 bytes and 250 recall tokens. Empty is a submitted zero.",
+                "maxLength": 1024,
+                "title": "Delayed Response",
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "immediate_response",
+              "delayed_response"
+            ],
+            "title": "RecallDetailInput",
+            "type": "object"
+          }
         }
       }
     },
@@ -548,6 +595,45 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/program-summaries": {
+      "post": {
+        "summary": "Program Summary",
+        "description": "인지 건강 프로그램 한 회차를 마친 뒤 '오늘 활동 완료' 쪽의 짧은 설명(활동 기록만 받는다).",
+        "operationId": "program_summary_api_v1_program_summaries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramSummaryResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1207,7 +1293,6 @@
             "type": "string",
             "enum": [
               "mock",
-              "openai",
               "bedrock"
             ],
             "title": "Guideline Mode",
@@ -1222,6 +1307,63 @@
           "analysis_mode"
         ],
         "title": "Health"
+      },
+      "ProgramActivityStat": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "domain": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Domain"
+          },
+          "answered": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Answered"
+          },
+          "correct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Correct"
+          },
+          "level_from": {
+            "type": "string",
+            "enum": [
+              "하",
+              "중",
+              "상"
+            ],
+            "title": "Level From"
+          },
+          "level_to": {
+            "type": "string",
+            "enum": [
+              "하",
+              "중",
+              "상"
+            ],
+            "title": "Level To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "domain",
+          "answered",
+          "correct",
+          "level_from",
+          "level_to"
+        ],
+        "title": "ProgramActivityStat"
       },
       "ProgramSummary": {
         "properties": {
@@ -1290,7 +1432,70 @@
         ],
         "title": "ProgramSummary"
       },
+      "ProgramSummaryRequest": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramActivityStat"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Activities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activities"
+        ],
+        "title": "ProgramSummaryRequest"
+      },
+      "ProgramSummaryResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "template"
+            ],
+            "title": "Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "provenance"
+        ],
+        "title": "ProgramSummaryResponse"
+      },
       "Q5Success": {
+        "oneOf": [
+          {
+            "properties": {
+              "task": {
+                "const": "Overall"
+              },
+              "positive_class": {
+                "const": "MCI_or_Dementia"
+              }
+            }
+          },
+          {
+            "properties": {
+              "task": {
+                "const": "CN_vs_MCI"
+              },
+              "positive_class": {
+                "const": "MCI"
+              }
+            }
+          }
+        ],
         "properties": {
           "status": {
             "type": "string",
@@ -1299,12 +1504,18 @@
           },
           "task": {
             "type": "string",
-            "const": "Overall",
+            "enum": [
+              "Overall",
+              "CN_vs_MCI"
+            ],
             "title": "Task"
           },
           "positive_class": {
             "type": "string",
-            "const": "MCI_or_Dementia",
+            "enum": [
+              "MCI_or_Dementia",
+              "MCI"
+            ],
             "title": "Positive Class"
           },
           "score": {
@@ -1332,7 +1543,8 @@
             "type": "string",
             "enum": [
               "completed",
-              "timed_out"
+              "timed_out",
+              "early_terminated"
             ],
             "title": "Tmt B Status"
           },
@@ -1347,7 +1559,10 @@
           "quality_flags": {
             "items": {
               "type": "string",
-              "const": "app_protocol_differs_from_adni"
+              "enum": [
+                "app_protocol_differs_from_adni",
+                "tmt_b_early_termination_reference_only"
+              ]
             },
             "type": "array",
             "title": "Quality Flags"

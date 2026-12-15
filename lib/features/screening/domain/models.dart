@@ -1,5 +1,6 @@
 import 'cdt_input.dart';
 import 'audio_input.dart';
+import 'q5_input.dart';
 
 enum ScreeningTaskType {
   clockDrawing('clock_drawing'),
@@ -10,6 +11,7 @@ enum ScreeningTaskType {
 
   const ScreeningTaskType(this.id);
   final String id;
+  bool get isQ5Task => this == trailMakingB || this == delayedRecall;
   static ScreeningTaskType parse(Object? id) => values.firstWhere(
     (v) => v.id == id,
     orElse: () => throw FormatException('Unsupported task: $id'),
@@ -59,6 +61,11 @@ class TaskAttempt {
   CdtDrawingSnapshot? cdtDraft;
   CdtCapture? cdtInput;
   AudioCapture? audioInput;
+  TmtBInput? tmtBInput;
+  RecallInput? recallInput;
+  RecallDetailInput? recallDetail;
+  Map<String, Object?>? get q5Input =>
+      tmtBInput?.toJson() ?? recallInput?.toJson();
   Map<String, Object?>? delayTiming;
   Map<String, Object?> toMetadataJson() => {
     'attempt_id': id,
@@ -69,6 +76,7 @@ class TaskAttempt {
     if (delayTiming != null) 'delay_timing': delayTiming,
     if (cdtInput != null) 'cdt_metadata': cdtInput!.drawing.metadata,
     if (audioInput != null) 'audio_metadata': audioInput!.toJson(),
+    'q5_input': ?q5Input,
   };
 }
 
@@ -162,6 +170,13 @@ const domainIds = [
 
 bool isKnownDomain(String id) => domainIds.contains(id);
 
+/// Server domain rules (backend/app/domain_rules.py). Levels, strongest first.
+const domainRuleVersion = 'screening_rules_v1';
+const followUpLevel = 'follow_up_suggested';
+const practiceLevel = 'practice_suggested';
+const noSignalLevel = 'no_signal';
+const referenceLevel = 'reference_only';
+
 class DomainResult {
   const DomainResult(
     this.id,
@@ -215,7 +230,7 @@ ScreeningResult localNotEvaluatedResult({
   guidelineStatus: 'succeeded',
   guideline: const {
     'provenance': 'local',
-    'overall_summary': '평가한 검사가 없어서 결과 안내를 만들지 않았어요. 준비가 되면 검사를 다시 해 보세요.',
+    'overall_summary': '평가한 검사가 없어 안내를 만들지 않았어요.\n준비되면 검사를 다시 해 보세요.',
     'domain_guidance': <Object>[],
     'task_notes': <Object>[],
     'limitations': ['건너뛰었거나 준비 중인 검사는 미평가로 표시해요.'],
@@ -237,10 +252,25 @@ class ScreeningResult {
     this.guidelineErrorCode,
     this.resultRevision,
     this.analysisMode = 'mock',
+    this.q5Result,
   });
   final String analysisId;
   final String analysisMode;
-  bool get hasModelResults => tasks.any((t) => t.isModelResult);
+  final Q5Result? q5Result;
+
+  /// Domains the server rules flagged, follow-up before practice. Activity
+  /// plans put these first and still cover every other domain (training
+  /// mainly helps the trained domain, so the rest are not dropped).
+  List<String> get ruleFocusDomains => [
+    for (final level in const [followUpLevel, practiceLevel])
+      for (final d in domains)
+        if (d.status == DomainStatus.evaluated &&
+            d.mappingVersion == domainRuleVersion &&
+            d.level == level)
+          d.id,
+  ];
+  bool get hasModelResults =>
+      q5Result?.positive != null || tasks.any((t) => t.isModelResult);
   final JobStatus status;
   final List<TaskResult> tasks;
   final List<DomainResult> domains;
@@ -294,6 +324,14 @@ class ScreeningResult {
         tasks.add(TaskResult(type, null, TaskStatus.notEvaluated, null, null));
       }
     }
+    final q5Result = switch (json['q5_result']) {
+      null => null,
+      final Map<String, dynamic> value => Q5Result.fromJson(value),
+      _ => throw const FormatException('Invalid Q5 result'),
+    };
+    // A finished Q5 result is the evidence for TMT-B/recall domains; their
+    // task rows themselves stay not evaluated (numbers only, no own score).
+    final q5Evidence = q5Result?.followUpSuggested != null;
     final domains = (json['domains'] as List).map((item) {
       final d = item as Map<String, dynamic>;
       if (!domainIds.contains(d['domain_id'])) {
@@ -303,7 +341,14 @@ class ScreeningResult {
       final supports = (d['supporting_tasks'] as List? ?? [])
           .map(ScreeningTaskType.parse)
           .toList();
+      // Rule domains (screening_rules_v1) may rest on the TMT-B/recall numbers
+      // the app measured; those task rows have no score of their own.
+      final measured =
+          d['mapping_version'] == domainRuleVersion &&
+          supports.any((t) => t.isQ5Task);
       if (state == DomainStatus.evaluated &&
+          !measured &&
+          !(q5Evidence && supports.any((t) => t.isQ5Task)) &&
           !tasks.any(
             (t) =>
                 supports.contains(t.type) && t.status == TaskStatus.succeeded,
@@ -366,7 +411,7 @@ class ScreeningResult {
         }
       }
       if (guideline['provenance'] == 'llm') {
-        if (!const ['openai', 'bedrock'].contains(guideline['provider']) ||
+        if (guideline['provider'] != 'bedrock' ||
             guideline['model'] is! String ||
             (guideline['model'] as String).isEmpty ||
             !const [
@@ -378,10 +423,14 @@ class ScreeningResult {
             guideline['result_revision'] is! String ||
             !RegExp(r'^[a-f0-9]{64}$')
                 .hasMatch(guideline['result_revision'] as String) ||
-            !const [
-              'mock_guideline_ko_v1',
-              'result_guideline_ko_v2',
-            ].contains(guideline['prompt_version']) ||
+            // 서버가 프롬프트만 고쳐 버전을 올려도(v5·v6…) 앱이 설명을 버리지
+            // 않도록 형식만 확인한다. 응답 모양은 schema_version 으로 확인.
+            guideline['prompt_version'] is! String ||
+            // v10 이상도 받는다(예전 식 v[2-9]\d* 는 v10·v11 을 버려 설명이
+            // 영영 '작성 중'으로 남았다, 2026-11-28).
+            !RegExp(
+              r'^(mock_guideline_ko_v1|result_guideline_ko_v([2-9]|[1-9]\d+))$',
+            ).hasMatch(guideline['prompt_version'] as String) ||
             guideline['schema_version'] != '1.0' ||
             guideline['task_notes'] is! List) {
           throw const FormatException('Invalid LLM guideline provenance');
@@ -397,9 +446,16 @@ class ScreeningResult {
     return ScreeningResult(
       analysisId: json['analysis_id'] as String,
       analysisMode: json['analysis_mode'] as String,
+      q5Result: q5Result,
       status:
           status == JobStatus.succeeded &&
-              tasks.any((t) => t.status != TaskStatus.succeeded)
+              tasks.any(
+                (t) =>
+                    t.status != TaskStatus.succeeded &&
+                    !(t.type.isQ5Task &&
+                        t.status == TaskStatus.notEvaluated &&
+                        q5Result?.positive != null),
+              )
           ? JobStatus.partial
           : status,
       tasks: List.unmodifiable(tasks),

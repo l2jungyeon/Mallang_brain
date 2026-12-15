@@ -171,6 +171,19 @@ const programActivities = [
   ProgramActivity(PreviewKind.spatialCue, 'attention', ['spatial_attention']),
 ];
 
+/// 시연용 회차의 6유형(2026-11-29, 29유형 실제 화면을 렌더링해 비교해 고름).
+/// 기준: 자동 채점, 두 버튼 중 하나를 누르는 터치 응답(글자 입력 없음), 안내 한 줄로
+/// 이해됨, 작은 화면에서 겹침 없음, 서로 다른 6개 영역. 일화기억은 빠졌다 — 자유
+/// 회상·단어쌍은 글자 입력, 이야기 기억은 지문 문장 다듬기 전.
+const showcaseKinds = [
+  PreviewKind.categoryChoice, // 생활 분류 · 의미기억(그림)
+  PreviewKind.stroop, // 글씨 색 고르기 · 집행기능
+  PreviewKind.corsi, // 공간 순서 기억 · 시공간·작업기억
+  PreviewKind.analogy, // 관계 유추 · 언어
+  PreviewKind.flanker, // 가운데 화살표 · 주의
+  PreviewKind.digitSymbol, // 숫자·기호 대응 · 처리속도
+];
+
 const taskPracticeDomains = <ScreeningTaskType, Set<String>>{
   ScreeningTaskType.clockDrawing: {'visuospatial', 'executive_function'},
   ScreeningTaskType.pictureDescription: {'language', 'semantic_memory'},
@@ -213,12 +226,66 @@ class AdaptiveProgramPlan {
     this.expectedSeconds, {
     this.analysisId,
     this.demo = true,
+    this.showcase = false,
   });
   final List<ProgramBlock> blocks;
   final Set<String> focusDomains;
   final int expectedSeconds;
   final String? analysisId;
   final bool demo;
+
+  /// 시연용 회차(고른 유형 한 문제씩). 평소 회차와 기록·화면 흐름을 나눈다.
+  final bool showcase;
+
+  /// 시연용: [kinds] 의 활동 유형을 그 순서대로 한 문제씩만. 미뤄서 떠올리는 기억
+  /// 활동이 들어 있으면 처음에 학습·마지막에 회상한다. 발표용 제품 구성이며 임상
+  /// 프로토콜·처방이 아니다.
+  static AdaptiveProgramPlan showcasePlan({
+    List<ProgramActivity> activities = programActivities,
+    List<PreviewKind> kinds = showcaseKinds,
+    int secondsPerActivity = 20,
+  }) {
+    final ordered = [
+      for (final k in kinds.toSet())
+        ...activities.where((a) => a.kind == k).take(1),
+    ];
+    if (ordered.isEmpty) throw StateError('No supported program content');
+    final blocks = <ProgramBlock>[];
+    final recalls = <ProgramBlock>[];
+    for (final a in ordered) {
+      final id = 'showcase_${a.id}';
+      if (a.deferredMemory) {
+        blocks.insert(
+          0,
+          ProgramBlock(
+            '${id}_learn',
+            a,
+            phase: ProgramBlockPhase.learning,
+            memoryKey: id,
+          ),
+        );
+        recalls.add(
+          ProgramBlock(
+            '${id}_recall',
+            a,
+            phase: ProgramBlockPhase.recall,
+            requires: '${id}_learn',
+            memoryKey: id,
+          ),
+        );
+      } else {
+        blocks.add(ProgramBlock(id, a, trialCount: 1));
+      }
+    }
+    blocks.addAll(recalls);
+    return AdaptiveProgramPlan(
+      List.unmodifiable(blocks),
+      const {},
+      ordered.length * secondsPerActivity,
+      showcase: true,
+    );
+  }
+
   static AdaptiveProgramPlan compose(
     List<ProgramSummary> catalogue,
     ScreeningResult? result,
@@ -246,7 +313,7 @@ class AdaptiveProgramPlan {
             )
             .toList() ??
         <DomainResult>[];
-    final focus = <String>{};
+    final focus = <String>{...?result?.ruleFocusDomains};
     for (final d in evaluated) {
       if (d.level == 'demo_practice_suggested' &&
           d.supportingTasks.any(

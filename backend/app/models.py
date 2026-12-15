@@ -1,16 +1,21 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .recall_detail import MAX_RESPONSE_BYTES, MAX_RESPONSE_CHARS, MAX_RESPONSE_TOKENS, tokenize
 
 Identifier = Annotated[str, Field(min_length=1, max_length=160, pattern=r"^[a-zA-Z0-9_.:-]+$")]
 TaskType = Literal["clock_drawing", "picture_description", "semantic_fluency",
                    "trail_making_b", "delayed_recall"]
 Q5_TASK_TYPES = frozenset({"trail_making_b", "delayed_recall"})
-TMTStatus = Literal["completed", "timed_out", "aborted"]
+TMT_EARLY_TERMINATED = "early_terminated"
+TMTStatus = Literal["completed", "timed_out", "aborted", "early_terminated"]
 TMT_TIME_LIMIT_MS = 300_000
+TMT_EARLY_TERMINATION_MIN_ERRORS = 5
+TMT_DEMO_NODE_COUNT = 25
 Scenario = Literal["completed", "partial", "error", "failed", "guideline_error"]
 PROTOCOLS = {
-    "clock_drawing": "demo_cdt_v1",
+    "clock_drawing": "cdt_1110_v1",
     "picture_description": "demo_picture_audio_v1",
     "semantic_fluency": "demo_fluency_audio_v1",
     "trail_making_b": "demo_tmt_b_v1",
@@ -92,10 +97,24 @@ class TMTNumbers(StrictModel):
     tmt_b_commission_errors: Annotated[int, Field(strict=True, ge=0, le=int(float.fromhex("0x1.fffffep127")))] | None = None
     tmt_b_omission_errors: Annotated[int, Field(strict=True, ge=0, le=int(float.fromhex("0x1.fffffep127")))] | None = None
 
+    tmt_b_actual_elapsed_ms: Annotated[int, Field(strict=True, ge=1, lt=TMT_TIME_LIMIT_MS)] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="Measured time at user confirmation, supplied only for early_terminated."
+    )
+
     @model_validator(mode="after")
-    def validate_timeout(self):
+    def validate_termination(self):
         if self.tmt_b_status == "timed_out" and self.tmt_b_elapsed_ms not in (None, TMT_TIME_LIMIT_MS):
             raise ValueError("Timed-out TMT-B must use the time limit")
+        if self.tmt_b_status == TMT_EARLY_TERMINATED:
+            if self.tmt_b_elapsed_ms != TMT_TIME_LIMIT_MS or self.tmt_b_actual_elapsed_ms is None:
+                raise ValueError("Early TMT-B termination requires time score and actual elapsed time")
+            if self.tmt_b_commission_errors is None or self.tmt_b_commission_errors < TMT_EARLY_TERMINATION_MIN_ERRORS:
+                raise ValueError("Early TMT-B termination requires at least five commission errors")
+            if self.tmt_b_omission_errors is None or not 1 <= self.tmt_b_omission_errors <= TMT_DEMO_NODE_COUNT:
+                raise ValueError("Early TMT-B termination requires unconnected nodes")
+        elif self.tmt_b_actual_elapsed_ms is not None:
+            raise ValueError("Actual elapsed time metadata is only for early TMT-B termination")
         return self
 
 
@@ -106,6 +125,26 @@ class RecallNumbers(StrictModel):
     recall_status: Literal["completed", "aborted"]
     immediate_recall_correct: RecallCount | None = None
     delayed_recall_correct: RecallCount | None = None
+
+
+RecallResponse = Annotated[str, Field(
+    strict=True,
+    max_length=MAX_RESPONSE_CHARS,
+    description=f"At most {MAX_RESPONSE_BYTES} UTF-8 bytes and {MAX_RESPONSE_TOKENS} recall tokens. Empty is a submitted zero.",
+)]
+
+
+class RecallDetailInput(StrictModel):
+    version: Literal["1"]
+    immediate_response: RecallResponse
+    delayed_response: RecallResponse
+
+    @field_validator("immediate_response", "delayed_response")
+    @classmethod
+    def bounded_response(cls, value):
+        if len(value.encode("utf-8")) > MAX_RESPONSE_BYTES or len(tokenize(value)) > MAX_RESPONSE_TOKENS:
+            raise ValueError("Recall response exceeds its limit")
+        return value
 
 
 class AttemptReceipt(StrictModel):
@@ -164,10 +203,20 @@ class DomainResult(BaseModel):
     mapping_version: str
 
 
+Q5_POSITIVE_CLASSES = {"Overall": "MCI_or_Dementia", "CN_vs_MCI": "MCI"}
+
+
 class Q5Prediction(StrictModel):
+    model_config = ConfigDict(json_schema_extra={
+        "oneOf": [
+            {"properties": {"task": {"const": task}, "positive_class": {"const": positive_class}}}
+            for task, positive_class in Q5_POSITIVE_CLASSES.items()
+        ],
+    })
+
     status: Literal["ok"]
-    task: Literal["Overall"]
-    positive_class: Literal["MCI_or_Dementia"]
+    task: Literal["Overall", "CN_vs_MCI"]
+    positive_class: Literal["MCI_or_Dementia", "MCI"]
     score: Annotated[float, Field(ge=0, le=1, strict=True)]
     threshold: Annotated[float, Field(ge=0, le=1, strict=True)]
     threshold_mode: Literal["selected"]
@@ -176,15 +225,18 @@ class Q5Prediction(StrictModel):
 
     @model_validator(mode="after")
     def match_threshold(self):
+        if self.positive_class != Q5_POSITIVE_CLASSES[self.task]:
+            raise ValueError("Positive class does not match the Q5 task")
         if self.positive != (self.score >= self.threshold):
             raise ValueError("Classification does not match the threshold")
         return self
 
 
 class Q5Success(Q5Prediction):
+    tmt_b_status: Literal["completed", "timed_out", "early_terminated"]
     queue_wait_ms: int
     execution_ms: int
-    quality_flags: list[Literal["app_protocol_differs_from_adni"]] = Field(
+    quality_flags: list[Literal["app_protocol_differs_from_adni", "tmt_b_early_termination_reference_only"]] = Field(
         default_factory=lambda: ["app_protocol_differs_from_adni"])
 
 
@@ -233,4 +285,4 @@ class Health(StrictModel):
     status: Literal["ok"]
     api_version: Literal["1.0"]
     analysis_mode: Literal["mock", "mixed"]  # mixed: REAL_ANALYZERS 로 켠 실제 분석기가 있음
-    guideline_mode: Literal["mock", "openai", "bedrock"] = "mock"
+    guideline_mode: Literal["mock", "bedrock"] = "mock"

@@ -36,7 +36,11 @@ class PlatformRecorder implements RecorderPort {
   Stream<void> get interruptions => _interruptions.stream;
   @override
   Future<MicrophonePermission> permission({required bool request}) async {
-    if (!Platform.isAndroid) return MicrophonePermission.unsupported;
+    // iOS: permission_handler compiles the microphone check in only when
+    // ios/Runner/Info.plist has NSMicrophoneUsageDescription.
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      return MicrophonePermission.unsupported;
+    }
     var status = await Permission.microphone.status;
     if (request && !status.isGranted && !status.isPermanentlyDenied) {
       status = await Permission.microphone.request();
@@ -88,6 +92,10 @@ class PlatformRecorder implements RecorderPort {
         encoder: AudioEncoder.wav,
         sampleRate: protocol.sampleRateHz,
         numChannels: protocol.channels,
+        // Background noise hides pauses from the speech model's VAD (server
+        // also denoises when pauses cannot be found). No auto gain: it lifts
+        // the noise floor in pauses.
+        noiseSuppress: true,
       ),
       path: path,
     );

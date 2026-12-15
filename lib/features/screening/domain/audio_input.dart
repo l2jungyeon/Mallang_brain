@@ -77,9 +77,10 @@ const pictureAudioProtocol = AudioProtocol(
 const fluencyAudioProtocol = AudioProtocol(
   id: 'demo_fluency_audio_v1',
   taskType: 'semantic_fluency',
-  // Speech model (p2_voice) was trained on exactly 60 s fluency recordings.
+  // Speech model (p2_voice) was trained on 60 s fluency recordings. 60 s is
+  // the limit, but demos may stop early: the server scores >= 15 s and flags
+  // fluency_shorter_than_60s.
   maximumMs: 60000,
-  fixedDuration: true,
   categoryId: 'demo_animals_v1',
   categoryLabel: '동물',
 );

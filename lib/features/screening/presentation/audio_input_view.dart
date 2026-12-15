@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_config.dart' show showDevInfo;
 import '../../../app/design.dart';
 
+import '../domain/audio_input.dart' show AudioProtocol;
 import 'audio_capture_controller.dart';
 
 class AudioInputView extends StatelessWidget {
@@ -19,150 +21,223 @@ class AudioInputView extends StatelessWidget {
     builder: (context, _) {
       final protocol = controller.context.protocol;
       final picture = protocol.taskType == 'picture_description';
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (picture) ...[
-            StatusBadge(
-              protocol.stimulusImage == null
-                  ? '자체 데모 자극 · 원본 임상 검사 아님'
-                  : 'Cookie Theft 그림 · 음성 모델 학습과 같은 자극',
-              icon: Icons.image_outlined,
+      final recording = controller.stage == AudioStage.recording;
+      final seconds = (controller.remainingMs / 1000).ceil();
+      // 남은 시간은 녹음 전·중에만(녹음 뒤에는 상태 칩 하나만 한 줄로).
+      final showTime =
+          picture &&
+          const {
+            AudioStage.ready,
+            AudioStage.starting,
+            AudioStage.recording,
+          }.contains(controller.stage);
+      final canRestart =
+          controller.canRestart &&
+          const {
+            AudioStage.captured,
+            AudioStage.invalid,
+            AudioStage.error,
+            AudioStage.interrupted,
+          }.contains(controller.stage);
+      return TaskLayout(
+        // 동물 이름 말하기는 가운데가 숫자 하나라 안내문에 자리를 더 준다(글씨가 줄지 않게).
+        promptShare: picture ? 0.3 : 0.42,
+        prompt: picture
+            ? const PromptBox(
+                title: '그림을 보고 이야기해요',
+                icon: Icons.image_outlined,
+                text: '보이는 장면을 자유롭게 말해 주세요.\n다 말하면 녹음 정지를 눌러요.',
+              )
+            : PromptBox(
+                title: '${protocol.categoryLabel ?? '단어'} 이름을 말해 주세요',
+                icon: Icons.record_voice_over_outlined,
+                text: '60초 동안 최대한 많이 말해 주세요.\n15초가 넘으면 일찍 끝내도 돼요.',
+              ),
+        body: picture
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: protocol.stimulusImage == null
+                        ? const FittedBox(child: DemoParkScene())
+                        : Semantics(
+                            label: 'Cookie Theft 그림: 부엌 장면',
+                            child: Image.memory(
+                              protocol.stimulusImage!,
+                              fit: BoxFit.contain,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, _, _) =>
+                                  const FittedBox(child: DemoParkScene()),
+                            ),
+                          ),
+                  ),
+                  // 그림 밑 출처·설명 글은 쓰지 않는다(2026-11-30 사용자 요청). 저작권
+                  // 표시는 홈 제목 줄의 '출처·저작권' 창에 모아 둔다.
+                ],
+              )
+            : Center(
+                child: FittedBox(
+                  child: Column(
+                    children: [
+                      Text(
+                        '$seconds',
+                        style: TextStyle(
+                          fontSize: 96,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          color: recording
+                              ? AppColors.primary
+                              : AppColors.muted,
+                        ),
+                      ),
+                      const Text(
+                        '초 남음',
+                        style: TextStyle(fontSize: AppType.title),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        actions: [
+          // 상태 줄은 늘 한 줄·같은 높이(2026-11-30 사용자 보고: 녹음 시작을 누르면
+          // '마이크 확인'·'녹음 시작' 글이 길어 두 줄이 되며 그림이 작아졌다). 아주
+          // 좁은 화면에서만 줄 전체를 같은 비율로 줄인다(줄 높이는 그대로).
+          SizedBox(
+            height:
+                MediaQuery.textScalerOf(context).scale(AppType.small) *
+                    AppType.labelHeight +
+                14,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ToneChip(
+                    controller.playbackFailed &&
+                            controller.stage == AudioStage.captured
+                        ? '재생하지 못했어요 · 음량을 확인해요'
+                        : audioStageText(controller.stage),
+                    icon: recording
+                        ? Icons.fiber_manual_record
+                        : Icons.mic_none,
+                    tone: recording || controller.playbackFailed
+                        ? Tone.alert
+                        : Tone.info,
+                  ),
+                  if (showTime) ...[
+                    const SizedBox(width: AppGap.s),
+                    ToneChip(
+                      '$seconds초 남음',
+                      icon: Icons.timer_outlined,
+                      tone: Tone.neutral,
+                    ),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            if (protocol.stimulusImage == null)
-              const DemoParkScene()
-            else ...[
-              Semantics(
-                label: 'Cookie Theft 그림: 부엌 장면',
-                child: Image.memory(
-                  protocol.stimulusImage!,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const DemoParkScene(),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                protocol.stimulusCredit ?? '',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-            const SizedBox(height: 16),
-            const SectionCard(
-              tinted: true,
-              title: '그림을 보고 이야기해요',
-              children: [Text('그림에 보이는 장면을 자유롭게 설명해주세요. 끝나면 녹음 정지를 누르세요.')],
-            ),
-            Text('개발용 최대 녹음 ${protocol.maximumMs ~/ 1000}초 · 임상 기준 아님'),
-          ] else ...[
-            SectionCard(
-              tinted: true,
-              icon: Icons.chat_outlined,
-              title: '데모 범주: ${protocol.categoryLabel}',
-              children: const [
-                Text('60초 동안 범주에 속하는 단어를 최대한 많이 떠올려 말해주세요. 시간이 끝나면 자동으로 멈춥니다.'),
-              ],
-            ),
-            Text(
-              'Demo protocol · 제한 ${protocol.maximumMs ~/ 1000}초 · 임상 규준 아님',
-            ),
-          ],
-          const SizedBox(height: 16),
-          SectionCard(
-            icon: controller.stage == AudioStage.recording
-                ? Icons.mic
-                : Icons.mic_none,
-            children: [
-              const Text(
-                '실제 음성 녹음 · 서버 음성 모델이 연결되면 말하기·쉬기 패턴을 분석합니다(내용 전사 없음).',
-              ),
-              StatusBadge(
-                audioStageText(controller.stage),
-                icon: controller.stage == AudioStage.recording
-                    ? Icons.fiber_manual_record
-                    : Icons.info_outline,
-              ),
-              Text('남은 시간: ${(controller.remainingMs / 1000).ceil()}초'),
-              FilledButton.icon(
-                onPressed: controller.stage == AudioStage.recording
-                    // Fixed-length tasks may still be stopped early (demo
-                    // flow check); the server marks them insufficient_data.
-                    ? controller.stop
-                    : controller.canStart
-                    ? controller.start
-                    : null,
-                icon: Icon(
-                  controller.stage == AudioStage.recording
-                      ? Icons.stop_circle_outlined
-                      : Icons.mic_none,
-                ),
-                label: Text(
-                  controller.stage != AudioStage.recording
-                      ? '녹음 시작'
-                      : protocol.fixedDuration
-                      ? '녹음 정지 (${protocol.maximumMs ~/ 1000}초 전이면 평가 불가)'
-                      : '녹음 정지',
-                ),
-              ),
-              if (controller.stage == AudioStage.permanentlyDenied)
-                OutlinedButton(
-                  onPressed: controller.openPermissionSettings,
-                  child: const Text('앱 설정 열기'),
-                ),
-              if (controller.stage == AudioStage.captured) ...[
-                OutlinedButton(
-                  onPressed: controller.canSubmit
-                      ? controller.togglePlayback
-                      : null,
-                  child: Text(controller.playing ? '재생 정지' : '녹음 확인'),
-                ),
-                FilledButton(
-                  onPressed: controller.canSubmit ? onSubmit : null,
-                  child: const Text('녹음 제출'),
-                ),
-              ],
-              if (controller.playbackFailed)
-                const Text('재생에 실패했습니다. 기기 음량을 확인하거나 재녹음해주세요.'),
-              if (controller.canRestart)
-                OutlinedButton(onPressed: onRestart, child: const Text('재녹음')),
-              if (controller.cleanupFailed)
-                const Text('일부 임시 파일 정리를 마치지 못했습니다. 다음 앱 실행 시 다시 정리합니다.'),
-            ],
           ),
-          ExpansionTile(
-            title: const Text('입력 정보와 데모 설정'),
-            children: [
-              if (picture) Text('자극: ${protocol.stimulusId} · 버전 1 · ko-KR'),
-              if (controller.capture != null)
-                Text(
-                  '파일 확인: WAV · ${controller.capture!.file.facts.sampleRateHz} Hz · ${controller.capture!.file.facts.channels}채널 · ${controller.capture!.file.facts.durationMs} ms · ${controller.capture!.file.byteLength} bytes',
-                ),
-              Text('Protocol: ${protocol.id} · 제출 전 재생으로 입력을 확인할 수 있습니다.'),
-            ],
+          if (showDevInfo && controller.cleanupFailed)
+            const Text('[개발] 일부 임시 파일 정리를 마치지 못했습니다. 다음 앱 실행 시 다시 정리합니다.'),
+          // 버튼은 늘 한 줄(높이 64): '재녹음'도 같은 줄 왼쪽에 둔다. 녹음을 멈춰
+          // 버튼이 바뀌어도 그림 칸 크기가 그대로이고, 따로 줄을 잡지 않아 그림이
+          // 화면 폭까지 커진다(2026-11-30 사용자 요청).
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Row(
+              children: [
+                if (canRestart) ...[
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: AppGap.s),
+                    ),
+                    onPressed: onRestart,
+                    child: const Text('재녹음'),
+                  ),
+                  const SizedBox(width: AppGap.s),
+                ],
+                Expanded(child: _mainAction(protocol, recording)),
+              ],
+            ),
           ),
         ],
       );
     },
   );
+
+  Widget _mainAction(AudioProtocol protocol, bool recording) {
+    // 버튼 안쪽 여백을 줄여 '재녹음'과 한 줄에 두어도 글씨가 줄지 않게.
+    const tight = EdgeInsets.symmetric(
+      horizontal: AppGap.m,
+      vertical: AppGap.l,
+    );
+    if (controller.stage == AudioStage.permanentlyDenied) {
+      return OutlinedButton(
+        onPressed: controller.openPermissionSettings,
+        child: const Text('앱 설정 열기'),
+      );
+    }
+    if (controller.stage == AudioStage.captured) {
+      return ActionPair(
+        secondary: OutlinedButton(
+          style: OutlinedButton.styleFrom(padding: tight),
+          onPressed: controller.canSubmit ? controller.togglePlayback : null,
+          child: Text(controller.playing ? '듣기 멈춤' : '다시 듣기'),
+        ),
+        primary: FilledButton(
+          style: FilledButton.styleFrom(padding: tight),
+          onPressed: controller.canSubmit ? onSubmit : null,
+          child: const Text('녹음 제출'),
+        ),
+      );
+    }
+    return FilledButton.icon(
+      style: recording
+          ? FilledButton.styleFrom(backgroundColor: AppColors.alert)
+          : null,
+      onPressed: recording
+          // Fixed-length tasks may still be stopped early (demo
+          // flow check); the server marks them insufficient_data.
+          ? controller.stop
+          : controller.canStart
+          ? controller.start
+          : null,
+      icon: Icon(
+        recording ? Icons.stop_circle_outlined : Icons.mic_none,
+        size: 28,
+      ),
+      // 버튼 높이 고정: 긴 글('… 평가 불가')도 한 줄로(넘치면 글만 조금 줄임).
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          !recording
+              ? '녹음 시작'
+              : protocol.fixedDuration
+              ? '녹음 정지 (${protocol.maximumMs ~/ 1000}초 전이면 평가 불가)'
+              : '녹음 정지',
+          maxLines: 1,
+        ),
+      ),
+    );
+  }
 }
 
 String audioStageText(AudioStage stage) => switch (stage) {
   AudioStage.ready => '녹음 준비',
-  AudioStage.requestingPermission => '마이크 권한 확인 중…',
-  AudioStage.denied => '마이크 권한이 거부되었습니다. 녹음 시작을 눌러 다시 요청할 수 있습니다.',
-  AudioStage.permanentlyDenied => '마이크 권한 요청이 제한되었습니다. 앱 설정에서 권한을 확인해주세요.',
-  AudioStage.unsupported => '이 환경의 권한 또는 WAV 녹음을 지원하지 않습니다.',
+  // 한 줄에 들어가게 짧게(상태 줄 높이 고정, 2026-11-30).
+  AudioStage.requestingPermission => '마이크 확인 중…',
+  AudioStage.denied => '마이크를 허용해 주세요',
+  AudioStage.permanentlyDenied => '설정에서 마이크를 켜 주세요',
+  AudioStage.unsupported => '녹음할 수 없는 기기예요',
   AudioStage.starting => '녹음 시작 중…',
   AudioStage.recording => '녹음 중',
-  AudioStage.stopping => '녹음 정지 중…',
-  AudioStage.validating => '녹음 파일 검증 중…',
-  AudioStage.captured => '녹음 수집 완료 · 제출 대기',
-  AudioStage.submitting => '녹음 제출 중…',
-  AudioStage.submitted => '녹음 제출 완료',
-  AudioStage.invalid => '녹음 파일이 비어 있거나 데모 형식에 맞지 않습니다. 재녹음해주세요.',
-  AudioStage.error => '녹음 처리에 실패했습니다. 재녹음해주세요.',
-  AudioStage.interrupted => '녹음이 중단되었습니다. 완료 입력으로 사용하지 않습니다.',
+  AudioStage.stopping => '녹음 멈추는 중…',
+  AudioStage.validating => '녹음 확인 중…',
+  AudioStage.captured => '녹음 완료 · 들어 보고 제출해요',
+  AudioStage.submitting => '녹음 보내는 중…',
+  AudioStage.submitted => '제출 완료',
+  AudioStage.invalid => '녹음이 잘 안 됐어요',
+  AudioStage.error => '녹음에 문제가 생겼어요',
+  AudioStage.interrupted => '녹음이 중간에 멈췄어요',
 };
 
 /// Original code-rendered stimulus: park, house, two people, tree and sun.
@@ -171,7 +246,9 @@ class DemoParkScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: '자체 데모 그림: 집 옆 공원에서 두 사람이 나무와 해 아래 산책하는 장면',
+    // 폭도 정해 둬야 FittedBox 안에서 0폭으로 사라지지 않는다(그림 좌표 400×220).
     child: const SizedBox(
+      width: 400,
       height: 220,
       child: CustomPaint(painter: _ParkPainter()),
     ),

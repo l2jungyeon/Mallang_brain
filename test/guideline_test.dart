@@ -12,6 +12,7 @@ import 'package:mallang_brain/features/screening/presentation/screening_controll
 
 import 'audio_test_support.dart';
 import 'cdt_test_support.dart';
+import 'text_finder.dart';
 
 Map<String, dynamic> _json(String status) {
   final body = jsonDecode(
@@ -26,7 +27,7 @@ Map<String, dynamic> _json(String status) {
     final g = body['guideline'] as Map<String, dynamic>;
     g.addAll({
       'provenance': 'llm',
-      'provider': 'openai',
+      'provider': 'bedrock',
       'model': 'synthetic-model',
       'input_analysis_mode': 'mock',
       'analysis_id': body['analysis_id'],
@@ -157,16 +158,19 @@ void main() {
         ),
       );
       await tester.pumpWidget(page('pending'));
-      expect(find.text('가이드라인을 생성하고 있습니다…'), findsOneWidget);
+      expect(findText('말랑이가 설명을 쓰고 있어요…'), findsOneWidget);
       await tester.pumpWidget(page('succeeded'));
-      expect(find.text('OpenAI 생성 가이드라인 · 입력은 Mock 데모 결과'), findsOneWidget);
-      expect(find.text('선 잇기 (TMT-B) · 미평가 검사입니다.'), findsOneWidget);
-      await tester.pumpWidget(page('failed'));
-      expect(find.text('오류 코드: LLM_TIMEOUT'), findsOneWidget);
-      expect(find.text('가이드라인 생성 제한 시간을 초과했습니다.'), findsOneWidget);
-      expect(find.text('가이드라인만 재시도'), findsOneWidget);
       expect(
-        find.text('LLM 연결 또는 응답 검증에 실패했습니다. 검사 분석 실패와는 별개입니다.'),
+        findText('Claude(AWS Bedrock) 생성 가이드라인 · 입력은 Mock 데모 결과'),
+        findsOneWidget,
+      );
+      expect(findText('선 잇기 · 미평가 검사입니다.'), findsOneWidget);
+      await tester.pumpWidget(page('failed'));
+      expect(findText('오류 코드: LLM_TIMEOUT'), findsOneWidget);
+      expect(findText('가이드라인 생성 제한 시간을 초과했습니다.'), findsOneWidget);
+      expect(findText('설명 다시 만들기'), findsOneWidget);
+      expect(
+        findText('[개발] LLM 연결 또는 응답 검증에 실패했습니다. 검사 분석 실패와는 별개입니다.'),
         findsOneWidget,
       );
       final untrusted = _json('failed')
@@ -178,8 +182,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('오류 코드: LLM_UNKNOWN_ERROR'), findsOneWidget);
-      expect(find.textContaining('untrusted provider text'), findsNothing);
+      expect(findText('오류 코드: LLM_UNKNOWN_ERROR'), findsOneWidget);
+      expect(findTextContaining('untrusted provider text'), findsNothing);
     },
   );
 }

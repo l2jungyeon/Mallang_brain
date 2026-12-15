@@ -83,6 +83,10 @@ def crop_clock(png: bytes) -> Image.Image | None:
 def stroke_metrics(raw: bytes) -> dict:
     """그리는 과정 지표 (6주차 계획: 획 수·전체 시간·획 사이 멈춤). 채점에는 쓰지 않는다."""
     data = json.loads(raw)
+    return _process(data)
+
+
+def _process(data: dict) -> dict:
     done = [s for s in data.get("strokes", []) if s.get("status") == "completed" and s.get("points")]
     gaps = [b["points"][0]["elapsed_ms"] - a["points"][-1]["elapsed_ms"] for a, b in zip(done, done[1:])]
     gaps = [g for g in gaps if g >= 0]
@@ -115,7 +119,16 @@ if os.getenv("CDT_PRELOAD") == "1":  # mserve 가 켠다: 서버 시작과 동�
 
 
 def analyze(inp: AnalyzerInput) -> dict | None:
-    process = stroke_metrics(inp.parts["strokes"])
+    data = json.loads(inp.parts["strokes"])
+    process = _process(data)
+    client = {f for f in data.get("quality_flags", []) if isinstance(f, str)}
+    motor = data.get("motor_check")
+    if isinstance(motor, dict):
+        process["motor_check"] = {k: motor.get(k) for k in ("status", "attempts", "smoothing")}
+    if "motor_check_failed" in client:
+        # 10주차 CDT 흐름: 조작 연습이 보정 후에도 어려우면 판정 보류. 인지 저하로 해석하지 않도록 점수를 내지 않는다.
+        return {"status": "insufficient_data", "scoring_system": SCORING_SYSTEM, "raw_score": None, "max_score": 5,
+                "metrics": {"process": process}, "quality_flags": ["motor_check_failed"], "model_version": MODEL_VERSION}
     img = crop_clock(inp.parts["image"])
     if img is None:
         return {"status": "failed", "scoring_system": SCORING_SYSTEM, "raw_score": None, "max_score": 5,
@@ -123,5 +136,6 @@ def analyze(inp: AnalyzerInput) -> dict | None:
     pred, probs = score(img)
     return {"status": "succeeded", "scoring_system": SCORING_SYSTEM, "raw_score": pred, "max_score": 5,
             "metrics": {"class_probabilities": probs, "process": process},
-            "quality_flags": ["research_model_not_diagnostic", "trained_on_paper_scans"],
+            "quality_flags": ["research_model_not_diagnostic", "trained_on_paper_scans",
+                              *(["smoothing_applied"] if "smoothing_applied" in client else [])],
             "model_version": MODEL_VERSION}

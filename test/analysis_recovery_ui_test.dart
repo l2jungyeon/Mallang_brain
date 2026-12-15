@@ -18,6 +18,7 @@ import 'analysis_recovery_test.dart' show resultFixture;
 import 'audio_test_support.dart';
 import 'cdt_test_support.dart';
 import 'widget_test.dart' as flow;
+import 'text_finder.dart';
 
 class _RecoveryModule implements ScreeningModule {
   _RecoveryModule(this.error);
@@ -85,16 +86,19 @@ void main() {
       );
       await _showFailure(tester, module, session: session);
       expect(
-        find.text(analysisFailureTitles[AnalysisFailure.connection]!),
+        findText(analysisFailureTitles[AnalysisFailure.connection]!),
         findsOneWidget,
       );
-      expect(find.text('분석 재시도'), findsOneWidget);
-      expect(find.text(demoBanner), findsOneWidget);
+      await flow.revealText(tester, '다시 시도');
+      expect(findText('다시 시도'), findsOneWidget);
+      expect(findText(demoBanner), findsOneWidget);
       expect(session.latestResult, same(previous));
       module.error = null;
-      await flow.tapText(tester, '분석 재시도');
-      expect(find.text('데모 결과 안내'), findsOneWidget);
-      expect(find.text('인지 건강 프로그램 시작!'), findsOneWidget);
+      await flow.tapText(tester, '다시 시도');
+      await flow.revealText(tester, '체험용 예시 결과예요');
+      expect(findText('체험용 예시 결과예요'), findsOneWidget);
+      await flow.revealText(tester, '인지 건강 프로그램 시작!');
+      expect(findText('인지 건강 프로그램 시작!'), findsOneWidget);
       expect(module.submits, 1);
       expect(module.polls, 2);
       expect(session.latestResult, isNot(same(previous)));
@@ -118,14 +122,15 @@ void main() {
     );
     await _showFailure(tester, module);
     expect(
-      find.text(analysisFailureTitles[AnalysisFailure.sessionExpired]!),
+      findText(analysisFailureTitles[AnalysisFailure.sessionExpired]!),
       findsOneWidget,
     );
-    expect(find.text('분석 재시도'), findsNothing);
+    expect(findText('다시 시도'), findsNothing);
     await flow.tapText(tester, '새 검사 시작');
-    expect(find.text('시계 그리기 (CDT)'), findsOneWidget);
+    await flow.revealText(tester, '시계 그리기');
+    expect(findText('시계 그리기'), findsOneWidget);
     expect(
-      find.text(analysisFailureTitles[AnalysisFailure.sessionExpired]!),
+      findText(analysisFailureTitles[AnalysisFailure.sessionExpired]!),
       findsNothing,
     );
     expect(module.submits, 1);
@@ -143,11 +148,11 @@ void main() {
     );
     await _showFailure(tester, module);
     expect(
-      find.text(analysisFailureTitles[AnalysisFailure.unknown]!),
+      findText(analysisFailureTitles[AnalysisFailure.unknown]!),
       findsOneWidget,
     );
-    expect(find.textContaining('synthetic_private'), findsNothing);
-    expect(find.textContaining('StateError'), findsNothing);
+    expect(findTextContaining('synthetic_private'), findsNothing);
+    expect(findTextContaining('StateError'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
@@ -194,7 +199,7 @@ void main() {
       'expired': const ApiFailure('ANALYSIS_NOT_FOUND', statusCode: 404),
     }.entries) {
       await _showFailure(tester, _RecoveryModule(entry.value), theme: theme);
-      await tester.ensureVisible(find.text('새 검사 시작'));
+      await tester.ensureVisible(findText('새 검사 시작'));
       await tester.pumpAndSettle();
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(_boundary),

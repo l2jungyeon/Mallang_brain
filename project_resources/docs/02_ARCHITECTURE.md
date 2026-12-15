@@ -235,7 +235,7 @@ Android emulator에서 호스트 서버 접근 주소 예는 `http://10.0.2.2:80
 
 ## 10. 2단계 실제 구현 경계 — 2026-10-09
 
-- `CdtProtocol`에 자유 시계용 demo_cdt_v1, 논리 canvas 320×320, export 640×640, 흰 배경·검은 선·논리 두께 3을 둔다. 임상 지시 시각·채점 기준은 없다.
+- `CdtProtocol`은 cdt_1110_v1(2026-11-23, 이전 demo_cdt_v1): 숫자와 '11시 10분' 바늘을 그리는 지시, 논리 canvas 320×320, export 640×640, 흰 배경·검은 선·논리 두께 3. 그리기 전 손가락 연습(원·직선, `motor_check.dart`)이 어려우면 떨림 보정(One Euro Filter) 후 1회 재시도, 다시 어려우면 `motor_check_failed`로 판정 보류(서버가 점수를 내지 않음). 연습 기준값은 개발용이며 임상 검증 전이다.
 - `CdtDrawingController`가 attempt별 Stopwatch와 stroke를 소유한다. 화면에는 고정 논리 canvas를 FittedBox로 표시하므로 재빌드/화면 크기 변경에도 좌표계가 유지된다. down/move/up/cancel 좌표는 0~1이며 영역 밖 move/up은 가장자리로 제한한다. NaN/Infinity는 받지 않는다.
 - 단일 pointer의 완료 획만 제출할 수 있다. 터치 점 하나도 실제 점으로 렌더링한다. cancel된 획은 원본 기록과 quality flag를 남기고 PNG·화면 그림에서는 제외한다. active pointer가 있는 동안 export를 시작하지 않는다.
 - `CdtExporter`/`PngCdtExporter`는 위젯 캡처 대신 stroke snapshot으로 PNG를 만든다. 화면의 `CdtPainter`도 같은 `paintCdt` 함수를 쓴다. snapshot은 제출 시점에 고정되며 duration_ms는 해당 attempt 시작부터 제출까지의 monotonic 경과시간이다.

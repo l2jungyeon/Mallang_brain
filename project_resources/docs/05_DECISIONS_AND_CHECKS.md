@@ -1,5 +1,9 @@
 # 05. 확정 사항·질문·검증 체크리스트
 
+## Q5 데모 입력·HTTP 검증 — 2026-11-20
+
+[당일 로드맵 기록](04_ROADMAP.md#q5-앱-연동-계획--2026-11-20)에 Flutter analyze, Flutter 206개 통과·9개 건너뜀, 별도 로컬 HTTP 8개, 백엔드 143개 통과가 남아 있다. 로컬 Chromium은 CDT·음성을 건너뛰고 Q5 결과와 프로그램 시작을 확인했다. 문서 정리 작업에서 `GUIDELINE_MODE=mock REAL_ANALYZERS= backend/.venv/bin/python -m pytest backend/tests -q -p no:cacheprovider`로 백엔드 143개 통과를 다시 확인했다. 외부 PC AWS 웹 전체 회차·Android 실기기·Bedrock 생성은 미확인이다. [AWS·Android E2E 계획](11_E2E_TEST_PLAN.md)
+
 ## 분석 오류별 안내·복구 검증 — 2026-11-08
 
 구현: `domain/analysis_failure.dart`, `data/analysis_failure_mapper.dart`, `core/api_client.dart`, screening controller와 `app/{app,copy}.dart`. 안전한 오류 상태·HTTP status를 유지하고 연결/시간 초과/일시 오류의 재시도와 만료·무효 입력/결과·최종 실패의 새 검사를 구분했다. 원본 예외/응답·개인 입력·키를 UI에 표시하지 않는다. 기존 multipart·idempotency·lease·설명 독립 흐름은 유지한다.
@@ -151,7 +155,7 @@ Android/빌드 설정 변경이 없어 APK 빌드는 실행하지 않았다. 실
 
 FastAPI/UploadFile/Form/TestClient는 [공식 multipart 문서](https://fastapi.tiangolo.com/tutorial/request-forms-and-files/)와 [테스트 문서](https://fastapi.tiangolo.com/tutorial/testing/), 기존 Dio 5.11.1의 multipart/취소는 [공식 패키지](https://pub.dev/packages/dio)와 설치 소스를 확인했다. Android 예외는 [network security config](https://developer.android.com/privacy-and-security/security-config)를 기준으로 debug의 loopback/10.0.2.2에만 적용했다.
 
-서버는 Python 3.14.8 전용 venv/잠금 패키지, 메모리 job·idempotency와 검증 후 원본 미보관 방식이다. DB·실제 모델/LLM·로그인·퀴즈 실행·배포 정책은 후속이다. HTTP와 실제 분석은 별개이며 모든 결과는 Mock이다. 실행·테스트·제한은 [backend 안내](../../backend/README.md), 일정은 [07 문서](07_DEVELOPMENT_SCHEDULE.md)를 따른다.
+서버는 Python 3.14.8 전용 venv/잠금 패키지, 메모리 job·idempotency와 검증 후 원본 미보관 방식이다. DB·실제 모델/LLM·로그인·퀴즈 실행·배포 정책은 후속이다. HTTP와 실제 분석은 별개이며 모든 결과는 Mock이다. 실행·테스트·제한은 [backend 안내](../../backend/README.md), 일정은 [다음 개발 일정](../development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md)를 따른다.
 
 ### 4단계 사용자 수동 확인 — 미확인
 

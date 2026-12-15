@@ -2,8 +2,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="mallang_brain"
+        android:label="말랑뇌"
         android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/release_network_security"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

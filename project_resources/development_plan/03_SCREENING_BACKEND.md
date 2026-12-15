@@ -1,6 +1,6 @@
 # 03. 실제 스크리닝 모듈·FastAPI 연결
 
-상태: HTTP 경계는 구현, 실제 선별 모델·ASR adapter는 미구현. [전체 일정](README.md).
+2026-11-20 기준 CDT·음성 실제 분석기와 Q5가 HTTP에 연결됐다. 아래 최초 작업 계획은 새 모델 연결과 변경 시 참고한다. 현재 검증 순서는 [다음 개발 일정](09_NEXT_DEVELOPMENT_SCHEDULE.md), 실행 모드는 [백엔드 안내](../../backend/README.md)를 따른다.
 
 ## 착수 조건
 

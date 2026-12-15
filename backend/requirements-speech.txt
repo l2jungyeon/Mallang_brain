@@ -9,3 +9,6 @@ scikit-learn==1.7.2
 joblib==1.6.0
 scipy==1.16.3
 soundfile==0.13.1
+# 전사(ASR, 2026-11-25): 서버 안에서만 돌린다(음성·전사문은 외부로 나가지 않음). 가중치는 /home/ubuntu/models/speech/whisper/.
+# GPU(T4)는 torch cu128 이 함께 설치한 nvidia cuBLAS/cuDNN 을 쓰고, 안 되면 CPU int8 로 동작한다.
+faster-whisper==1.2.1

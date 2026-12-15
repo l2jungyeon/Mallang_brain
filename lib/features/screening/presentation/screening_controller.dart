@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import '../domain/models.dart';
+import '../domain/q5_input.dart';
 import '../domain/analysis_failure.dart';
 import '../data/analysis_failure_mapper.dart';
 import '../domain/screening_module.dart';
 import '../domain/cdt_input.dart';
 import '../data/cdt_png_exporter.dart';
 import 'cdt_drawing_controller.dart';
+import '../domain/motor_check.dart';
 import '../domain/screening_plan.dart';
 import '../domain/audio_input.dart';
 import '../data/platform_audio.dart';
@@ -26,6 +28,7 @@ class ScreeningController extends ChangeNotifier {
     this.audioFactory = createPlatformAudioController,
     this.pictureProtocol = pictureAudioProtocol,
     this.fluencyProtocol = fluencyAudioProtocol,
+    this.collectRecallDetail = false,
   }) : _sessionClock = sessionClock ?? StopwatchMonotonicClock();
   final ScreeningModule module;
   final CdtExporter cdtExporter;
@@ -34,6 +37,7 @@ class ScreeningController extends ChangeNotifier {
   final MonotonicClock _sessionClock;
   final AudioControllerFactory audioFactory;
   final AudioProtocol pictureProtocol, fluencyProtocol;
+  final bool collectRecallDetail;
   PictureStimulus? _pictureStimulus;
   Future<void>? _stimulusLoad;
   AudioCaptureController? audio;
@@ -46,6 +50,7 @@ class ScreeningController extends ChangeNotifier {
   bool get canStartPlan => planValidation.canStart;
   List<ScreeningStep> get steps => plan.steps;
   CdtDrawingController? cdt;
+  MotorOutcome? _motorOutcome;
   bool isExportingCdt = false;
   bool cdtExportFailed = false;
   SessionStage stage = SessionStage.idle;
@@ -81,12 +86,20 @@ class ScreeningController extends ChangeNotifier {
             .lastOrNull
       : null;
   int _taskIndex = 0;
+  int? _immediateRecallCorrect;
+  ({String attemptId, String response})? _immediateRecallResponse;
   int get taskPosition => _taskIndex + 1;
   int get stepCount => plan.steps.length;
   double get progress => _execution?.progress ?? 0;
   int _attemptSerial = 0;
   CdtCapture? get cdtCapture =>
       _attempts.where((a) => a.cdtInput != null).lastOrNull?.cdtInput;
+
+  /// 이번 검사에서 앱이 잰 선 잇기·회상 값(결과 화면 표시용).
+  TmtBInput? get tmtBResult =>
+      _attempts.where((a) => a.tmtBInput != null).lastOrNull?.tmtBInput;
+  RecallInput? get recallResult =>
+      _attempts.where((a) => a.recallInput != null).lastOrNull?.recallInput;
   ScreeningTaskType? get currentTask => currentAttempt?.type;
   int _generation = 0;
   bool _disposed = false;
@@ -102,7 +115,9 @@ class ScreeningController extends ChangeNotifier {
     _invalidate();
     sessionId = 'local_${DateTime.now().microsecondsSinceEpoch}_${_serial++}';
     result = null;
+    _motorOutcome = null;
     _attempts.clear();
+    _immediateRecallCorrect = null;
     _taskIndex = 0;
     _execution = null;
     stage = SessionStage.collecting;
@@ -139,6 +154,8 @@ class ScreeningController extends ChangeNotifier {
       cdt = CdtDrawingController(
         attemptId: attempt.id,
         clock: cdtClockFactory?.call(),
+        motor: _motorOutcome,
+        motorCheck: true,
       );
     } else if (type == ScreeningTaskType.pictureDescription ||
         type == ScreeningTaskType.semanticFluency) {
@@ -158,20 +175,6 @@ class ScreeningController extends ChangeNotifier {
       );
       audio!.addListener(_audioChanged);
     }
-  }
-
-  // Pass the rendered task so a stale second tap cannot finish the next task.
-  void completeDemo(ScreeningTaskType expected, {String? expectedStepId}) {
-    if (currentTask != expected || currentAttempt == null) return;
-    if (expectedStepId != null && currentStep?.stepId != expectedStepId) {
-      return;
-    }
-    if (expected == ScreeningTaskType.clockDrawing ||
-        expected == ScreeningTaskType.pictureDescription ||
-        expected == ScreeningTaskType.semanticFluency) {
-      return;
-    }
-    _completeCurrent();
   }
 
   void _audioChanged() {
@@ -318,7 +321,7 @@ class ScreeningController extends ChangeNotifier {
       !isExportingCdt &&
       audio?.stage != AudioStage.submitting;
 
-  /// 지금 검사를 건너뛴다. 건너뛴 검사는 서버로 보내지 않고 결과에는 '미평가 · 건너뜀'으로 표시한다.
+  /// 지금 검사를 건너뛴다. 건너뛴 검사는 서버로 보내지 않고 결과에는 '미실시 · 건너뜀'으로 표시한다.
   void skipCurrent(String expectedStepId) {
     final attempt = currentAttempt;
     final step = currentStep;
@@ -349,6 +352,11 @@ class ScreeningController extends ChangeNotifier {
     }
     final receipt = _execution!.skip(step.stepId);
     if (receipt == null) return;
+    if (attempt.type == ScreeningTaskType.delayedRecall) {
+      _immediateRecallCorrect = null;
+      _immediateRecallResponse = null;
+      attempt.recallDetail = null;
+    }
     attempt.steps.add(receipt);
     attempt.status = InputStatus.skipped;
     attempt.endedAt = DateTime.now().toUtc();
@@ -356,10 +364,55 @@ class ScreeningController extends ChangeNotifier {
   }
 
   void completeRecallLearning() {
-    if (currentStep?.phase != ScreeningPhase.learning ||
+    if (plan.collectsQ5 ||
+        currentStep?.phase != ScreeningPhase.learning ||
         currentTask != ScreeningTaskType.delayedRecall) {
       return;
     }
+    _completeCurrent();
+  }
+
+  void submitRecall(String attemptId, String stepId, String response) {
+    final attempt = currentAttempt;
+    final step = currentStep;
+    if (!plan.collectsQ5 ||
+        attempt == null ||
+        attempt.id != attemptId ||
+        attempt.type != ScreeningTaskType.delayedRecall ||
+        step?.stepId != stepId) {
+      return;
+    }
+    final correct = countDemoRecallWords(response);
+    if (step!.phase == ScreeningPhase.learning) {
+      _immediateRecallCorrect = correct;
+      if (collectRecallDetail && RecallDetailInput.accepts(response)) {
+        _immediateRecallResponse = (attemptId: attempt.id, response: response);
+      }
+    } else {
+      final immediate = _immediateRecallCorrect;
+      if (immediate == null) return;
+      attempt.recallInput = RecallInput(immediate, correct);
+      final saved = _immediateRecallResponse;
+      if (saved != null &&
+          saved.attemptId == attempt.id &&
+          RecallDetailInput.accepts(response)) {
+        attempt.recallDetail = RecallDetailInput(saved.response, response);
+      }
+      _immediateRecallCorrect = null;
+      _immediateRecallResponse = null;
+    }
+    _completeCurrent();
+  }
+
+  void submitTmtB(String attemptId, TmtBInput input) {
+    final attempt = currentAttempt;
+    if (!plan.collectsQ5 ||
+        attempt == null ||
+        attempt.id != attemptId ||
+        attempt.type != ScreeningTaskType.trailMakingB) {
+      return;
+    }
+    attempt.tmtBInput = input;
     _completeCurrent();
   }
 
@@ -379,6 +432,8 @@ class ScreeningController extends ChangeNotifier {
       return;
     }
     final old = currentAttempt!;
+    // 조작 연습은 세션당 한 번: 다시 그려도 연습 결과와 떨림 보정을 이어간다.
+    _motorOutcome = cdt!.motorOutcome ?? _motorOutcome;
     cdt!.interrupt();
     old.cdtDraft = cdt!.snapshot();
     old.status = InputStatus.interrupted;
@@ -529,6 +584,7 @@ class ScreeningController extends ChangeNotifier {
     return ScreeningResult(
       analysisId: r.analysisId,
       analysisMode: r.analysisMode,
+      q5Result: r.q5Result,
       status: r.status == JobStatus.succeeded ? JobStatus.partial : r.status,
       tasks: List.unmodifiable(tasks),
       domains: r.domains,
@@ -606,6 +662,10 @@ class ScreeningController extends ChangeNotifier {
 
   void _invalidate() {
     _generation++;
+    _immediateRecallResponse = null;
+    for (final attempt in _attempts) {
+      attempt.recallDetail = null;
+    }
     analysisFailure = null;
     guidelineLoading = false;
     guidelineRefreshFailed = false;

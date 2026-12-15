@@ -59,9 +59,34 @@ class MockProgramRepository implements ProgramRepository {
       (await load()).firstWhere((row) => row.id == id);
 }
 
-class ApiProgramRepository implements ProgramRepository {
+/// 인지 건강 프로그램 한 회차의 짧은 결과 설명을 써 주는 곳(서버 LLM).
+/// 보내는 것은 활동 이름·영역·푼 수·맞힌 수·난이도(하·중·상)뿐이다(2026-11-30).
+abstract interface class ProgramSummaryWriter {
+  /// 실패하면 null(화면은 앱이 정한 문장을 쓴다).
+  Future<String?> summarizeRound(List<Map<String, Object>> activities);
+}
+
+class ApiProgramRepository implements ProgramRepository, ProgramSummaryWriter {
   ApiProgramRepository(this.client);
   final ApiClient client;
+
+  @override
+  Future<String?> summarizeRound(List<Map<String, Object>> activities) async {
+    try {
+      // 서버는 LLM 을 최대 두 번 부른다(한 번 2~3초, 제한 12초). 기본 10초로는
+      // 두 번째 시도 중에 끊길 수 있어 30초까지 기다린다.
+      final data = await client.post(
+        'program-summaries',
+        data: {'activities': activities},
+        receiveTimeout: const Duration(seconds: 30),
+      );
+      final text = (data as Map)['text'];
+      return text is String && text.trim().isNotEmpty ? text.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<List<ProgramSummary>> load() async {
     final data = await client.get('programs');

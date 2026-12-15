@@ -377,7 +377,6 @@ void main() {
       },
     )..start();
     final oldId = c.currentAttempt!.id;
-    c.completeDemo(ScreeningTaskType.pictureDescription);
     expect(module.submits, 0);
     await completeAudio(c);
     await flush();

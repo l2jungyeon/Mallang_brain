@@ -3,18 +3,24 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 import pytest
 
 from backend.app import analyzers
 from backend.app.analyzers import cdt, speech, tmt_recall
+from backend.app.domain_rules import evaluate
+from backend.app.guideline_bedrock import BedrockGuidelineProvider
+from backend.app.guidelines import GuidelineService, GuidelineSettings
 from backend.app.main import create_app
-from backend.app.models import PROTOCOLS
+from backend.app.models import PROTOCOLS, Q5Prediction, Q5Success
 from test_api import TASKS, make_job, session_body, upload_input
 
 PAIR = ["trail_making_b", "delayed_recall"]
@@ -27,6 +33,10 @@ TMT = {
 RECALL = {"recall_status": "completed", "immediate_recall_correct": 8, "delayed_recall_correct": 6}
 TIMED_OUT = dict(TMT, tmt_b_status="timed_out", tmt_b_elapsed_ms=300000,
                  tmt_b_commission_errors=0, tmt_b_omission_errors=7)
+
+
+EARLY = dict(TMT, tmt_b_status="early_terminated", tmt_b_elapsed_ms=300000,
+             tmt_b_actual_elapsed_ms=82000, tmt_b_commission_errors=7, tmt_b_omission_errors=16)
 
 
 @pytest.fixture
@@ -101,13 +111,25 @@ def make_inputs(client, tmt=TMT, recall=RECALL, *, both=True, legacy_tasks=False
     return sid, rows
 
 
-@pytest.mark.skipif(not Path(tmt_recall.COMMAND[-1]).is_file(), reason="Q5 adapter not deployed")
-@pytest.mark.parametrize(("numbers", "score", "legacy"), [
-    (TMT, 0.5428223331478721, True),
-    (TIMED_OUT, 0.7162251340903105, False),
+@pytest.mark.parametrize(("numbers", "recall", "overall_score", "cn_mci_score", "legacy"), [
+    (TMT, RECALL, 0.5428223331478721, 0.5334798354120491, True),
+    (TIMED_OUT, RECALL, 0.7162251340903105, 0.6982141933747544, False),
+    (EARLY, RECALL, None, None, False),
+    (dict(TMT, tmt_b_elapsed_ms=180000, tmt_b_commission_errors=0),
+     dict(RECALL, immediate_recall_correct=10), None, 0.5102625057157769, False),
+    (dict(TMT, tmt_b_elapsed_ms=55000, tmt_b_commission_errors=0, tmt_b_omission_errors=0),
+     dict(RECALL, immediate_recall_correct=0, delayed_recall_correct=0), None, 0.9441123607930538, False),
 ])
-def test_actual_adapter(q5_api, numbers, score, legacy):
-    sid, rows = make_inputs(q5_api, numbers, legacy_tasks=legacy)
+def test_actual_adapter(q5_api, monkeypatch, numbers, recall, overall_score, cn_mci_score, legacy):
+    candidate = os.getenv("Q5_TEST_ADAPTER")
+    if candidate:
+        adapter = Path(candidate).resolve(strict=True)
+        python = adapter.parent / ".venv/bin/python"
+        monkeypatch.setattr(tmt_recall, "COMMAND", (str(python), "-E", "-s", "-B", str(adapter)))
+    elif not Path(tmt_recall.COMMAND[-1]).is_file():
+        pytest.skip("Q5 adapter not deployed")
+
+    sid, rows = make_inputs(q5_api, numbers, recall, legacy_tasks=legacy)
     response = submit(q5_api, sid, rows)
     assert response.status_code == 202, response.text
     jid = response.json()["analysis_id"]
@@ -117,14 +139,48 @@ def test_actual_adapter(q5_api, numbers, score, legacy):
     assert result["expected_task_types"] == ([*TASKS, *PAIR] if legacy else PAIR)
     assert [row["task_type"] for row in result["task_results"]] == (TASKS if legacy else [])
     assert all(row["analysis_mode"] == "mock" for row in result["task_results"])
-    assert q5["status"] == "ok" and q5["task"] == "Overall"
-    assert q5["threshold_mode"] == "selected" and q5["threshold"] == 0.521056122106947
-    assert q5["score"] == score and q5["positive"] is True
+    assert q5["status"] == "ok"
+    if candidate:
+        assert q5["task"] == "CN_vs_MCI"
+    positive_class, threshold, score = {
+        "Overall": ("MCI_or_Dementia", 0.521056122106947, overall_score),
+        "CN_vs_MCI": ("MCI", 0.513559148122017, cn_mci_score),
+    }[q5["task"]]
+    assert q5["positive_class"] == positive_class
+    assert q5["threshold_mode"] == "selected" and q5["threshold"] == threshold
+    if score is not None:
+        assert q5["score"] == pytest.approx(score)
+        assert q5["positive"] == (score >= threshold)
     assert q5["tmt_b_status"] == numbers["tmt_b_status"]
+    if numbers == EARLY:
+        assert q5["task"] == "CN_vs_MCI"
+        assert "tmt_b_early_termination_reference_only" in q5["quality_flags"]
     assert q5["execution_ms"] > 0 and q5["queue_wait_ms"] >= 0
     assert q5_api.get(f"/api/v1/analyses/{jid}").json() == result
-    print(json.dumps({"assets_q5_input": {"tmt_b": numbers, "recall": RECALL},
+    print(json.dumps({"assets_q5_input": {"tmt_b": numbers, "recall": recall},
                       "analyze_http_status": response.status_code, "q5_result": q5}))
+
+
+@pytest.mark.parametrize("model", [Q5Prediction, Q5Success])
+@pytest.mark.parametrize(("task", "positive_class", "valid"), [
+    ("Overall", "MCI_or_Dementia", True),
+    ("CN_vs_MCI", "MCI", True),
+    ("Overall", "MCI", False),
+    ("CN_vs_MCI", "MCI_or_Dementia", False),
+    ("MCI_vs_Dementia", "Dementia", False),
+])
+def test_q5_response_task_class_and_threshold_equality(model, task, positive_class, valid):
+    prediction = dict(status="ok", task=task, positive_class=positive_class, score=0.5, threshold=0.5,
+                      threshold_mode="selected", positive=True, tmt_b_status="completed")
+    if model is Q5Success:
+        prediction.update(queue_wait_ms=0, execution_ms=1)
+    if valid:
+        assert model.model_validate(prediction).positive is True
+        with pytest.raises(ValidationError, match="Classification does not match"):
+            model.model_validate({**prediction, "positive": False})
+    else:
+        with pytest.raises(ValidationError):
+            model.model_validate(prediction)
 
 
 @pytest.mark.parametrize("numbers", [
@@ -345,6 +401,10 @@ def test_openapi_declares_typed_q5_metadata_and_result(q5_api):
     schemas = spec["components"]["schemas"]
     assert "q5_result" in schemas["AnalysisSnapshot"]["properties"]
     assert schemas["Q5Success"]["properties"]["threshold_mode"]["const"] == "selected"
+    assert {
+        (pair["properties"]["task"]["const"], pair["properties"]["positive_class"]["const"])
+        for pair in schemas["Q5Success"]["oneOf"]
+    } == {("Overall", "MCI_or_Dementia"), ("CN_vs_MCI", "MCI")}
 
 
 def test_adapter_execution_timeout_reaps_process(monkeypatch):
@@ -392,3 +452,117 @@ def test_queue_serializes_and_reports_wait_separately(monkeypatch):
         assert second_result["queue_wait_ms"] > second_result["execution_ms"]
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("numbers", [
+    dict(EARLY, tmt_b_commission_errors=4),
+    dict(EARLY, tmt_b_commission_errors=None),
+    dict(EARLY, tmt_b_actual_elapsed_ms=None),
+    dict(EARLY, tmt_b_actual_elapsed_ms=300000),
+    dict(EARLY, tmt_b_actual_elapsed_ms=True),
+    dict(EARLY, tmt_b_elapsed_ms=82000),
+    dict(EARLY, tmt_b_omission_errors=0),
+    dict(EARLY, tmt_b_omission_errors=26),
+    dict(EARLY, tmt_b_omission_errors=None),
+    dict(EARLY, tmt_b_status="completed"),
+    dict(EARLY, tmt_b_status="timed_out"),
+])
+def test_invalid_early_termination_rejected_at_upload(q5_api, numbers):
+    sid, session = create_session(q5_api, PAIR)
+    response, _, _ = numeric_upload(q5_api, sid, session, PAIR[0], numbers)
+    assert response.status_code == 422
+
+
+def test_early_termination_at_five_errors_uses_existing_q5_adapter_contract(q5_api, monkeypatch):
+    monkeypatch.setenv("GUIDELINE_MODE", "mock")
+    expected = {field: {**EARLY, **RECALL}[field] for field in tmt_recall.REQUIRED_MEASUREMENTS}
+    expected.update(tmt_b_status="completed", recall_status="completed", tmt_b_commission_errors=5)
+
+    async def adapter(payload):
+        assert payload == expected
+        prediction = dict(status="ok", task="CN_vs_MCI", positive_class="MCI", score=0.92,
+                          threshold=0.513559148122017, threshold_mode="selected", positive=True,
+                          tmt_b_status="completed")
+        return 0, json.dumps(prediction).encode()
+
+    monkeypatch.setattr(tmt_recall, "exchange", adapter)
+    with TestClient(create_app()) as client:
+        sid, rows = make_inputs(client, dict(EARLY, tmt_b_commission_errors=5))
+        result = finish(client, submit(client, sid, rows).json()["analysis_id"])
+    q5 = result["q5_result"]
+    assert q5["status"] == "ok" and q5["positive"]
+    assert q5["tmt_b_status"] == "early_terminated"
+    assert q5["quality_flags"] == ["app_protocol_differs_from_adni", "tmt_b_early_termination_reference_only"]
+    assert set(d["domain_id"] for d in result["domains"] if d["status"] == "evaluated") == {"episodic_memory"}
+    guideline = result["guideline"]
+    note = next(t["text"] for t in guideline["task_notes"] if t["task_type"] == "trail_making_b")
+    assert all(fact in note for fact in ("조기 종료", "1분 22초", "5번", "16개", "300초", "참고용"))
+    assert guideline.get("mci_level") is None
+
+
+@pytest.mark.parametrize("positive", [True, False])
+def test_early_q5_never_changes_independent_domain_rules(positive):
+    low_recall = dict(RECALL, immediate_recall_correct=1, delayed_recall_correct=1)
+    measures = {PAIR[0]: EARLY, PAIR[1]: low_recall}
+    pair = dict(status="ok", tmt_b_status="early_terminated", positive=positive)
+    early = evaluate([], measures, pair)
+    assert early == evaluate([], {PAIR[1]: low_recall})
+    assert early["episodic_memory"]["level"] == "follow_up_suggested"
+    assert evaluate([], {PAIR[0]: TIMED_OUT})["processing_speed"]["level"] == "follow_up_suggested"
+
+
+@pytest.mark.parametrize("with_recall", [True, False])
+def test_early_termination_bedrock_payload_and_independent_mci_judgment(with_recall):
+    captures = []
+
+    async def fake_create(**request):
+        assert "reference_only" in request["system"]
+        message = request["messages"][0]["content"]
+        snapshot = json.loads(message.split("<result_data>\n", 1)[1].split("\n</result_data>", 1)[0])
+        captures.append(snapshot)
+        tmt = next(t for t in snapshot["tasks"] if t["task_type"] == PAIR[0])
+        did_early = tmt.get("measures", {}).get("status") == "early_terminated"
+        payload = dict(
+            overall_summary="선별 참고용 안내예요.",
+            task_notes=[{"task_type": t["task_type"],
+                         "text": "이번에는 미평가예요." if t["source"] == "not_submitted"
+                         else "검사를 수행한 결과예요."}
+                        for t in snapshot["tasks"]],
+            next_steps=["검사별 안내를 살펴보세요."],
+            mci_level=3 if did_early else 2,
+            mci_reason="선 잇기에서 신호가 보였어요." if did_early else "단어 회상 결과를 살펴볼 필요가 있어요.",
+        )
+        return SimpleNamespace(stop_reason="end_turn",
+                               content=[SimpleNamespace(type="text", text=json.dumps(payload))])
+
+    settings = GuidelineSettings("bedrock", "fake", timeout_seconds=5)
+    provider = BedrockGuidelineProvider(settings, client=SimpleNamespace(messages=SimpleNamespace(create=fake_create)))
+    result = {"analysis_id": "synthetic", "domains": [], "measures": {PAIR[0]: EARLY}}
+    if with_recall:
+        result["measures"][PAIR[1]] = RECALL
+        result["q5_result"] = dict(status="ok", tmt_b_status="early_terminated", positive=True,
+                                   score=0.92, threshold=0.513559148122017, positive_class="MCI")
+    generated = asyncio.run(GuidelineService(settings, provider).generate(result))
+    assert generated["guideline_status"] == "succeeded", generated
+    full = next(s for s in captures if any(t.get("measures", {}).get("status") == "early_terminated"
+                                           for t in s["tasks"]))
+    facts = next(t["measures"] for t in full["tasks"] if t["task_type"] == PAIR[0])
+    assert facts == dict(status="early_terminated", limit_text="5분", time_text="1분 22초",
+                         actual_elapsed_ms=82000, model_time_score_seconds=300, order_errors=7, missed_circles=16)
+    guide = generated["guideline"]
+    note = next(t["text"] for t in guide["task_notes"] if t["task_type"] == PAIR[0])
+    assert "1분 22초" in note and "조기 종료" in note
+    if with_recall:
+        pair = full["paired_tmt_recall"]
+        assert pair["reference_only"] and pair["model_score"] == 0.92
+        assert "follow_up_suggested" not in pair
+        assert len(captures) == 2
+        independent = next(s for s in captures if s is not full)
+        assert "paired_tmt_recall" not in independent
+        assert next(t for t in independent["tasks"] if t["task_type"] == PAIR[0])["source"] == "not_submitted"
+        assert "300초" in note and "참고용" in note
+        assert guide["mci_level"] == 2 and "회상" in guide["mci_reason"]
+    else:
+        assert len(captures) == 1
+        assert guide["mci_level"] is None and not guide["mci_reason"]
+        assert "300초" not in note

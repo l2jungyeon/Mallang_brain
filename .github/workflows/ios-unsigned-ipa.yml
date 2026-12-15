@@ -1,0 +1,53 @@
+# 서명 없는 아이폰 IPA 만들기 — Mac 이 없을 때 GitHub 의 macOS 러너에서 빌드한다.
+# 실행: GitHub 저장소 → Actions → "iOS unsigned IPA" → Run workflow (자동 실행 없음)
+# 필요: 저장소 Settings → Secrets and variables → Actions → New repository secret
+#       이름 APP_ACCESS_TOKEN, 값 = 서버 /etc/mallang/api.env 의 APP_ACCESS_TOKEN
+# 결과: 실행 화면 아래 Artifacts 의 mallang-ios-unsigned (zip 안에 .ipa) → Sideloadly 로 서명·설치.
+# 앱 토큰이 IPA 안에 들어간다(APK 와 같은 수준). 공개 저장소면 아티팩트를 받을 수 있는 사람이 꺼낼 수 있다.
+# 순서·주의: project_resources/development_plan/15_IPHONE.md
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      analysis_mode:
+        description: 'http = 실제 분석 서버, mock = 서버 없는 데모'
+        type: choice
+        options: [http, mock]
+        default: http
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+      - name: Build (no codesign)
+        env:
+          APP_ACCESS_TOKEN: ${{ secrets.APP_ACCESS_TOKEN }}
+          ANALYSIS_MODE: ${{ inputs.analysis_mode }}
+        run: |
+          if [ "$ANALYSIS_MODE" = http ] && [ -z "$APP_ACCESS_TOKEN" ]; then
+            echo "::error::APP_ACCESS_TOKEN 시크릿이 없어요 (위 설명 참고)"; exit 1
+          fi
+          DEFINES=(--dart-define=ANALYSIS_MODE="$ANALYSIS_MODE" --dart-define=API_BASE_URL=https://api.mallang-brain.app)
+          [ -n "$APP_ACCESS_TOKEN" ] && DEFINES+=(--dart-define=APP_ACCESS_TOKEN="$APP_ACCESS_TOKEN")
+          flutter pub get
+          flutter build ios --release --no-codesign "${DEFINES[@]}"
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          (cd out && zip -qry "mallang-unsigned-$(date +%Y%m%d-%H%M).ipa" Payload && rm -rf Payload)
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mallang-ios-unsigned
+          path: out/*.ipa
+          retention-days: 7

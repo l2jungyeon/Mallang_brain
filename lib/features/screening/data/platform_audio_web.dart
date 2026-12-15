@@ -100,6 +100,10 @@ class WebRecorder implements RecorderPort {
         encoder: AudioEncoder.wav,
         sampleRate: protocol.sampleRateHz,
         numChannels: protocol.channels,
+        // Background noise hides pauses from the speech model's VAD (server
+        // also denoises when pauses cannot be found). No auto gain: it lifts
+        // the noise floor in pauses.
+        noiseSuppress: true,
       ),
       path: path,
     );

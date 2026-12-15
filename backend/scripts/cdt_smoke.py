@@ -66,13 +66,13 @@ def main():
         {"status": "completed", "points": [{"elapsed_ms": 5000}, {"elapsed_ms": 9000}]}]}).encode()
     print("[2] 합성 시계 직접 채점 (점수 0–5, 확률은 0..5 순)")
     for kind in ("normal", "missing_numbers", "crowded"):
-        inp = cdt.AnalyzerInput(task_type="clock_drawing", protocol_id="demo_cdt_v1", metadata={}, received={},
+        inp = cdt.AnalyzerInput(task_type="clock_drawing", protocol_id="cdt_1110_v1", metadata={}, received={},
                                 parts={"image": clock(kind), "strokes": strokes})
         t = time.time()
         out = cdt.analyze(inp)
         print(f"    {kind:16s} score={out['raw_score']}  {time.time() - t:.2f}s  probs={out['metrics']['class_probabilities']}")
     blank = io.BytesIO(); Image.new("RGB", (640, 640), "white").save(blank, format="PNG")
-    out = cdt.analyze(cdt.AnalyzerInput("clock_drawing", "demo_cdt_v1", {}, {}, {"image": blank.getvalue(), "strokes": strokes}))
+    out = cdt.analyze(cdt.AnalyzerInput("clock_drawing", "cdt_1110_v1", {}, {}, {"image": blank.getvalue(), "strokes": strokes}))
     print(f"    {'blank':16s} status={out['status']} flags={out['quality_flags']}")
 
     print("[3] API 전체 흐름 (세션 → 업로드 → 분석 → 결과)")

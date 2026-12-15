@@ -75,28 +75,26 @@ void main() {
     expect(partial.guideline, isNull);
     expect(partial.tasks.length, 3);
   });
-  test(
-    'default plan remains three steps and five-task structure is not startable',
-    () {
-      expect(defaultScreeningPlan.steps.length, 3);
-      expect(defaultScreeningPlan.taskCount, 3);
-      final validation = validateScreeningPlan(fiveTaskStructurePlan);
-      expect(validation.canStart, isFalse);
-      expect(validation.errors, contains('trail_making_b capability 미지원'));
-      expect(validation.errors, contains('delayed_recall capability 미지원'));
-      expect(
-        fiveTaskStructurePlan.steps.map((s) => s.stepId),
-        containsAllInOrder([
-          'delayed_recall_learning',
-          'cdt',
-          'picture_description',
-          'semantic_fluency',
-          'trail_making_b',
-          'delayed_recall_recall',
-        ]),
-      );
-    },
-  );
+  test('default plan remains three steps and TMT-B/recall need a Q5 plan', () {
+    expect(defaultScreeningPlan.steps.length, 3);
+    expect(defaultScreeningPlan.taskCount, 3);
+    final validation = validateScreeningPlan(fiveTaskStructurePlan);
+    expect(validation.canStart, isFalse);
+    expect(validation.errors, contains('trail_making_b Q5 수집 계획 필요'));
+    expect(validation.errors, contains('delayed_recall Q5 수집 계획 필요'));
+    expect(validateScreeningPlan(fiveTaskQ5DemoPlan).canStart, isTrue);
+    expect(
+      fiveTaskStructurePlan.steps.map((s) => s.stepId),
+      containsAllInOrder([
+        'delayed_recall_learning',
+        'cdt',
+        'picture_description',
+        'semantic_fluency',
+        'trail_making_b',
+        'delayed_recall_recall',
+      ]),
+    );
+  });
   test('recall requires learning and records fake monotonic delay only when configured', () {
     final clock = FakePlanClock();
     final invalid = ScreeningPlan(
@@ -166,16 +164,11 @@ void main() {
     addTearDown(c.dispose);
     c.start();
     final oldSession = c.sessionId;
-    c.completeDemo(ScreeningTaskType.pictureDescription);
-    expect(c.currentTask, ScreeningTaskType.clockDrawing);
-    c.completeDemo(ScreeningTaskType.clockDrawing);
     expect(c.currentTask, ScreeningTaskType.clockDrawing);
     await completeClock(c);
-    c.completeDemo(ScreeningTaskType.clockDrawing);
     expect(c.currentTask, ScreeningTaskType.pictureDescription);
     await completeAudio(c);
     await completeAudio(c);
-    c.completeDemo(ScreeningTaskType.semanticFluency);
     await flush();
     expect(module.submits, 1);
     expect(c.attempts.every((a) => a.status == InputStatus.completed), isTrue);

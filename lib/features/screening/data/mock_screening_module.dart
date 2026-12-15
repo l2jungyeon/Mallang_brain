@@ -20,15 +20,14 @@ class MockScreeningModule implements ScreeningModule {
   final Set<String> _failedOnce = {};
   @override
   Future<String> submit(SessionInput input) async {
-    const supported = {
-      ScreeningTaskType.clockDrawing,
-      ScreeningTaskType.pictureDescription,
-      ScreeningTaskType.semanticFluency,
-    };
     if (input.attempts.isEmpty ||
         input.attempts.any(
           (a) =>
-              !supported.contains(a.type) || a.status != InputStatus.completed,
+              a.status != InputStatus.completed ||
+              (a.type == ScreeningTaskType.trailMakingB &&
+                  a.tmtBInput == null) ||
+              (a.type == ScreeningTaskType.delayedRecall &&
+                  a.recallInput == null),
         )) {
       throw StateError('Unsupported or incomplete Mock input');
     }

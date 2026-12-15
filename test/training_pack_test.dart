@@ -13,6 +13,8 @@ import 'package:mallang_brain/features/programs/training_catalog.dart';
 import 'package:mallang_brain/features/screening/domain/screening_plan.dart';
 import 'package:mallang_brain/features/screening/domain/models.dart';
 
+import 'text_finder.dart';
+
 class TrainingClock implements MonotonicClock {
   int now = 0;
   @override
@@ -212,7 +214,7 @@ void main() {
   });
 
   testWidgets(
-    'picture is real bundled PNG; name is revealed only after self-check',
+    'picture is real bundled PNG; the spoken name is typed and scored',
     (tester) async {
       final t = TrainingCatalog.create(PreviewKind.pictureNaming, 0, 0)!;
       await tester.pumpWidget(
@@ -224,15 +226,28 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('활동 시작'));
+      await tester.tap(findText('활동 시작'));
       await tester.pumpAndSettle();
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('정답 단어: ${t.answerText}'), findsNothing);
-      await tester.ensureVisible(find.text('정답 보기'));
-      await tester.tap(find.text('정답 보기'));
+      expect(findText('정답: ${t.answerText}'), findsNothing);
+      // 아무것도 적지 않았으면 확인 버튼이 꺼져 있다(2026-11-30 사용자 요청).
+      FilledButton confirm() => tester.widget<FilledButton>(
+        find.byKey(const ValueKey('name_confirm')),
+      );
+      expect(confirm().onPressed, isNull);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pump();
+      expect(confirm().onPressed, isNull);
+      // 소리 내어 말한 이름을 적으면 채점(2026-11-30): '…예요'처럼 덧붙여도 맞음.
+      await tester.enterText(find.byType(TextField), '${t.answerText}예요');
+      await tester.pump();
+      expect(confirm().onPressed, isNotNull);
+      await tester.tap(findText('확인'));
       await tester.pumpAndSettle();
-      expect(find.text('정답 단어: ${t.answerText}'), findsOneWidget);
-      expect(find.textContaining('자기 확인'), findsWidgets);
+      expect(findText('맞았어요!'), findsOneWidget);
+      // 정답은 말랑이 결과 상자 안에만(밖의 '정답 단어:' 줄 없음).
+      expect(findText('정답: ${t.answerText}'), findsOneWidget);
+      expect(findTextContaining('정답 단어'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

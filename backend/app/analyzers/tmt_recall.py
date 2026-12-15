@@ -6,7 +6,7 @@ import os
 import time
 from pathlib import Path
 
-from ..models import Q5Prediction
+from ..models import Q5Prediction, TMT_EARLY_TERMINATED
 
 TASK_TYPES = ("trail_making_b", "delayed_recall")
 MODEL_VERSION = "q5_v1"
@@ -88,10 +88,17 @@ async def analyze_pair(payload):
 
     started = time.monotonic()
     timing = {"queue_wait_ms": elapsed_ms(queued)}
+    early = payload["tmt_b_status"] == TMT_EARLY_TERMINATED
+    adapter_payload = payload
+    if early:
+        # The existing adapter accepts completed numeric rows and has no early-stop status.
+        # Only its request envelope uses that status. The five model values are unchanged.
+        adapter_payload = {field: payload[field] for field in REQUIRED_MEASUREMENTS}
+        adapter_payload.update(tmt_b_status="completed", recall_status=payload["recall_status"])
     try:
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                returncode, output = await exchange(payload)
+                returncode, output = await exchange(adapter_payload)
             response = json.loads(output)
             if returncode != 0 or not isinstance(response, dict):
                 raise ValueError("Invalid adapter response")
@@ -102,9 +109,13 @@ async def analyze_pair(payload):
                 result = {"status": "not_evaluated", "reason": reason}
             else:
                 prediction = Q5Prediction.model_validate(response)
-                if prediction.tmt_b_status != payload["tmt_b_status"]:
+                if prediction.tmt_b_status != adapter_payload["tmt_b_status"]:
                     raise ValueError("Adapter returned a mismatched TMT-B status")
                 result = prediction.model_dump()
+                if early:
+                    result.update(tmt_b_status=TMT_EARLY_TERMINATED, quality_flags=[
+                        "app_protocol_differs_from_adni", "tmt_b_early_termination_reference_only",
+                    ])
         except TimeoutError:
             result = {"status": "failed", "reason": "adapter_timeout"}
         except (OSError, ValueError, RecursionError):
