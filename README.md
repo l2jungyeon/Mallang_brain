@@ -1,82 +1,166 @@
-# 말랑뇌 만들기 · mallang_brain
+# 말랑뇌 만들기 · Mallang Brain
 
-한국어 Flutter Android 앱입니다. 인지기능 선별검사 입력 → 결과·가이드라인 → 인지 건강 활동을 연결합니다. 검사 결과만으로 치매나 경도인지장애를 확진할 수 없습니다.
+> 스마트폰으로 하는 **인지기능 선별검사 → 쉬운 말로 풀어 쓴 결과 → 맞춤 인지 건강 활동**을 하나로 잇는 한국어 앱
 
-## 현재 개발 상태
+말랑뇌는 시계 그리기, 그림 설명, 동물 이름 말하기, 선 잇기, 단어 기억 검사를 휴대폰에서 진행합니다. 서버의 AI 모델이 결과를 분석하고, LLM 캐릭터 **말랑이**가 그 결과를 쉬운 말로 설명합니다. 결과에 따라 7개 인지 영역의 활동 프로그램을 추천합니다.
 
-2026-11-20 기준, CDT·그림 설명·의미 유창성에 단어 학습·즉시 회상, TMT-B, 지연 회상 데모 입력을 연결했습니다. HTTP 서버는 설정에 따라 CDT·음성 실제 분석을 수행하고, Q5가 명시적으로 활성화되면 TMT-B·회상 통합 결과를 제공합니다. 앱이 건너뛴 검사는 미평가로 표시합니다. 인지 건강 활동은 7영역·29유형과 번들 300개 콘텐츠·검증 단위를 사용합니다.
+> [!IMPORTANT]
+> 말랑뇌는 **선별 참고용**이며 치매·경도인지장애(MCI)를 **진단하지 않습니다**. 모델은 영어·종이 검사 데이터로 학습했고, 한국어·스마트폰 입력에서의 임상 타당성은 검증되지 않았습니다.
 
-최근 구현 기록에서는 Flutter 206개·별도 live HTTP 8개·백엔드 143개가 통과했고, 로컬 Chromium에서 합성 Q5와 프로그램 진입을 확인했습니다. 다음은 AWS 웹과 Android 실기기 전체 흐름 검증입니다. 상세 근거와 미확인 항목은 [개발 진행 현황](Progress.md), 담당·순서·완료 조건은 [다음 개발 일정](project_resources/development_plan/09_NEXT_DEVELOPMENT_SCHEDULE.md)을 참고하세요.
+---
 
-## 개발 문서
+## 한눈에 보기
 
-| 문서 | 내용 |
-|---|---|
-| [AGENTS.md](AGENTS.md) · [서버 가이드 진입점](말랑뇌서버가이드.md) | 프로젝트 작업 규칙·공유 서버 잠금 |
-| [제품 요구사항](project_resources/docs/01_REQUIREMENTS.md) · [아키텍처](project_resources/docs/02_ARCHITECTURE.md) · [UI 가이드](project_resources/docs/08_UI_DESIGN_GUIDE.md) | 사용자 목표·설계·접근성 |
-| [API 계약](project_resources/docs/03_API_CONTRACT.md) · [OpenAPI](backend/openapi.json) · [백엔드 실행](backend/README.md) | 앱과 서버 경계·실행 설정 |
-| [작업별 개발 계획](project_resources/development_plan/README.md) · [로드맵](project_resources/docs/04_ROADMAP.md) | 작업 범위·단계별 완료 증거 |
-| [테스트 계획](project_resources/docs/09_TEST_PLAN.md) · [AWS·Android E2E](project_resources/docs/11_E2E_TEST_PLAN.md) · [검증 기록](project_resources/docs/05_DECISIONS_AND_CHECKS.md) | 실행 절차·통과 기준·결과 |
-| [인지 건강 콘텐츠](cognitive_health_data/README.md) | 번들 데이터·라이선스·웹 검토 도구 |
+| 단계 | 사용자가 하는 일 | 서버가 하는 일 |
+|---|---|---|
+| 1. 검사 | 단어 학습·즉시 회상 → 시계 그리기 → 그림 설명 → 동물 이름 말하기 → 선 잇기(TMT-B) → 지연 회상 | 검사마다 분석 모델 실행 (건너뛴 검사는 '미실시', 0점 처리 안 함) |
+| 2. 결과 | **MCI 선별 단계**(1 정상 · 2 주의 · 3 MCI 위험)와 이유, 검사별·영역별 결과 확인 | 모델 출력과 입력을 종합해 LLM이 단계와 설명을 작성하고, 서버가 금지어·숫자를 검증 |
+| 3. 활동 | 결과에 맞춘 인지 건강 프로그램 (7영역 · 29유형 · 300개 콘텐츠, 난이도 자동 조절) | 활동이 끝나면 말랑이가 두 문장으로 요약 |
 
-## 현재 기술 구성
+## 분석 모델
 
-- Flutter/Dart, ChangeNotifier와 기본 Navigator, HTTP 전송 Dio를 사용합니다. SDK 및 패키지 제약은 [pubspec.yaml](pubspec.yaml)과 [pubspec.lock](pubspec.lock)을 참고하세요.
-- FastAPI는 Mock과 선택적 실제 분석을 지원합니다. `ANALYSIS_MODE=mock|http`는 앱의 통신 방식, `REAL_ANALYZERS`는 서버의 모델 선택, `GUIDELINE_MODE`는 설명 생성 방식입니다.
-- 앱은 검사 결과와 개인별 활동 수준을 실행 중에 유지합니다. Android debug APK는 개발·시연용입니다.
+| 검사 | 모델 | 학습 데이터 | 앱에 보이는 값 | 담당 |
+|---|---|---|---|---|
+| 시계 그리기 (CDT) | ViT + CORAL 10개 앙상블 (ENS10) | NHATS | 0–5점 (종이 스캔 test 정확도 0.735, quadratic κ 0.869) | 김지웅 |
+| 그림 설명 · 의미 유창성 | 파형 기반 말하기·쉬기 구조 특징 + Random Forest (언어 무관) + Faster-Whisper 전사 | PROCESS-2 | MCI 가능성 0–1 (0.5 이상이면 언어·의미 기억 연습 권장) | 이정연 |
+| TMT-B · 지연 회상 | Q5 (LR/RF 50:50, 입력 5개) | ADNI (ADNI-3 평가) | Q5 점수 (정상 vs 인지장애 AUC 0.850) | 이희상 |
+| 결과 설명 · MCI 선별 단계 | LLM-as-a-judge (Claude, AWS Bedrock 또는 게이트웨이) | — | 1·2·3 단계 + 이유 한 문장, 검사별 설명 | 이정연 |
 
-## 실행과 검증
+각 모델은 학습 데이터와 앱 입력의 차이(언어, 종이 대신 손가락, 측정 절차)를 결과의 `quality_flags`에 남깁니다.
 
-기존 Flutter 프로젝트를 그대로 사용합니다.
+## 구조
 
-```powershell
-flutter pub get
-flutter devices
-flutter run -d emulator-5554
+```mermaid
+flowchart LR
+  A[Flutter 앱<br/>Android · iOS · Web] -- HTTPS + 앱 토큰 --> B[FastAPI<br/>backend/app/main.py]
+  B --> C1[cdt.py<br/>ENS10]
+  B --> C2[speech.py<br/>파형 RF + Whisper]
+  B --> C3[tmt_recall.py<br/>Q5]
+  C1 & C2 & C3 --> D[guidelines.py<br/>허용 값만 추림]
+  D --> E[LLM<br/>Bedrock / 게이트웨이]
+  E --> F[출력 검증<br/>금지어 · 숫자 · 길이]
+  F --> A
 ```
 
-마지막 줄은 `flutter devices`에서 확인한 Android ID로 바꿉니다. AVD가 꺼져 있으면 기존 AVD를 먼저 실행합니다. 새 플러그인 반영은 hot reload 대신 앱을 완전히 재시작합니다.
+- 앱은 화면, 검사 입력, 결과 표시, 활동만 맡습니다. **모델 추론·LLM 호출·키는 서버에만** 있습니다.
+- `REAL_ANALYZERS`에 적은 분석기만 실제 모델을 돌리고, 나머지는 Mock 결과를 냅니다. Mock 결과는 화면에 `데모 결과 · 실제 분석 아님`으로 표시합니다.
+- LLM에 보내는 것은 모델 출력, 시계 그림, 음성 전사문, 회상 수치입니다. 세션 ID, 파일 경로, 녹음 파일, 학습 데이터 원본은 보내지 않습니다.
 
-```powershell
-dart format lib test
-flutter analyze
-flutter test
-# Android 설정·플러그인·빌드 변경 시
-flutter build apk --debug
-```
+## 기술 스택
 
-APK 경로는 `build/app/outputs/flutter-apk/app-debug.apk`입니다. 현재 APK가 최신 소스와 일치하는지는 해당 빌드 실행 결과로 판단합니다. 과거 성공이나 파일 존재만으로 새 검증을 완료 처리하지 않습니다.
+- **앱**: Flutter 3.47.5 / Dart 3.13.4, ChangeNotifier + Navigator, Dio, `record`(PCM16 WAV 16 kHz mono), Pretendard 글꼴
+- **서버**: Python FastAPI + uvicorn, PyTorch(CDT), scikit-learn(음성·Q5), faster-whisper, Caddy(HTTPS), systemd
+- **LLM**: Anthropic Claude (AWS Bedrock 또는 게이트웨이), 프롬프트 `result_guideline_ko_v11`
 
-안내 화면의 개발용 시나리오 선택은 제거했습니다. 정상/부분/오류 시나리오는 테스트용 주입과 서버 계약에서 유지합니다. HTTP 실패를 로컬 Mock 성공으로 바꾸지 않습니다. 서버 health와 분석 요청 확인 방법은 [서버 안내](backend/README.md)를 따릅니다.
-
-## 입력 확인과 보관
-
-CDT는 320×320 논리 canvas, 640×640 PNG와 stroke snapshot을 같은 attempt로 묶어 메모리에 보관합니다. 제출 후 **수집한 그림 확인**으로 봅니다. 합성 테스트 파일은 `flutter test test/cdt_test.dart` 실행 후 `build/cdt_preview/`에 생성되며 사용자 그림이 아닙니다.
-
-그림 설명은 HTTP에서 서버 자극을 우선 사용하고 불러오지 못하면 자체 공원 그림을 표시합니다. 의미 유창성은 동물 범주·60초 데모 설정이며 조기 정지한 입력은 서버에서 평가 불가가 될 수 있습니다. 변경 위치는 [audio_input.dart](lib/features/screening/domain/audio_input.dart)의 protocol과 controller 주입 설정이며 사용자 설정 화면은 없습니다. 임상 기준이 아닙니다. PCM16 WAV 16000 Hz mono를 요청하고 요청값/recorder 보고값/파일 header 확인값을 구분합니다. 구조 검증은 발화 품질이나 서버 수용 검증이 아닙니다.
-
-제출 전 음성 파일은 collector, 제출 후에는 세션이 소유합니다. 앱 전용 cache를 사용하며 재녹음·취소·세션 종료·새 세션에서 정리합니다. 강제 종료 잔여 파일은 다음 오디오 초기화 때 정리하므로 즉시 삭제를 보장하지 않습니다. 프로세스 종료 후 세션을 복원하지 않습니다. 실제 입력을 로그나 Git에 넣지 않습니다.
-
-수동 확인은 [AWS·Android E2E](project_resources/docs/11_E2E_TEST_PLAN.md)를 따릅니다. 실제 수집과 **데모 결과 · 실제 분석 아님**을 구분하며 미수행 영역은 미평가로 남깁니다. CDT 미리보기 버튼은 현재 코드에 남아 있으며 제거 완료로 기록하지 않습니다.
-
-## 실제 코드 위치
+## 저장소 구성
 
 ```text
 lib/
-  main.dart
-  app/                         # app.dart 화면·copy.dart UI 문구
+  app/                    앱 공통: 화면 흐름(app.dart) · 디자인(design.dart) · 문구(copy.dart) · 설정
+  core/
   features/
-    screening/
-      domain/                  # models·plan·module·CDT/audio 계약
-      data/                    # Mock·PNG export·audio adapter·WAV 검증
-      presentation/            # session/입력 controller·입력 화면
-    programs/                  # typed Repository·콘텐츠·회차 계획/controller·연속 화면
-backend/app/                   # FastAPI·검증·분석기·가이드라인
-assets/mock/                   # 결과·프로그램 fixture
-test/                          # 상태·파서·수집·흐름 테스트와 fake
-project_resources/docs/        # 요구사항·설계·계약·로드맵·검증
+    screening/            검사 입력 · 수집 · 결과 화면 (domain / data / presentation)
+    programs/             인지 건강 활동 · 회차 계획 · 난이도 조절
+backend/
+  app/                    FastAPI · 업로드 검증 · LLM 가이드라인 · 영역 규칙
+    analyzers/            cdt · speech · speech_asr · tmt_recall
+  tests/                  백엔드 테스트
+  openapi.json            API 계약 스냅샷
+test/                     Flutter 테스트
+assets/                   글꼴 · 아이콘 · Mock 결과
+cognitive_health_data/    활동 콘텐츠 번들 · 출처·라이선스 · 웹 검토 도구
+tool/                     아이콘 렌더링 · HTTPS · iOS 빌드 · 웹 배포 스크립트
+project_resources/        요구사항 · 설계 · API 계약 · 테스트 계획 · 개발 계획
 ```
 
-## 공용 서버에서 작업하기
+## 시작하기
 
-각자의 `~/work/<이름>/Mallang_brain`은 같은 작업 트리를 가리킵니다. 공용 파일을 수정하기 전에 `mlock`으로 잠그고, 공용 Flutter 테스트와 APK 빌드 전에는 `.build`를 잠급니다. 변경 확인은 `git status --short`와 `git diff`를 사용합니다. 서버에서는 브랜치·PR 없이 작업하며, 커밋·푸시는 사용자 요청이 있을 때 수행합니다. [서버 가이드](말랑뇌서버가이드.md)
+### 1. 모델 가중치 받기
+
+가중치는 git에 넣지 않고 이 저장소의 비공개 Release [`models-2026-12-15`](../../releases/tag/models-2026-12-15)에 있습니다. 복원 명령과 sha256 목록은 Release 설명에 있습니다.
+
+| 서버 위치 | 내용 |
+|---|---|
+| `/home/ubuntu/models/cdt/ENS10/` | CDT 가중치 10개 + 설정 |
+| `/home/ubuntu/models/speech/p2_voice/` | 음성 모델 + 합성 음성 검증(`verify.py`) |
+| `/home/ubuntu/models/speech/whisper/large-v3-turbo/` | faster-whisper large-v3-turbo (공개 모델, Hugging Face에서 받음) |
+| `/home/ubuntu/models/tmt_recall/q5_v1/` | Q5 모델 + 어댑터 (전용 Python 3.11 가상환경) |
+
+### 2. 서버 실행
+
+```bash
+cd backend
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt -r requirements-llm.txt \
+            -r requirements-cdt.txt -r requirements-speech.txt -r requirements-tmt_recall.txt
+cp .env.example .env            # GUIDELINE_MODE, LLM 키 등을 채움 (git 제외)
+cd .. && REAL_ANALYZERS=cdt,speech,tmt_recall \
+  backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8000
+```
+
+| 환경변수 | 뜻 |
+|---|---|
+| `REAL_ANALYZERS` | 실제로 돌릴 분석기 (`cdt,speech,tmt_recall`). 비우면 전부 Mock |
+| `GUIDELINE_MODE` | `bedrock` · `openai` · `mock` (결과 설명 생성 방식) |
+| `APP_ACCESS_TOKEN` | 공개 서버에서 앱만 받도록 하는 토큰 |
+| `CDT_PRELOAD`, `SPEECH_ASR_PRELOAD` | 서버를 켤 때 모델을 미리 로딩 (첫 CDT 분석 약 53초 → 즉시) |
+| `CDT_MODEL_DIR`, `SPEECH_MODEL_DIR`, `SPEECH_ASR_MODEL_DIR` | 가중치 위치 변경 |
+
+자세한 내용은 [backend/README.md](backend/README.md)와 [API 계약](project_resources/docs/03_API_CONTRACT.md)을 참고하세요. 세 모델을 모두 올리면 메모리를 약 5GB 씁니다.
+
+### 3. 앱 실행
+
+```bash
+flutter pub get
+# 서버 없이 화면만 (Mock)
+flutter run
+# 서버와 연결
+flutter run --dart-define=ANALYSIS_MODE=http --dart-define=API_BASE_URL=http://<서버>:8000
+# Android APK
+flutter build apk --debug --dart-define=ANALYSIS_MODE=http --dart-define=API_BASE_URL=http://<서버>:8000
+```
+
+iOS 빌드는 Mac 또는 GitHub Actions(`.github/workflows/ios-unsigned-ipa.yml`)를 씁니다. 안내는 [15_IPHONE.md](project_resources/development_plan/15_IPHONE.md)에 있습니다.
+
+## 테스트
+
+```bash
+dart format lib test && flutter analyze && flutter test
+GUIDELINE_MODE=mock backend/.venv/bin/python -m pytest backend/tests -q
+backend/.venv/bin/python backend/scripts/cdt_smoke.py      # 합성 시계로 CDT 확인
+```
+
+최근 기록: Flutter 292개 통과(12-03), 백엔드 213개 통과(11-28). 검증은 합성 데이터로만 합니다.
+
+## 데이터 · 개인정보 원칙
+
+- **학습 데이터 원본(NHATS · PROCESS-2 · ADNI)은 이 저장소에 없습니다.** 이용조건상 재배포, 공개 업로드, AI 서비스 입력이 금지됩니다.
+- 이 저장소와 모델 Release는 **비공개 전용**입니다. 가중치도 위 데이터로 학습했으므로 공개하지 않습니다.
+- 사용자의 녹음, 그림, 전사문은 세션 메모리와 임시 파일에만 두고 로그나 저장소에 남기지 않습니다.
+- API 키는 `backend/.env`와 `/etc/mallang/api.env`에만 둡니다 (git 제외).
+- 그림 설명 자극 Cookie Theft(© PRO-ED)는 저장소와 Release에 넣지 않았습니다. 없으면 앱이 자체 공원 그림을 씁니다. 활동 그림의 출처·라이선스는 [cognitive_health_data](cognitive_health_data/README.md)를 보세요.
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [Progress.md](Progress.md) | 주차별 개발 진행과 검증 기록 |
+| [요구사항](project_resources/docs/01_REQUIREMENTS.md) · [아키텍처](project_resources/docs/02_ARCHITECTURE.md) · [UI 가이드](project_resources/docs/08_UI_DESIGN_GUIDE.md) | 사용자 목표 · 설계 · 접근성 |
+| [API 계약](project_resources/docs/03_API_CONTRACT.md) · [OpenAPI](backend/openapi.json) | 앱 ↔ 서버 경계 |
+| [LLM 가이드라인](project_resources/docs/14_LLM_GUIDELINE.md) · [영역 규칙](project_resources/development_plan/11_DOMAIN_RULES.md) | 결과 설명 · MCI 선별 단계 · 활동 추천 기준 |
+| [HTTPS 서버](project_resources/development_plan/12_HTTPS_SERVER.md) · [실기기 APK 테스트](project_resources/docs/13_DEVICE_APK_TEST.md) | 배포와 휴대폰 확인 |
+| [테스트 계획](project_resources/docs/09_TEST_PLAN.md) · [E2E](project_resources/docs/11_E2E_TEST_PLAN.md) · [로드맵](project_resources/docs/04_ROADMAP.md) | 검증 절차와 완료 기준 |
+| [AGENTS.md](AGENTS.md) · [서버 가이드](말랑뇌서버가이드.md) | 개발 규칙 · 공용 서버 작업 방식 |
+
+공용 서버 도구(mlock · mserve · mweb 등)와 Caddy · systemd 설정은 별도 비공개 저장소 `Mallang_server`에 백업했습니다.
+
+## 팀
+
+| 이름 | 담당 |
+|---|---|
+| 이채욱 | Flutter 앱 · 디자인 · 백엔드 핵심 · 배포 |
+| 김지웅 | 시계 그리기(CDT) 모델 |
+| 이정연 | 음성 모델 · LLM 결과 설명 · 서버 관리 |
+| 이희상 | TMT-B · 지연 회상(Q5) 모델 |
+
+캡스톤 디자인 프로젝트 · 2026
